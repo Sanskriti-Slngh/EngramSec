@@ -789,7 +789,27 @@ def extract_openapi_references(text: str, response_url: str) -> list[ResourceRef
         spec = json.loads(text or "")
     except (TypeError, ValueError, RecursionError):
         return []
-    if not isinstance(spec, dict) or not ("openapi" in spec or "swagger" in spec):
+    if not isinstance(spec, dict):
+        return []
+    # Swagger-UI / Knife4j config: a list of API-doc groups, each a separate spec.
+    # Emit each as a fetchable asset so the spider pulls and parses every group
+    # (the UI itself only loads the first one), surfacing their whole endpoint set.
+    if isinstance(spec.get("urls"), list) and not isinstance(spec.get("paths"), dict):
+        targets = [e["url"] for e in spec["urls"]
+                   if isinstance(e, dict) and isinstance(e.get("url"), str)]
+        # Also fetch the ungrouped default spec (configUrl minus /swagger-config):
+        # endpoints not assigned to a named group are documented only there.
+        cfg = spec.get("configUrl")
+        if isinstance(cfg, str) and cfg.endswith("/swagger-config"):
+            targets.append(cfg[: -len("/swagger-config")])
+        groups: list[ResourceReference] = []
+        for url in targets:
+            item = _normalized(url, response_url, kind="asset",
+                               source_type="openapi", source="swagger-config-group")
+            if item:
+                groups.append(item)
+        return groups
+    if not ("openapi" in spec or "swagger" in spec):
         return []
     paths = spec.get("paths")
     if not isinstance(paths, dict):
@@ -811,7 +831,7 @@ def extract_openapi_references(text: str, response_url: str) -> list[ResourceRef
                                source_type="openapi", source="openapi-path", method=verb)
             if item:
                 result.append(item)
-    return _dedupe(result)
+    return _dedupe(result, cap=None)
 
 
 def extract_xml_references(text: str, response_url: str) -> list[ResourceReference]:
@@ -911,7 +931,12 @@ def extract_references(
         )
     elif media in {"application/manifest+json", "application/json"}:
         openapi = extract_openapi_references(text, response_url)
-        result.extend(openapi or extract_manifest_references(text, response_url))
+        if openapi:
+            # An API spec enumerates the whole backend surface; every path is a
+            # legitimate endpoint, so these bypass the per-response reference cap
+            # (a large spec can document many hundreds of routes).
+            return _dedupe(result + openapi, cap=None)
+        result.extend(extract_manifest_references(text, response_url))
     elif media in {"application/xml", "text/xml", "application/rss+xml", "application/atom+xml"}:
         result.extend(extract_xml_references(text, response_url))
     elif media.startswith("text/") and "robots.txt" in urlsplit(response_url).path.lower():
@@ -919,7 +944,7 @@ def extract_references(
     return _dedupe(result)
 
 
-def _dedupe(items: list[ResourceReference]) -> list[ResourceReference]:
+def _dedupe(items: list[ResourceReference], cap: int | None = MAX_REFERENCES_PER_RESPONSE) -> list[ResourceReference]:
     result: list[ResourceReference] = []
     seen: set[tuple[str, str, str, str | None]] = set()
     for item in items:
@@ -927,7 +952,7 @@ def _dedupe(items: list[ResourceReference]) -> list[ResourceReference]:
         if key not in seen:
             seen.add(key)
             result.append(item)
-    return result[:MAX_REFERENCES_PER_RESPONSE]
+    return result if cap is None else result[:cap]
 
 
 class ResourceBudget:

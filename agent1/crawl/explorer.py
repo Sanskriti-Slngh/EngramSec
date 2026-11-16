@@ -536,13 +536,17 @@ class NetworkRecorder:
             )
         )
         content_type = response.headers.get("content-type", "")
+        media = content_type.lower()
         if self.config.typed_resource_spider and (
             request.resource_type in {"document", "stylesheet", "script", "manifest"}
-            or request.resource_type == "image" and "image/svg+xml" in content_type.lower()
+            or request.resource_type == "image" and "image/svg+xml" in media
+            # Parse the bodies of JSON XHR/fetch responses the app itself makes:
+            # OpenAPI/Swagger specs and API payloads enumerate endpoints a crawler
+            # would never navigate to (the body is already in the browser).
+            or request.resource_type in {"xhr", "fetch"} and "json" in media
         ):
-            media = content_type.lower()
             is_robots = "text/plain" in media and "robots.txt" in urlsplit(response.url).path.lower()
-            if is_robots or any(kind in media for kind in ("html", "css", "javascript", "ecmascript", "manifest+json", "image/svg+xml", "application/xml")):
+            if is_robots or any(kind in media for kind in ("html", "css", "javascript", "ecmascript", "json", "image/svg+xml", "application/xml")):
                 try:
                     body, body_status = self._browser_body(response)
                     self.body_status[body_status] += 1
