@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from agent1.explorer import Explorer
-from agent1.explorer import EXTRACT_SCRIPT
-from agent1.schema import EvidenceStatus, FunctionalStatus, RunConfig
-from agent1.state import content_fingerprint
+from agent1.crawl.explorer import Explorer
+from agent1.crawl.explorer import EXTRACT_SCRIPT
+from agent1.graph.schema import EvidenceStatus, FunctionalStatus, RunConfig
+from agent1.graph.state import content_fingerprint
 from playwright.sync_api import sync_playwright
 from tests.fixtures.content_filter_cases import CONTENT_FILTER_CASES
 from tests.fixtures.interactive_app import start_server

@@ -1,7 +1,7 @@
 from types import SimpleNamespace as N
-from agent1.action_behavior import action_identity, classify_behavior, record_instance
-from agent1.replay_scheduler import workflow_changes_state
-from agent1.explorer import Explorer
+from agent1.graph.action_behavior import action_identity, classify_behavior, record_instance
+from agent1.crawl.replay_scheduler import workflow_changes_state
+from agent1.crawl.explorer import Explorer
 
 
 def obs(url, content='a', session='user'):

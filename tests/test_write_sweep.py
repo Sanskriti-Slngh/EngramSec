@@ -1,8 +1,8 @@
 """Authorized write sweep: promotion is gated on authorization, safety and the write cap."""
 from types import SimpleNamespace as N
 
-from agent1.explorer import Explorer
-from agent1.write_policy import WritePolicy
+from agent1.crawl.explorer import Explorer
+from agent1.crawl.write_policy import WritePolicy
 
 
 def _form(method="POST", target="http://localhost/order/new", kind="form_submit"):
@@ -57,7 +57,7 @@ def test_is_promotable_write_only_safe_non_get_forms():
 
 
 def test_focused_subtree_is_a_valid_opt_in_config():
-    from agent1.schema import RunConfig
+    from agent1.graph.schema import RunConfig
     c = RunConfig(start_url="http://127.0.0.1/", output_dir="/tmp/x")
     assert c.write_execution_policy == "deferred"          # default unchanged
     assert c.focus_max_steps == 12
@@ -76,7 +76,7 @@ def test_focused_subtree_still_requires_attested_disposable():
 
 
 def test_focused_adaptive_is_a_valid_opt_in_config():
-    from agent1.schema import RunConfig
+    from agent1.graph.schema import RunConfig
     f = RunConfig(start_url="http://127.0.0.1/", output_dir="/tmp/x",
                   write_execution_policy="focused_adaptive")
     assert f.write_execution_policy == "focused_adaptive"

@@ -15,10 +15,10 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from agent1.bounded_http import bounded_get
-from agent1.cookies import context_cookie_bridge, parse_set_cookie
-from agent1.explorer import DANGEROUS_ACTION, HttpBudget
-from agent1.resource_spider import ResourceBudget, ResourceReference, TypedResourceSpider
+from agent1.crawl.bounded_http import bounded_get
+from agent1.crawl.cookies import context_cookie_bridge, parse_set_cookie
+from agent1.crawl.explorer import DANGEROUS_ACTION, HttpBudget
+from agent1.crawl.resource_spider import ResourceBudget, ResourceReference, TypedResourceSpider
 
 PAGE = b'<html><body><a href="/leaf/one.html">one</a><img src="/leaf/two.png"></body></html>'
 VALID_SESSIONS: set[str] = set()
@@ -222,7 +222,7 @@ def test_http_verification_reserve_is_spent_only_by_browser_replay():
 def test_literal_prefix_of_a_computed_request_target_is_not_a_speculative_get():
     """Reproduction (transfer fixture): '/api/shelf/' from fetch('/api/shelf/' + id)
     was fetched by the speculative lane, i.e. a GET to part of a runtime request."""
-    from agent1.resource_spider import extract_script_references
+    from agent1.crawl.resource_spider import extract_script_references
     js = ("fetch('/api/shelf/' + t.dataset.id, {method: 'POST'}); x.open('PUT', '/api/rec/' + id);"
           "new Request('/api/req/' + n); const page = '/docs/guide.html';")
     refs = extract_script_references(js, "http://h/app.js", extended=True)

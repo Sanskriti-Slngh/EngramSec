@@ -108,3 +108,4 @@ agent1/experiments/**/report.md
 agent1/experiments/**/experiment_config.json
 agent1/experiments/**/*.txt
 agent1/experiments/**/*.log
+.coverage

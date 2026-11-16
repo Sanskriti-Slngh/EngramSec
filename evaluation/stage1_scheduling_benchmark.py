@@ -109,9 +109,9 @@ def _dur(tx) -> float | None:
 
 
 def run_trial(variant: str, arm: str, trial: int) -> dict[str, Any]:
-    from agent1.explorer import Explorer
-    from agent1.exporter import write_outputs
-    from agent1.schema import RunConfig
+    from agent1.crawl.explorer import Explorer
+    from agent1.graph.exporter import write_outputs
+    from agent1.graph.schema import RunConfig
     out = BASE / variant / arm / f"trial_{trial}"
     out.mkdir(parents=True, exist_ok=True)
     server, url, state, _ = start_variant(variant)

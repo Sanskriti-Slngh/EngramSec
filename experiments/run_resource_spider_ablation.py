@@ -9,9 +9,9 @@ import os
 import sys
 from pathlib import Path
 
-from agent1.explorer import Explorer
-from agent1.exporter import write_outputs
-from agent1.schema import RunConfig
+from agent1.crawl.explorer import Explorer
+from agent1.graph.exporter import write_outputs
+from agent1.graph.schema import RunConfig
 from development_apps.js_heavy_lab import STATE, start_js_heavy_lab
 from development_apps.heldout_shop import start_heldout_shop
 from development_apps.transfer_library import STATE as LIBRARY_STATE, start_transfer_library

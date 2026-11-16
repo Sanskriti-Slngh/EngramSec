@@ -4,11 +4,11 @@ import argparse
 import json
 from pathlib import Path
 
-from .exporter import write_outputs
-from .explorer import Explorer
+from agent1.graph.exporter import write_outputs
+from agent1.crawl.explorer import AuthenticationRequired, Explorer
 from .profiles import build_config, profile_names
-from .providers import load_repository_environment
-from .schema import Checkpoint, RunConfig
+from agent1.crawl.providers import load_repository_environment
+from agent1.graph.schema import Checkpoint, RunConfig
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +25,7 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument("--storage-state", type=Path, dest="storage_state_path",
                         help="operator-provided Playwright session (cookies + localStorage) for authenticated "
-                             "surface; the agent never types credentials. Capture with agent1.auth_capture.")
+                             "surface; the agent never types credentials. Capture with agent1.crawl.auth_capture.")
     parser.add_argument("--ignore-https-errors", action="store_true",
                         help="accept self-signed / invalid TLS (local targets).")
     parser.add_argument("--attestation", dest="environment_attestation",
@@ -53,6 +53,8 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--no-record-aware-graph", action="store_true",
                         help="omit experimental template and record-instance nodes")
     parser.add_argument("--context-label", default="anonymous")
+    parser.add_argument("--no-auth-gate", action="store_true",
+                        help="do not stop when an auth boundary is hit without a session (map only the anonymous surface)")
     parser.add_argument(
         "--robust-readiness",
         action="store_true",
@@ -204,9 +206,14 @@ def main(argv: list[str] | None = None) -> int:
                 model_provider=args.provider if args.provider != "none" else None,
                 model_name=args.model,
                 typed_resource_spider=args.typed_resource_spider or None,
+                auth_gate=not args.no_auth_gate,
                 paid_calls_enabled=False,
             )
-            artifact = Explorer(config, REPOSITORY_ROOT).run()
+            try:
+                artifact = Explorer(config, REPOSITORY_ROOT).run()
+            except AuthenticationRequired as _e:
+                print(json.dumps({"status": "authentication_required", "action": str(_e)}, indent=2))
+                return 2
             write_outputs(artifact, config.output_dir)
             print(json.dumps({"run_id": artifact.run_id, "profile": args.profile,
                               "output_dir": str(config.output_dir.resolve())}))
@@ -271,11 +278,16 @@ def main(argv: list[str] | None = None) -> int:
             max_form_retries=args.max_form_retries,
             search_probe_primary=args.search_probe_primary,
             search_probe_contrast=args.search_probe_contrast,
+            auth_gate=not args.no_auth_gate,
             paid_calls_enabled=False,
         )
     else:
         config = _config_from_checkpoint(args)
-    artifact = Explorer(config, REPOSITORY_ROOT).run()
+    try:
+        artifact = Explorer(config, REPOSITORY_ROOT).run()
+    except AuthenticationRequired as _e:
+        print(json.dumps({"status": "authentication_required", "action": str(_e)}, indent=2))
+        return 2
     write_outputs(artifact, config.output_dir)
     print(
         json.dumps(

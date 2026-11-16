@@ -70,9 +70,9 @@ def _gt(fixture: str):
 
 
 def run_child(fixture: str, arm: str, trial: int, out: Path, seconds: float | None) -> None:
-    from agent1.explorer import Explorer
-    from agent1.exporter import write_outputs
-    from agent1.schema import RunConfig
+    from agent1.crawl.explorer import Explorer
+    from agent1.graph.exporter import write_outputs
+    from agent1.graph.schema import RunConfig
 
     out.mkdir(parents=True, exist_ok=True)
     storage_state_path, context_label, auth_public = None, f"{fixture}-{arm}", None

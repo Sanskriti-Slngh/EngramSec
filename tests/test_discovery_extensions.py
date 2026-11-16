@@ -13,16 +13,16 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from agent1.explorer import DANGEROUS_ACTION, Explorer, HttpBudget
-from agent1.exporter import build_graph_a, build_request_surfaces
-from agent1.resource_spider import (
+from agent1.crawl.explorer import DANGEROUS_ACTION, Explorer, HttpBudget
+from agent1.graph.exporter import build_graph_a, build_request_surfaces
+from agent1.crawl.resource_spider import (
     ResourceBudget,
     TypedResourceSpider,
     extract_html_references,
     extract_references,
     extract_script_references,
 )
-from agent1.schema import NetworkEvent, RunArtifact, RunConfig, Transition, ActionDescriptor, utc_now
+from agent1.graph.schema import NetworkEvent, RunArtifact, RunConfig, Transition, ActionDescriptor, utc_now
 
 BASE = "http://127.0.0.1:9100/"
 

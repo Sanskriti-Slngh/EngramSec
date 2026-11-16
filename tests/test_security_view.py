@@ -1,7 +1,7 @@
 """Security-oriented capability evidence view (derived from acg/1; never assesses vulnerabilities)."""
 from __future__ import annotations
 
-from agent1.security_evidence import POLICY_BLOCK, capability_evidence
+from agent1.graph.security_evidence import POLICY_BLOCK, capability_evidence
 
 
 def _export(op_method, op_route, params, label, aff_kind="form_submit"):

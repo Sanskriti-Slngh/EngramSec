@@ -11,10 +11,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent1.explorer import BrowserSession, Explorer, UnsafeRestoration
-from agent1.restoration import condense, declarative, evaluate
-from agent1.schema import ActionDescriptor, Control, FormField, FormObservation, Observation, RunConfig
-from agent1.state import content_fingerprint, control_signature, digest, route_pattern, signatures
+from agent1.crawl.explorer import BrowserSession, Explorer, UnsafeRestoration
+from agent1.crawl.restoration import condense, declarative, evaluate
+from agent1.graph.schema import ActionDescriptor, Control, FormField, FormObservation, Observation, RunConfig
+from agent1.graph.state import content_fingerprint, control_signature, digest, route_pattern, signatures
 
 BASE = "http://127.0.0.1:9/"
 
@@ -210,7 +210,7 @@ def test_existing_shape_tolerance_would_accept_the_query_borne_wrong_record():
     """Audit finding: `_usable_return_screen` ignores query values and content, and `record_instance`
     is None for query-identified records, so the existing tolerance (enabled by robust_readiness or
     search) accepts record ?id=2 for ?id=1. The contract refuses it (previous test)."""
-    from agent1.action_behavior import record_instance
+    from agent1.graph.action_behavior import record_instance
     one, two = record("Harbor survey")[0], record("Quarry ledger", path="records?id=2")[0]
     assert Explorer._usable_return_screen(one, two)
     assert record_instance(one) == record_instance(two) is None
@@ -280,8 +280,8 @@ class _FakeSession:
 
 @pytest.mark.parametrize("behavior", [{"possible_state_change": True}, {"write_capable_request_observed": True}])
 def test_return_paths_through_a_mutating_get_or_an_observed_write_are_refused_before_the_contract(tmp_path, behavior):
-    from agent1.action_behavior import action_identity
-    from agent1.schema import EvidenceStatus, Transition
+    from agent1.graph.action_behavior import action_identity
+    from agent1.graph.schema import EvidenceStatus, Transition
     explorer = Explorer(RunConfig(start_url=BASE, output_dir=tmp_path, restoration_policy="contract"), tmp_path)
     obs, _ = page("board", *board())
     step = BrowserSession.descriptor(obs.controls[0])
@@ -374,14 +374,14 @@ def lab():
 
 
 def _capture(page_, probe=()):
-    from agent1.restoration import collect
+    from agent1.crawl.restoration import collect
     return collect(page_, list(probe))
 
 
 def test_browser_region_evidence_detects_clock_and_carousel_volatility_and_the_wrapped_link(lab):
     from playwright.sync_api import sync_playwright
 
-    from agent1.explorer import EXTRACT_SCRIPT
+    from agent1.crawl.explorer import EXTRACT_SCRIPT
     url, _ = lab
     with sync_playwright() as p:
         browser = p.chromium.launch()

@@ -79,9 +79,9 @@ def _digest(obj: Any) -> str:
 
 
 def run_one(env: str, instrumented: bool, out: Path) -> dict[str, Any]:
-    from agent1.explorer import Explorer
-    from agent1.exporter import write_outputs
-    from agent1.schema import RunConfig
+    from agent1.crawl.explorer import Explorer
+    from agent1.graph.exporter import write_outputs
+    from agent1.graph.schema import RunConfig
     server, url, requests = _start(env)
     try:
         t0 = time.monotonic()

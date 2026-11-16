@@ -5,9 +5,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent1.explorer import BrowserSession, Explorer
-from agent1.resource_spider import extract_references, extract_robots_sitemaps
-from agent1.schema import ActionDescriptor, EvidenceStatus, FrontierItem, ReadinessEvidence, RunConfig, Transition
+from agent1.crawl.explorer import BrowserSession, Explorer
+from agent1.crawl.resource_spider import extract_references, extract_robots_sitemaps
+from agent1.graph.schema import ActionDescriptor, EvidenceStatus, FrontierItem, ReadinessEvidence, RunConfig, Transition
 from tests.test_restoration_contract import BASE, board, ctl, page
 
 

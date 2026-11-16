@@ -7,7 +7,7 @@ session guard itself is already covered by test_restoration_contract.
 """
 from types import SimpleNamespace as N
 
-from agent1.action_behavior import action_identity, record_instance
+from agent1.graph.action_behavior import action_identity, record_instance
 from evaluation.auth_provision import AuthResult, _account_ref
 
 

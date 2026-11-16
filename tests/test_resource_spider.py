@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 
-from agent1.resource_spider import (
+from agent1.crawl.resource_spider import (
     ResourceBudget,
     TypedResourceSpider,
     extract_css_references,
@@ -97,7 +97,7 @@ def test_ast_script_discovery_resolves_constants_and_resource_loading() -> None:
 
 
 def test_manifest_svg_sitemap_and_robots_references_are_parsed() -> None:
-    from agent1.resource_spider import (
+    from agent1.crawl.resource_spider import (
         extract_manifest_references,
         extract_robots_sitemaps,
         extract_xml_references,

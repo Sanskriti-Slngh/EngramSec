@@ -1,5 +1,5 @@
 """ResourceCache: static-asset dedup is correct, bounded, and never caches dynamic content."""
-from agent1.bounded_http import CACHEABLE_RESOURCE_TYPES, ResourceCache
+from agent1.crawl.bounded_http import CACHEABLE_RESOURCE_TYPES, ResourceCache
 
 
 def test_eligible_only_static_get():

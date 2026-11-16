@@ -9,8 +9,8 @@ import pytest
 from playwright.sync_api import sync_playwright
 from pydantic import ValidationError
 
-from agent1.explorer import Explorer
-from agent1.schema import RunConfig
+from agent1.crawl.explorer import Explorer
+from agent1.graph.schema import RunConfig
 
 PAGE = """<!doctype html><title>Lab</title><main><h1>Lab</h1>
 <button id="join">Join</button> <button id="tidy">Tidy</button> <button id="remove">Remove</button>

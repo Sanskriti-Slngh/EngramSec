@@ -4,9 +4,9 @@ GET parent. Pure-logic tests (no browser) over the explorer's eligibility helper
 from pathlib import Path
 from types import SimpleNamespace as N
 
-from agent1.explorer import Explorer
-from agent1.schema import RunConfig, RunMetrics
-from agent1.state import route_pattern
+from agent1.crawl.explorer import Explorer
+from agent1.graph.schema import RunConfig, RunMetrics
+from agent1.graph.state import route_pattern
 
 
 def _explorer():

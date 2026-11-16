@@ -10,9 +10,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from agent1.exporter import write_outputs
-from agent1.explorer import Explorer
-from agent1.schema import RunConfig
+from agent1.graph.exporter import write_outputs
+from agent1.crawl.explorer import Explorer
+from agent1.graph.schema import RunConfig
 from tests.fixtures.interactive_app import start_server
 
 

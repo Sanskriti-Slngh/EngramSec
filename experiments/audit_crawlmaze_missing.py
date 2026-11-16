@@ -459,7 +459,7 @@ def offline_extractor_check(testbed: Path) -> dict[str, str]:
     import re
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from agent1.resource_spider import (extract_css_references, extract_html_references, extract_robots_sitemaps,
+    from agent1.crawl.resource_spider import (extract_css_references, extract_html_references, extract_robots_sitemaps,
                                         extract_script_references, extract_xml_references)
     base = "http://127.0.0.1:3460/"
 

@@ -9,10 +9,10 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import sync_playwright
 
-from agent1.explorer import BrowserSession, Explorer, SNAPSHOT_SELECTOR
-from agent1.exporter import build_graph_a
-from agent1.listeners import ListenerObserver
-from agent1.schema import EvidenceStatus, RunConfig
+from agent1.crawl.explorer import BrowserSession, Explorer, SNAPSHOT_SELECTOR
+from agent1.graph.exporter import build_graph_a
+from agent1.crawl.listeners import ListenerObserver
+from agent1.graph.schema import EvidenceStatus, RunConfig
 
 HITS: list[str] = []
 PAGES = {

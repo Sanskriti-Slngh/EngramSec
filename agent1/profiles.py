@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .schema import RunConfig
+from agent1.graph.schema import RunConfig
 
 # The validated general-web flag set (read-only safe). Rationale per flag is in AGENT1_ROADBLOCK_FIXES.md
 # and the agent1-general-traversal-roadblocks memory.

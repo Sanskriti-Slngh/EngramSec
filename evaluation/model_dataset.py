@@ -48,7 +48,7 @@ def app_of(path: str) -> str | None:
 
 
 def route(url: str) -> str:
-    from agent1.state import route_pattern
+    from agent1.graph.state import route_pattern
     return route_pattern(url or "").split("?")[0]
 
 

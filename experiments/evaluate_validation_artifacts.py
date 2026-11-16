@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from agent1.schema import RunArtifact
+from agent1.graph.schema import RunArtifact
 from experiments.run_validation_fixtures import evaluate
 from tests.fixtures.ground_truth import CASES
 

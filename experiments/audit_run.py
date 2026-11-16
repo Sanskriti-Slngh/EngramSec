@@ -16,9 +16,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from agent1.exporter import write_outputs
-from agent1.explorer import Explorer
-from agent1.schema import EvidenceStatus, RunArtifact, RunConfig, utc_now
+from agent1.graph.exporter import write_outputs
+from agent1.crawl.explorer import Explorer
+from agent1.graph.schema import EvidenceStatus, RunArtifact, RunConfig, utc_now
 
 
 def main() -> int:

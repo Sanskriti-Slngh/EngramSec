@@ -20,8 +20,8 @@ from crawlee.configuration import Configuration
 from crawlee.crawlers import PlaywrightCrawler, PlaywrightCrawlingContext
 from playwright.async_api import async_playwright
 
-from agent1.state import route_pattern, same_origin, sanitize_url
-from agent1.revision import code_revision
+from agent1.graph.state import route_pattern, same_origin, sanitize_url
+from agent1.graph.revision import code_revision
 
 
 DANGEROUS = re.compile(

@@ -19,8 +19,8 @@ sys.path.insert(0, str(ROOT))
 
 from urllib.parse import urlsplit  # noqa: E402
 
-from agent1.explorer import Explorer  # noqa: E402
-from agent1.schema import RunConfig  # noqa: E402
+from agent1.crawl.explorer import Explorer  # noqa: E402
+from agent1.graph.schema import RunConfig  # noqa: E402
 from development_apps.spa_router_lab import (  # noqa: E402
     MEMBER_COOKIE, ground_truth, start_spa_router_lab,
 )

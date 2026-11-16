@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from agent1.explorer import Explorer
-from agent1.exporter import build_graph_a
-from agent1.schema import ActionDescriptor, EvidenceStatus, FormField, FunctionalStatus, RunConfig
+from agent1.crawl.explorer import Explorer
+from agent1.graph.exporter import build_graph_a
+from agent1.graph.schema import ActionDescriptor, EvidenceStatus, FormField, FunctionalStatus, RunConfig
 from tests.fixtures.get_search_app import start_search_server
 
 

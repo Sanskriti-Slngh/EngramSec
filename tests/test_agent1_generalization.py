@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import sync_playwright
 
-from agent1.explorer import BrowserSession, Explorer
-from agent1.schema import ActionDescriptor, FormField, RunConfig
-from agent1.state import allowed_origin
+from agent1.crawl.explorer import BrowserSession, Explorer
+from agent1.graph.schema import ActionDescriptor, FormField, RunConfig
+from agent1.graph.state import allowed_origin
 from development_apps.js_heavy_lab import start_js_heavy_lab
 
 

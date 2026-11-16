@@ -44,8 +44,8 @@ def _start(fixture: str):
 
 
 def run_one(fixture: str, policy: str) -> dict[str, Any]:
-    from agent1.explorer import Explorer
-    from agent1.schema import RunConfig
+    from agent1.crawl.explorer import Explorer
+    from agent1.graph.schema import RunConfig
     out = BASE / fixture / policy
     out.mkdir(parents=True, exist_ok=True)
     server, url, snap = _start(fixture)

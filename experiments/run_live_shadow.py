@@ -20,10 +20,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from agent1.explorer import Explorer  # noqa: E402
+from agent1.crawl.explorer import Explorer  # noqa: E402
 from agent1.model.importer import import_run_artifact  # noqa: E402
 from agent1.model.materialize import materialize  # noqa: E402
-from agent1.schema import RunConfig  # noqa: E402
+from agent1.graph.schema import RunConfig  # noqa: E402
 from evaluation.ground_truth import load_ground_truth  # noqa: E402
 from evaluation.score_acg import score_capabilities  # noqa: E402
 

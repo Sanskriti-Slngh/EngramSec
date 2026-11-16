@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 
 from agent1.costs import BudgetError, SpendingLedger
-from agent1.explorer import Explorer, request_structure
-from agent1.providers import DecisionProvider
-from agent1.schema import (
+from agent1.crawl.explorer import Explorer, request_structure
+from agent1.crawl.providers import DecisionProvider
+from agent1.graph.schema import (
     ActionDescriptor,
     Control,
     EvidenceStatus,
@@ -18,7 +18,7 @@ from agent1.schema import (
     RunConfig,
     utc_now,
 )
-from agent1.state import (
+from agent1.graph.state import (
     content_fingerprint,
     control_signature,
     feature_action_signature,

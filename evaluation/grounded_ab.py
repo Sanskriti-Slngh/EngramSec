@@ -49,8 +49,8 @@ def _config_arm(env: str, arm: str, trial: int) -> dict[str, Any]:
 def run_one(env: str, arm: str, trial: int, out: Path) -> dict[str, Any]:
     from datetime import datetime
 
-    from agent1.explorer import Explorer
-    from agent1.schema import RunConfig
+    from agent1.crawl.explorer import Explorer
+    from agent1.graph.schema import RunConfig
     server, url, requests, state = ab.start(env)
     try:
         t0 = time.monotonic()

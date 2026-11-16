@@ -7,8 +7,8 @@ be default-off (preserving the frozen WebExploitBench baseline).
 """
 from pathlib import Path
 
-from agent1.schema import RunConfig
-from agent1.state import allowed_origin
+from agent1.graph.schema import RunConfig
+from agent1.graph.state import allowed_origin
 
 
 def _cfg(start: str, **kw) -> RunConfig:

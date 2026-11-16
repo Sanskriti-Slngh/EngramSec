@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace as NS
 
-from agent1.replay_scheduler import ReplayScheduler, request_structure_key, request_structures, structure_paths
+from agent1.crawl.replay_scheduler import ReplayScheduler, request_structure_key, request_structures, structure_paths
 
 
 def event(method="GET", url="http://h/api/x", rtype="fetch", params=(), status=200, enc=None, failure=None):
@@ -111,14 +111,14 @@ def test_ineligible_state_changing_structures_are_not_prioritized():
 
 
 def test_route_pattern_normalizes_whole_uuids():
-    from agent1.state import route_pattern
+    from agent1.graph.state import route_pattern
     for uuid in ("5f7d29c4-a401-4bdd-9ff0-15c32b09a2e1", "fdf4153b-1bcc-4514-811d-dfdf67d4470e"):
         assert route_pattern(f"http://h/canvases/{uuid}/shapes") == "/canvases/{instance}/shapes"
     assert route_pattern("http://h/items/42") == "/items/{instance}"
 
 
 def test_state_changing_workflows_are_keyed_by_path_not_label():
-    from agent1.replay_scheduler import state_changing_workflows, workflow_changes_state
+    from agent1.crawl.replay_scheduler import state_changing_workflows, workflow_changes_state
 
     def step(cid, sig="Submit"):
         return NS(control_id=cid, signature=sig, interaction="click", behavior_revision=None)

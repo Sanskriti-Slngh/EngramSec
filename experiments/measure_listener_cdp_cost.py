@@ -20,8 +20,8 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from agent1.explorer import SNAPSHOT_SELECTOR
-from agent1.listeners import ListenerObserver
+from agent1.crawl.explorer import SNAPSHOT_SELECTOR
+from agent1.crawl.listeners import ListenerObserver
 
 BUILD = """([n, share]) => {
   document.body.innerHTML = '';

@@ -9,9 +9,9 @@ from urllib.parse import parse_qs
 
 import pytest
 
-from agent1.explorer import BrowserSession, Explorer, HttpBudget
-from agent1.exporter import build_graph_a, mermaid, write_outputs
-from agent1.schema import EvidenceStatus, RunConfig
+from agent1.crawl.explorer import BrowserSession, Explorer, HttpBudget
+from agent1.graph.exporter import build_graph_a, mermaid, write_outputs
+from agent1.graph.schema import EvidenceStatus, RunConfig
 
 
 class FixtureHandler(BaseHTTPRequestHandler):
@@ -680,7 +680,7 @@ def test_readiness_any_enabled_skips_hydration_wait_for_ready_out_of_main_page(
 def test_canvas_probe_introspects_litegraph_model(fixture_url: str) -> None:
     """The canvas probe reads a node-graph app's JS model (operation catalog + placed nodes) that a
     DOM crawler cannot see. Read-only; no canvas interaction."""
-    from agent1.canvas_probe import probe_url
+    from agent1.crawl.canvas_probe import probe_url
 
     inv = probe_url(f"{fixture_url}litegraph-mock", wait_ms=800)
     assert inv is not None and inv.is_introspectable
@@ -695,7 +695,7 @@ def test_canvas_probe_introspects_litegraph_model(fixture_url: str) -> None:
 def test_canvas_probe_extends_beyond_litegraph(fixture_url: str) -> None:
     """Introspection generalizes beyond LiteGraph: React Flow (DOM nodes), a generic editor stored on a
     global (swept by shape), and Cytoscape (window.cy)."""
-    from agent1.canvas_probe import probe_url
+    from agent1.crawl.canvas_probe import probe_url
 
     rf = probe_url(f"{fixture_url}reactflow-mock", wait_ms=400)
     assert rf is not None and rf.framework == "reactflow"
@@ -715,7 +715,7 @@ def test_canvas_probe_extends_beyond_litegraph(fixture_url: str) -> None:
 def test_canvas_probe_drives_litegraph_schemas_and_add_remove(fixture_url: str) -> None:
     """Driving: instantiate node types to read their full I/O schemas, and prove the graph is drivable
     by adding then removing a node (client-side only; never executed; graph restored)."""
-    from agent1.canvas_probe import on_page, drive_node_schemas, demonstrate_drive
+    from agent1.crawl.canvas_probe import on_page, drive_node_schemas, demonstrate_drive
 
     def act(page):
         schemas = drive_node_schemas(page, limit=10)
@@ -738,8 +738,8 @@ def test_canvas_probe_drives_litegraph_schemas_and_add_remove(fixture_url: str) 
 def test_canvas_execution_red_roadblock_when_unauthorized(fixture_url: str) -> None:
     """Without authorization, canvas workflow execution is NOT fired — a RED roadblock marker is recorded
     (optionally injected as a visible red node), so the blocked capability is surfaced, not skipped."""
-    from agent1.canvas_probe import on_page, execute_canvas_workflow
-    from agent1.write_policy import WritePolicy
+    from agent1.crawl.canvas_probe import on_page, execute_canvas_workflow
+    from agent1.crawl.write_policy import WritePolicy
 
     def act(page):
         # read_only policy -> would_allow(POST) is False -> roadblock even with allow_execution=True
@@ -758,8 +758,8 @@ def test_canvas_execution_red_roadblock_when_unauthorized(fixture_url: str) -> N
 def test_canvas_execution_fires_when_authorized(fixture_url: str) -> None:
     """With allow_execution AND a disposable write policy, execution fires (POST /prompt) and the server
     response is captured as evidence (GREEN)."""
-    from agent1.canvas_probe import on_page, execute_canvas_workflow
-    from agent1.write_policy import WritePolicy
+    from agent1.crawl.canvas_probe import on_page, execute_canvas_workflow
+    from agent1.crawl.write_policy import WritePolicy
 
     def act(page):
         return execute_canvas_workflow(
@@ -774,7 +774,7 @@ def test_canvas_execution_fires_when_authorized(fixture_url: str) -> None:
 
 def test_canvas_probe_returns_none_without_graph_model(fixture_url: str) -> None:
     """A page with no canvas / no graph framework returns None (reported honestly)."""
-    from agent1.canvas_probe import probe_url
+    from agent1.crawl.canvas_probe import probe_url
 
     assert probe_url(f"{fixture_url}interactions", wait_ms=400) is None
 
@@ -782,7 +782,7 @@ def test_canvas_probe_returns_none_without_graph_model(fixture_url: str) -> None
 def test_ui_login_helper_captures_cookie_and_localstorage(fixture_url: str, tmp_path: Path) -> None:
     """The UI-login helper drives a real login form and saves BOTH the cookie and the localStorage the
     app writes — the full client state a token/role-gated SPA needs (not just the cookie)."""
-    from agent1.auth_capture import capture_login_session
+    from agent1.crawl.auth_capture import capture_login_session
 
     out = tmp_path / "session.json"
     result = capture_login_session(
@@ -804,7 +804,7 @@ def test_neutralize_blocked_writes_lets_init_write_resolve(fixture_url: str, tmp
     and can halt an SPA's startup; neutralize fulfils it (without forwarding to the server) so the page
     continues. The server never receives the write either way. Regression guard for comfyui context-init."""
     from playwright.sync_api import sync_playwright
-    from agent1.write_policy import WritePolicy
+    from agent1.crawl.write_policy import WritePolicy
 
     def run(neutralize: bool):
         config = RunConfig(
@@ -836,7 +836,7 @@ def test_neutralize_blocked_writes_lets_init_write_resolve(fixture_url: str, tmp
 
 
 def _descriptor(**kw):
-    from agent1.schema import ActionDescriptor
+    from agent1.graph.schema import ActionDescriptor
     base = dict(control_id="c1", kind="form_submit", label="Save", role="button",
                 css_path="form button", target="http://127.0.0.1:9/", method="GET",
                 signature="sig1", interaction="click")

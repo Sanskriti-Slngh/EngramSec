@@ -7,8 +7,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 from pydantic import ValidationError
 
-from agent1.explorer import Explorer
-from agent1.schema import RunConfig
+from agent1.crawl.explorer import Explorer
+from agent1.graph.schema import RunConfig
 
 
 @pytest.fixture()

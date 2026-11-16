@@ -21,8 +21,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from playwright.sync_api import sync_playwright  # noqa: E402
 
-from agent1.explorer import BrowserSession  # noqa: E402
-from agent1.schema import RunConfig  # noqa: E402
+from agent1.crawl.explorer import BrowserSession  # noqa: E402
+from agent1.graph.schema import RunConfig  # noqa: E402
 
 PAGES = {
     "creates_button": """<button id=go onclick="var b=document.createElement('button');b.textContent='Open details';

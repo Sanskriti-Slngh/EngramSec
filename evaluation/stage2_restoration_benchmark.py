@@ -85,9 +85,9 @@ def _path_of(u: str) -> str:
 
 
 def run_trial(fixture: str, arm: str, trial: int) -> dict[str, Any]:
-    from agent1.explorer import Explorer
-    from agent1.exporter import write_outputs
-    from agent1.schema import RunConfig
+    from agent1.crawl.explorer import Explorer
+    from agent1.graph.exporter import write_outputs
+    from agent1.graph.schema import RunConfig
     out = BASE / fixture / arm / f"trial_{trial}"
     out.mkdir(parents=True, exist_ok=True)
     server, url, state = COVERAGE[fixture]["start"]()
@@ -244,8 +244,8 @@ def _start_transfer(fixture: str):
 
 
 def run_transfer(fixture: str, arm: str) -> dict[str, Any]:
-    from agent1.explorer import Explorer
-    from agent1.schema import RunConfig
+    from agent1.crawl.explorer import Explorer
+    from agent1.graph.schema import RunConfig
     out = BASE / "transfer" / fixture / arm
     out.mkdir(parents=True, exist_ok=True)
     server, url, snap = _start_transfer(fixture)

@@ -3,8 +3,8 @@
 import argparse
 import json
 from pathlib import Path
-from agent1.explorer import Explorer
-from agent1.schema import RunArtifact
+from agent1.crawl.explorer import Explorer
+from agent1.graph.schema import RunArtifact
 
 p = argparse.ArgumentParser()
 p.add_argument('root', type=Path)

@@ -13,9 +13,9 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from agent1.bounded_http import READ_CHUNK, bounded_get
-from agent1.explorer import DANGEROUS_ACTION, HttpBudget
-from agent1.resource_spider import (
+from agent1.crawl.bounded_http import READ_CHUNK, bounded_get
+from agent1.crawl.explorer import DANGEROUS_ACTION, HttpBudget
+from agent1.crawl.resource_spider import (
     ResourceBudget,
     ResourceReference,
     TypedResourceSpider,

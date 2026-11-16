@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from agent1.explorer import Explorer
-from agent1.exporter import build_graph_a
-from agent1.schema import EvidenceStatus, RunConfig
+from agent1.crawl.explorer import Explorer
+from agent1.graph.exporter import build_graph_a
+from agent1.graph.schema import EvidenceStatus, RunConfig
 from development_apps.replay_lab import STATE, start_replay_lab
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -12,9 +12,9 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from agent1.explorer import BrowserSession
-from agent1.revision import code_revision
-from agent1.schema import Observation, RunConfig, utc_now
+from agent1.crawl.explorer import BrowserSession
+from agent1.graph.revision import code_revision
+from agent1.graph.schema import Observation, RunConfig, utc_now
 
 
 def matching_result_links(observation: Observation, query: str) -> list[dict[str, str]]:

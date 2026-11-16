@@ -13,11 +13,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from agent1.exporter import write_outputs
-from agent1.explorer import Explorer
-from agent1.providers import load_repository_environment
-from agent1.revision import code_revision
-from agent1.schema import RunConfig, utc_now
+from agent1.graph.exporter import write_outputs
+from agent1.crawl.explorer import Explorer
+from agent1.crawl.providers import load_repository_environment
+from agent1.graph.revision import code_revision
+from agent1.graph.schema import RunConfig, utc_now
 
 
 def parse_args() -> argparse.Namespace:

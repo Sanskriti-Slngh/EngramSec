@@ -82,7 +82,7 @@ def test_variants_are_distinct_shapes():
 
 
 def test_scheduling_flags_default_off():
-    from agent1.schema import RunConfig
+    from agent1.graph.schema import RunConfig
     from pathlib import Path
     c = RunConfig(start_url="http://x/", output_dir=Path("/tmp/x"))
     assert c.fair_subtree_rotation is False

@@ -5,9 +5,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent1.exporter import build_graph_a
-from agent1.schema import EvidenceStatus, RunConfig
-from agent1.explorer import Explorer
+from agent1.graph.exporter import build_graph_a
+from agent1.graph.schema import EvidenceStatus, RunConfig
+from agent1.crawl.explorer import Explorer
 from tests.test_runtime_listeners import base  # noqa: F401  (shared localhost fixture)
 
 

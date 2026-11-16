@@ -2,9 +2,9 @@
 from pathlib import Path
 import sqlite3
 
-from agent1.explorer import Explorer
-from agent1.exporter import build_graph_a
-from agent1.schema import RunConfig
+from agent1.crawl.explorer import Explorer
+from agent1.graph.exporter import build_graph_a
+from agent1.graph.schema import RunConfig
 from development_apps.stateful_lab import start_stateful_lab
 
 ROOT = Path(__file__).resolve().parents[1]

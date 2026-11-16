@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from agent1.explorer import Explorer, HttpBudget
-from agent1.exporter import build_graph_a
-from agent1.hierarchical import AreaTourPlanner, area_key
-from agent1.resource_spider import ResourceBudget, TypedResourceSpider
-from agent1.schema import ActionDescriptor, FrontierItem, Observation, RunArtifact, RunConfig, utc_now
-from agent1.zap_adapter import load_zap_evidence
+from agent1.crawl.explorer import Explorer, HttpBudget
+from agent1.graph.exporter import build_graph_a
+from agent1.crawl.hierarchical import AreaTourPlanner, area_key
+from agent1.crawl.resource_spider import ResourceBudget, TypedResourceSpider
+from agent1.graph.schema import ActionDescriptor, FrontierItem, Observation, RunArtifact, RunConfig, utc_now
+from agent1.crawl.zap_adapter import load_zap_evidence
 
 
 def test_zap_import_scope_provenance_and_no_replay_promotion(tmp_path: Path) -> None:
@@ -94,7 +94,7 @@ def test_prefix_reuse_requires_matching_session_and_strict_prefix(tmp_path: Path
 
 
 def test_area_distance_matches_executor_cost_model() -> None:
-    from agent1.hierarchical import _distance
+    from agent1.crawl.hierarchical import _distance
     assert _distance(("a",), ("a", "b", "c")) == 4  # root reload + full path
     assert _distance(("a",), ("a", "b", "c"), prefix_reuse=True) == 2
     assert _distance(("z",), ("a", "b"), prefix_reuse=True) == 3
