@@ -5,7 +5,6 @@ from pathlib import Path
 import pytest
 
 from agent1.crawl.explorer import Explorer, request_structure
-from agent1.crawl.providers import DecisionProvider
 from agent1.graph.schema import (
     ActionDescriptor,
     Control,
@@ -116,44 +115,6 @@ def test_state_grouping_keeps_session_and_form_differences() -> None:
     assert group_a != group_different_session
 
 
-def test_model_decision_ids_are_limited_to_current_compact_observation() -> None:
-    controls = [
-        control(label=f"Item {index}", target=f"http://127.0.0.1:8000/item/{index}").model_copy(
-            update={"id": f"ctl_{index}"}
-        )
-        for index in range(20)
-    ]
-    raw, group, route = signatures(
-        url="http://127.0.0.1:8000/",
-        title="Home",
-        controls=controls,
-        forms=[],
-        session_context="anonymous",
-    )
-    observation = Observation(
-        id="obs",
-        sequence=1,
-        url="http://127.0.0.1:8000/",
-        title="Home",
-        text_excerpt="",
-        controls=controls,
-        forms=[],
-        state_signature=raw,
-        group_signature=group,
-        session_context="anonymous",
-        route_pattern=route,
-    )
-    payload = DecisionProvider.compact_payload(observation)
-    allowed = {item["id"] for item in payload["controls"]}
-    assert len(allowed) == 12
-    decision = DecisionProvider.validate(
-        {"ordered_control_ids": [next(iter(allowed)), "ctl_not_current"]},
-        observation,
-        allowed,
-    )
-    assert decision.ordered_control_ids == [next(iter(allowed))]
-
-
 def test_repeated_navigation_feature_identity_is_source_independent() -> None:
     home = control(label="Home", target="http://127.0.0.1:8000/")
     logo = control(label="Site logo", target="http://127.0.0.1:8000/")
@@ -180,15 +141,6 @@ def test_content_fingerprint_ignores_runtime_duration_but_not_result_content() -
         "Result Alpha 0.182605s"
     )
     assert content_fingerprint("Result Alpha") != content_fingerprint("Result Beta")
-
-
-def test_model_form_values_are_limited_to_observed_field_ids() -> None:
-    proposal = DecisionProvider.validate_form(
-        {"values": {"fld_current": "ordinary", "fld_invented": "ignored"}},
-        {"fld_current"},
-    )
-    assert proposal.values == {"fld_current": "ordinary"}
-    assert proposal.rejected_field_ids == ["fld_invented"]
 
 
 def test_coverage_policy_prioritizes_new_branch_over_repeated_chrome(tmp_path: Path) -> None:

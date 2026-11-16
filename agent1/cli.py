@@ -7,7 +7,6 @@ from pathlib import Path
 from agent1.graph.exporter import write_outputs
 from agent1.crawl.explorer import AuthenticationRequired, Explorer
 from .profiles import build_config, profile_names
-from agent1.crawl.providers import load_repository_environment
 from agent1.graph.schema import Checkpoint, RunConfig
 
 
@@ -42,10 +41,6 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
         ),
         default="grouped",
     )
-    parser.add_argument("--provider", choices=("none", "ollama", "groq", "openai"), default="none")
-    parser.add_argument("--model")
-    parser.add_argument("--model-forms", action="store_true")
-    parser.add_argument("--max-form-retries", type=int, default=1, choices=(0, 1, 2))
     parser.add_argument("--headed", action="store_true")
     parser.add_argument("--allow-post-forms", action="store_true")
     parser.add_argument("--no-state-aware-exploration", action="store_true",
@@ -176,7 +171,6 @@ def _config_from_checkpoint(args: argparse.Namespace) -> RunConfig:
 
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
-    load_repository_environment(REPOSITORY_ROOT)
     if args.command == "map":
         if args.out.exists() and any(args.out.iterdir()):
             raise SystemExit(f"output directory is not empty: {args.out}")
@@ -201,8 +195,6 @@ def main(argv: list[str] | None = None) -> int:
                 ignore_https_errors=args.ignore_https_errors or None,
                 environment_attestation=args.environment_attestation,
                 origin_aliases=args.origin_alias or None,
-                model_provider=args.provider if args.provider != "none" else None,
-                model_name=args.model,
                 typed_resource_spider=args.typed_resource_spider or None,
                 auth_gate=not args.no_auth_gate,
                 paid_calls_enabled=False,
@@ -268,10 +260,6 @@ def main(argv: list[str] | None = None) -> int:
             runtime_listener_observation=args.runtime_listener_observation,
             max_listener_nodes=args.max_listener_nodes,
             max_listener_candidates=args.max_listener_candidates,
-            model_provider=args.provider,
-            model_name=args.model,
-            model_form_assistance=args.model_forms,
-            max_form_retries=args.max_form_retries,
             search_probe_primary=args.search_probe_primary,
             search_probe_contrast=args.search_probe_contrast,
             auth_gate=not args.no_auth_gate,
