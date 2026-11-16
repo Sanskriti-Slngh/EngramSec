@@ -10,32 +10,6 @@ from agent1.graph.exporter import build_graph_a
 from agent1.crawl.hierarchical import AreaTourPlanner, area_key
 from agent1.crawl.resource_spider import ResourceBudget, TypedResourceSpider
 from agent1.graph.schema import ActionDescriptor, FrontierItem, Observation, RunArtifact, RunConfig, utc_now
-from agent1.crawl.zap_adapter import load_zap_evidence
-
-
-def test_zap_import_scope_provenance_and_no_replay_promotion(tmp_path: Path) -> None:
-    path = tmp_path / "evidence.json"
-    path.write_text(json.dumps({
-        "schema": "zap-http-history-1", "run_id": "run-1",
-        "source_origin": "http://crawlmaze:3460", "request_upper_bound": 4,
-        "elapsed_seconds": 1.5, "records": [
-            {"path": "/item/1", "method": "GET", "status": 200, "parameter_names": [], "body": "never-export"},
-            {"path": "/candidate", "method": "GET", "status": 0, "parameter_names": []},
-            {"path": "//outside.test/a", "method": "GET", "status": 200, "parameter_names": []},
-            {"path": "/%2e%2e/admin", "method": "GET", "status": 200, "parameter_names": []},
-            {"path": "/x?token=value", "method": "GET", "status": 200, "parameter_names": []},
-        ],
-    }), encoding="utf-8")
-    rows, rejected, cost, elapsed = load_zap_evidence(path, "http://crawlmaze:3460", "http://127.0.0.1:8000/")
-    assert len(rows) == 2 and rejected == 3 and cost == 4 and elapsed == 1.5
-    assert rows[0].status == "external_response" and rows[1].status == "external_candidate"
-    assert all(row.session_context == "unknown" for row in rows)
-    with pytest.raises(ValueError, match="source origin"):
-        load_zap_evidence(path, "http://other:3460", "http://127.0.0.1:8000/")
-    graph = build_graph_a(RunArtifact(run_id="a", code_revision="test", config={}, started_at=utc_now(), external_discoveries=rows))
-    assert {edge["type"] for edge in graph["edges"]} == {"external_report"}
-    assert not graph["nodes"]["actions_evidence"] and not graph["replays"]
-    assert "never-export" not in json.dumps(graph)
 
 
 def test_shared_http_budget_and_seed_scope(tmp_path: Path) -> None:

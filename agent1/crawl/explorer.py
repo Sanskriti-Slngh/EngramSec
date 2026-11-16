@@ -33,7 +33,6 @@ from agent1.graph.revision import code_revision
 from agent1.crawl import restoration as restoration_contract
 from agent1.crawl.write_policy import ABORT_CODE, WritePolicy
 from agent1.crawl.hierarchical import AreaTourPlanner
-from agent1.crawl.zap_adapter import load_zap_evidence
 from agent1.graph.search import (
     SEARCH_SEMANTICS,
     introduced_links,
@@ -2130,22 +2129,6 @@ class Explorer:
     def run(self) -> RunArtifact:
         self._validate_target()
         self.output_dir.mkdir(parents=True, exist_ok=True)
-        if self.config.zap_evidence_path and not self.config.resume_from:
-            records, rejected, requests, elapsed = load_zap_evidence(
-                self.config.zap_evidence_path, self.config.zap_source_origin or "", self.config.start_url
-            )
-            if self.http_budget is not None:
-                self.http_budget.charge_external(requests, "zap_traditional_spider")
-            self.artifact.external_discoveries = records
-            self.artifact.metrics.external_discovery_records = len(records)
-            self.artifact.metrics.external_discovery_rejected = rejected
-            self.artifact.metrics.external_request_upper_bound = requests
-            self.artifact.metrics.external_elapsed_seconds = elapsed
-            self.artifact.notes.append("ZAP evidence is externally reported and does not prove a UI transition or replay.")
-            for item in records:
-                if (item.method == "GET" and item.http_status is not None and 200 <= item.http_status < 300
-                        and not item.parameter_names and not DANGEROUS_ACTION.search(urlsplit(item.mapped_url).path)):
-                    self.resource_spider.seed_external(item.mapped_url)
         launch_args: list[str] = []
         if self.config.host_map:
             from agent1.crawl.bounded_http import set_host_map

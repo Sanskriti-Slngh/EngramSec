@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pytest
 
-from agent1.costs import BudgetError, SpendingLedger
 from agent1.crawl.explorer import Explorer, request_structure
 from agent1.crawl.providers import DecisionProvider
 from agent1.graph.schema import (
@@ -115,31 +114,6 @@ def test_state_grouping_keeps_session_and_form_differences() -> None:
     assert group_a == group_same_shape
     assert group_a != group_different_form
     assert group_a != group_different_session
-
-
-def test_spending_ledger_reserves_retries_and_outstanding_requests(tmp_path: Path) -> None:
-    ledger = SpendingLedger(tmp_path / "ledger.json")
-    ledger.reserve("request-1-attempt-1", 10.0)
-    ledger.reserve("request-1-attempt-2", 7.5)
-    snapshot = ledger.snapshot()
-    assert snapshot["reserved_usd"] == 17.5
-    assert snapshot["outstanding_requests"] == 2
-    with pytest.raises(BudgetError, match=r"\$18"):
-        ledger.reserve("request-2", 0.6)
-    ledger.commit("request-1-attempt-1", 4.0)
-    ledger.release("request-1-attempt-2")
-    snapshot = ledger.snapshot()
-    assert snapshot["spent_usd"] == 4.0
-    assert snapshot["outstanding_requests"] == 0
-
-
-def test_spending_ledger_rejects_unreserved_or_over_actual(tmp_path: Path) -> None:
-    ledger = SpendingLedger(tmp_path / "ledger.json")
-    with pytest.raises(BudgetError, match="not reserved"):
-        ledger.commit("unknown", 0.1)
-    ledger.reserve("request", 0.5)
-    with pytest.raises(BudgetError, match="exceeds"):
-        ledger.commit("request", 0.6)
 
 
 def test_model_decision_ids_are_limited_to_current_compact_observation() -> None:

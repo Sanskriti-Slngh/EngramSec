@@ -282,8 +282,8 @@ def build_graph_a(artifact: RunArtifact) -> dict[str, Any]:
         evidence_id = evidence.get("evidence_id") or "resource_evidence_" + digest(evidence, 20)
         evidence["evidence_id"] = evidence_id
         response_url = str(item.source_url)
-        external_candidate = item.source_type == "zap_seed" and item.status not in {"fetched", "failed"}
-        response_key = response_url + ("\0external_seed" if external_candidate else "")
+        external_candidate = False
+        response_key = response_url
         response_id = "response_" + hashlib.sha256(response_key.encode()).hexdigest()[:20]
         reference_key = (
             f"unresolved\0{evidence_id}"
@@ -321,7 +321,7 @@ def build_graph_a(artifact: RunArtifact) -> dict[str, Any]:
             {
                 "source": response_id,
                 "target": reference_id,
-                "type": ("external_seed_candidate" if external_candidate else "agent_seed_fetch") if item.source_type == "zap_seed" else "references",
+                "type": "references",
                 "status": item.status,
                 "evidence_id": evidence_id,
             }
@@ -551,13 +551,6 @@ def build_graph_a(artifact: RunArtifact) -> dict[str, Any]:
 
 def mermaid(graph: dict[str, Any]) -> str:
     lines = ["flowchart LR"]
-    for run in graph["nodes"].get("external_discovery_runs", []):
-        lines.append(f'  {_slug(run["id"])}(("ZAP external run"))')
-    for item in graph["nodes"].get("external_discoveries", [])[:100]:
-        label = f'{urlsplit(item["mapped_url"]).path} [{item["status"]}]'.replace('"', "'")[:100]
-        lines.append(f'  {_slug(item["id"])}["{label}"]')
-        run_id = "external_run_" + digest([item["engine"], item["run_id"], item["source_origin"], item["export_digest"]], 20)
-        lines.append(f'  {_slug(run_id)} -->|external report| {_slug(item["id"])}')
     states = graph["nodes"]["states"]
     for state in states:
         label = (state["title"] or state["route_pattern"] or "state").replace('"', "'")[:60]
@@ -589,8 +582,8 @@ def mermaid(graph: dict[str, Any]) -> str:
             ),
         )[0]
         resource_nodes[key][1].add(status)
-        external_candidate = evidence.get("source_type") == "zap_seed" and status not in {"fetched", "failed"}
-        response_key = source_url + ("\0external_seed" if external_candidate else "")
+        external_candidate = False
+        response_key = source_url
         response_id = resource_responses.setdefault(
             response_key,
             "response_" + hashlib.sha256(response_key.encode()).hexdigest()[:20],

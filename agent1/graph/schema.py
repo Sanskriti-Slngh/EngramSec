@@ -266,8 +266,6 @@ class RunConfig(BaseModel):
     passive_document_max_depth: int | None = Field(default=None, ge=1, le=12)
     budget_aware_deepening: bool = False
     hard_max_resource_depth: int = Field(default=8, ge=1, le=12)
-    zap_evidence_path: Path | None = None
-    zap_source_origin: str | None = None
     max_total_http_requests: int | None = Field(default=None, ge=1, le=100_000)
     # Passive (bounded-reader) fetches apply Set-Cookie to the browser context.
     # False reproduces the b4a9a40 semantics (cookies sent, updates dropped).
@@ -320,8 +318,6 @@ class RunConfig(BaseModel):
 
     @model_validator(mode="after")
     def paired_search_probes(self) -> "RunConfig":
-        if (self.zap_evidence_path is None) != (self.zap_source_origin is None):
-            raise ValueError("ZAP evidence and explicit source origin must be supplied together")
         if self.resource_allocation == "shared_http" and (
                 self.max_total_http_requests is None or not self.typed_resource_spider):
             raise ValueError("shared_http allocation requires the typed-resource spider and a total HTTP budget")
@@ -330,8 +326,6 @@ class RunConfig(BaseModel):
             raise ValueError("depth alternatives require the persistent resource frontier")
         if self.max_speculative_fetches and self.max_total_http_requests is None:
             raise ValueError("speculative fetches require a total HTTP budget")
-        if self.zap_evidence_path and (not self.typed_resource_spider or not self.share_resource_frontier):
-            raise ValueError("ZAP seeds require the shared typed-resource spider")
         probes = (self.search_probe_primary, self.search_probe_contrast)
         if (probes[0] is None) != (probes[1] is None):
             raise ValueError("search probes must be configured as a pair")
