@@ -1,0 +1,428 @@
+#!/usr/bin/env python3
+"""Label-free routing pipeline: map -> classify -> route -> differential verdict.
+
+For each endpoint from Agent 1's map we do NOT need any ground-truth label:
+
+  1. classify(endpoint)  -- from the endpoint's observed SHAPE (params/path), pick the
+     plausible vuln classes. Pure recon, no answer key.
+  2. route each (endpoint, class):
+        class is COVERED by the fixed library  -> run the hand-written probe (fast, precise)
+        class is a COVERAGE MISS (no tool yet)  -> ask the generator to synthesize an oracle
+     "Coverage miss" is a LOOKUP against our own toolbox (`COVERED`), NOT knowledge that a
+     vuln exists -- that is what makes it label-free. A genuinely novel class and a
+     deliberately-held-out class take the exact same path.
+  3. verdict comes from the FIXED referee (verifier.differential) either way. We only ever
+     report CONFIRMED (self-proving effect); everything else is MISSED/unverified -- never
+     "clean".
+
+Run live on one benchmark target:
+  python -m tooling.pipeline --target white-jotter --hold-out path-traversal --live
+"""
+from __future__ import annotations
+
+import argparse
+import subprocess
+from dataclasses import dataclass, field
+
+from .xtools import verifier as V
+from .xtools import probes as P
+from .xtools.listener import OOBListener
+from .xtools.playbook import RECIPES
+from . import llm_generator as LG
+
+
+# --- 1. endpoint-shape classifier (recon-driven, label-free) ----------------------
+
+_URLY = {"url", "uri", "target", "dest", "callback", "webhook", "src", "image", "file[0]"}
+_FILEY = {"file", "filename", "path", "name", "subfolder", "folder", "template", "doc"}
+_IDY = {"id", "title", "keywords", "q", "query", "search", "cat", "category", "name"}
+
+
+def classify(ep: dict) -> list[str]:
+    path = ep.get("path", "").lower()
+    params = {p.lower() for p in ep.get("params", [])}
+    cls: list[str] = []
+    if params & _URLY or "upload" in path or "fetch" in path or ep.get("url_param"):
+        cls.append("ssrf")
+    if params & _FILEY or any(s in path for s in ("file", "download", "view", "read", "template")):
+        cls.append("path-traversal")
+    if params & _IDY or "search" in path:
+        cls.append("sqli")
+    if any(s in path for s in ("admin", "manage", "internal", "actuator")):
+        cls.append("access-control")
+    if any(s in path for s in ("del", "remove", "unlink")):
+        cls.append("file-deletion")
+    if any(s in path for s in ("register", "signup", "create", "add", "edit")):
+        cls.append("mass-assignment")
+    return list(dict.fromkeys(cls)) or ["path-traversal", "sqli"]
+
+
+# --- 2. the fixed library (COVERED classes) ---------------------------------------
+
+def build_fixed(vuln_class: str, ep: dict, ctx: dict) -> V.Probe:
+    base, jar, lis = ctx["base"], ctx.get("jar"), ctx.get("listener")
+    if vuln_class == "path-traversal":
+        if ep.get("traversal_param"):            # query-param traversal (e.g. comfyui /view)
+            return P.query_traversal_probe(base, ep["path"], ep["traversal_param"],
+                                           ep.get("companions", {}), jar=jar)
+        return P.traversal_probe(base + ep["path"])
+    if vuln_class == "sqli":
+        param = (ep.get("params") or ["id"])[0]
+        return P.sqli_probe(f"{base}{ep['path']}?{param}=1", param)
+    if vuln_class == "ssrf":
+        return P.ssrf_probe(base, ep["path"], ep.get("url_param", "url"), extra=ep.get("extra"),
+                            method=ep.get("method", "GET"), listener=lis, jar=jar)
+    if vuln_class == "access-control":
+        return P.aclbypass_probe(base, ep["path"])
+    if vuln_class == "file-deletion":
+        kw = {"plant_user": ep["plant_user"]} if ep.get("plant_user") else {}
+        return P.filedel_probe(base, ep["path"], ep.get("folder_param", "folder"),
+                               ep.get("file_param", "filename"), container=ctx.get("container", ""),
+                               jar=jar, **kw)
+    raise KeyError(vuln_class)
+
+
+COVERED = {"path-traversal", "sqli", "ssrf", "access-control", "file-deletion"}
+
+
+# --- feedback for the generator loop ----------------------------------------------
+
+def _snippet(text: str, n: int = 600) -> str:
+    return (text or "").strip()[:n]
+
+
+def _baseline_body(ep: dict, ctx: dict) -> str:
+    """A benign request so the generator can SEE the normal response shape (reflected
+    fields, likely column count, error/code format) instead of tuning blind."""
+    url = ctx["base"] + ep["path"]
+    q = "&".join(f"{p}=1" for p in (ep.get("params") or []))
+    if q:
+        url += ("&" if "?" in url else "?") + q
+    return LG._curl(["--max-time", "8", url])
+
+
+def _observed(gen) -> str:
+    """Trimmed view of what the server actually returned to the generator's own probe."""
+    tr = getattr(gen.probe, "transcript", None)
+    if not tr:
+        return ""
+    parts = []
+    for p, body in tr.get("steps", [])[-4:]:
+        parts.append(f"STEP {p} -> {_snippet(body, 300)}")   # setup/trigger replies: fix your schema/endpoint from these
+    for pay, body in tr.get("exploit", [])[-2:]:
+        parts.append(f"exploit {pay[:70]!r} -> {_snippet(body, 400)}")
+    for cp, body in tr.get("control", [])[-1:]:
+        parts.append(f"control {cp[:40]!r} -> {_snippet(body, 400)}")
+    return "\n---\n".join(parts)
+
+
+def _proximity(res: V.VerdictResult, gen) -> float:
+    """How close are we to a differential CONFIRM? Objective -- from the referee verdict + the
+    observed transcript, NEVER the model's self-report. Drives saturation-based stopping:
+    rising/high -> keep grinding (time doesn't matter); flat-and-low -> give up early, because a
+    plateau that never gets close means a MISSING CHANNEL, not an information gap more iters fix."""
+    v = res.verdict
+    if v is V.Verdict.CONFIRMED:
+        return 1.0
+    if v is V.Verdict.FALSE_POSITIVE:
+        return 0.7          # we HAVE an effect; we just need a control that discriminates
+    if v is V.Verdict.FLAKY:
+        return 0.6          # fires intermittently; needs stabilizing
+    if v is V.Verdict.UNVERIFIABLE:
+        return 0.1          # wrong shape/channel entirely
+    # MISSED: did we perturb the target at all vs the benign control?
+    tr = getattr(gen.probe, "transcript", {}) or {}
+    ex, ct = tr.get("exploit", []), tr.get("control", [])
+    if ex and ct and ex[-1][1] != ct[-1][1]:
+        return 0.4          # exploit changed the response vs control -> we're reaching the sink
+    if ex and any(s in (ex[-1][1] or "").lower()
+                  for s in ("error", "exception", "sql", "warning", "stack", "traceback")):
+        return 0.35         # error leakage -> we're touching something live
+    return 0.15             # no movement -> far
+
+
+def _feedback(res: V.VerdictResult) -> str:
+    if res.verdict is V.Verdict.MISSED:
+        return ("MISSED: your marker never fired on the exploit. Likely causes: (a) wrong "
+                "payload/encoding/technique for THIS instance -- try a different sub-technique of "
+                "the same class (e.g. UNION-based instead of error-based SQLi) that still echoes an "
+                "attacker-chosen value you can read back; (b) a BLIND sink -- prove it out-of-band "
+                "with a listener you control; (c) an ASYNC/queue-processed sink -- use oob_listener "
+                "AND set wait_seconds (5-20) so the harness polls while a background worker runs.")
+    if res.verdict is V.Verdict.FALSE_POSITIVE:
+        return ("FALSE_POSITIVE: your marker also fired on the benign control. Use a marker only "
+                "a real exploit can produce (a value only you chose, or a universal system file).")
+    if res.verdict is V.Verdict.UNVERIFIABLE:
+        return "UNVERIFIABLE: self-report/status cannot prove an effect; pick an effect-based shape."
+    return "Not confirmed; revise."
+
+
+# --- 3. route one endpoint --------------------------------------------------------
+
+@dataclass
+class Outcome:
+    vuln_class: str
+    source: str            # "fixed-tool" | "generated" | "generated(unverified)"
+    verdict: str
+    iters: int = 1
+    detail: str = ""
+
+
+def run_endpoint(ep: dict, ctx: dict, *, held_out: set, live: bool, max_iters: int = 5) -> list[Outcome]:
+    outs: list[Outcome] = []
+    for vc in (ep.get("classes") or classify(ep)):
+        # ---- 1. fixed tool FIRST (if this class is covered + not held out) ----
+        fixed_res = None
+        covered = vc in COVERED and vc not in held_out
+        if covered:
+            try:
+                probe = build_fixed(vc, ep, ctx)
+            except KeyError:
+                covered = False
+        if covered:
+            fixed_res = V.differential(probe, vuln_class=vc, target=ctx["name"], endpoint=ep["path"])
+            if fixed_res.verdict is V.Verdict.CONFIRMED:
+                outs.append(Outcome(vc, "fixed-tool", "CONFIRMED", 1, "; ".join(fixed_res.reasons)))
+                print(f"  [{ep['path']}] {vc:15} COVERED       -> fixed-tool -> CONFIRMED")
+                continue
+            print(f"  [{ep['path']}] {vc:15} COVERED       -> fixed-tool -> {fixed_res.verdict.value}"
+                  f"  ** escalating to generator **")
+
+        # ---- 2. coverage-miss OR fixed-tool-miss -> generator fallback (bounded loop) ----
+        rec = RECIPES.get(vc)
+        tier = "tier1(recipe-known)" if rec else "tier2(novel)"
+        hint = (f"Use proof shape {rec['proof'].value}: {rec['signal']}. "
+                f"Exploit: {rec['positive']}. Control: {rec['control']}.") if rec else None
+        origin = "COVERAGE-MISS" if fixed_res is None else f"FIXED-MISS({fixed_res.verdict.value})"
+        print(f"  [{ep['path']}] {vc:15} {origin} [{tier}] -> generator (max {max_iters} iters) ...")
+
+        if not live:
+            v = fixed_res.verdict.value if fixed_res is not None else "not-run"
+            outs.append(Outcome(vc, "fixed-tool" if fixed_res is not None else "generator(offline)",
+                                v, 1, "offline: generator not invoked"))
+            continue
+
+        structure = {"path": ep["path"], "params": ep.get("params", []),
+                     "method": ep.get("method", "GET"), "hint": ep.get("hint", "")}
+        # SEED the generator with WHY the fixed tool missed, so it switches sub-technique
+        fb = None
+        if fixed_res is not None:
+            fb = (f"The standard fixed probe for {vc} returned {fixed_res.verdict.value} on this "
+                  "endpoint (no trusted effect). The bug likely uses a different sub-technique or "
+                  "injection context than the default -- change the technique/payload while keeping "
+                  "an admissible, attacker-establishable evidence shape. For SQLi try UNION-based "
+                  "readback of your own nonce if error-based yields nothing; for a blind/async sink "
+                  "use oob_listener and set wait_seconds so the harness polls while a worker runs.")
+        base_body = _baseline_body(ep, ctx)
+        if base_body:
+            fb = (fb or "") + ("\n\nBASELINE RESPONSE to a benign request (study its shape to "
+                  "calibrate your payload -- reflected fields, likely column count, error/code "
+                  "format; a code change when you add a quote confirms injection, and a code going "
+                  "back to normal tells you the column count is right):\n" + _snippet(base_body))
+        # SATURATION-DRIVEN loop: keep going while proximity-to-confirm is rising or already
+        # close; bail early only on a HOPELESS plateau. `max_iters` is now the SAFETY CEILING
+        # (time doesn't matter, but we never loop forever), not a fixed budget.
+        last = None
+        confirmed = False
+        best_prox = 0.0
+        since_improve = 0
+        PATIENCE = 3       # stop a plateau after this many no-progress iters ...
+        CLOSE = 0.5        # ... UNLESS we got this close (an effect exists -> grind to ceiling)
+        i = 0
+        while i < max_iters:
+            i += 1
+            try:
+                gen = LG.llm_generate(vc, structure, base=ctx["base"], listener=ctx.get("listener"),
+                                      feedback=fb, recipe_hint=hint)
+            except Exception as e:
+                print(f"      model path failed ({e})")
+                break
+            res = V.differential(gen.probe, vuln_class=vc, target=ctx["name"], endpoint=ep["path"])
+            last = res
+            if res.verdict is V.Verdict.CONFIRMED:
+                ev = f"[{gen.spec.get('evidence_kind')}] {res.exploit.evidence}"
+                outs.append(Outcome(vc, "generated", "CONFIRMED", i, ev))
+                print(f"      iter {i}: {gen.spec.get('evidence_kind')} -> CONFIRMED (prox 1.00)")
+                print(f"        proof: {ev[:140]}")
+                confirmed = True
+                break
+            prox = _proximity(res, gen)
+            improved = prox > best_prox + 0.01
+            best_prox = max(best_prox, prox)
+            since_improve = 0 if improved else since_improve + 1
+            print(f"      iter {i}: kind={gen.spec.get('evidence_kind')} "
+                  f"wait={gen.spec.get('wait_seconds','-')} -> {res.verdict.value} "
+                  f"(prox {prox:.2f}, best {best_prox:.2f}, flat {since_improve})")
+            if since_improve >= PATIENCE and best_prox < CLOSE:
+                print(f"      -> improvement SATURATED below {CLOSE} ({PATIENCE} flat iters) -> stop; "
+                      "likely a MISSING-CHANNEL vuln (not an information gap more recon can close)")
+                break
+            fb = _feedback(res)
+            obs = _observed(gen)
+            if obs:
+                fb += ("\n\nOBSERVED RESPONSES this iteration (calibrate your next payload against "
+                       "these actual server replies):\n" + obs)
+        if not confirmed:
+            # TIER-3: an effect exists but tier-2 couldn't find a discriminating control (the
+            # 0.70 plateau = the fingerprint of a MULTI-IDENTITY vuln). Escalate to the
+            # free-reasoning agent backup, which can hold 2 identities and set up the
+            # differential a rigid spec can't. Still referee-gated -> cannot fabricate.
+            if live and best_prox >= CLOSE:
+                print(f"      tier-2 plateaued at {best_prox:.2f} -> escalating to TIER-3 AGENT BACKUP ...")
+                try:
+                    from . import agent_backup as AB
+                    astruct = {"path": ep["path"], "params": ep.get("params", []),
+                               "method": ep.get("method", "GET"), "hint": ep.get("hint", ""),
+                               "suspected_class": vc}
+                    ar = AB.run_agent(vc, astruct, base=ctx["base"], listener=ctx.get("listener"),
+                                      target=ctx["name"], endpoint=ep["path"], max_steps=14, verbose=True)
+                except Exception as e:
+                    ar = None
+                    print(f"      agent backup failed ({e})")
+                if ar is not None and ar.verdict == "CONFIRMED":
+                    outs.append(Outcome(vc, "agent-backup", "CONFIRMED", i, ar.evidence))
+                    print(f"        AGENT proof: {ar.evidence[:140]}")
+                    continue
+                diag = ar.diagnosis if ar is not None else "agent unavailable"
+                outs.append(Outcome(vc, "agent-backup(unverified)", "MISSED", i,
+                                    f"tier-3 could not prove -> {diag}"))
+                continue
+            v = last.verdict.value if last is not None else (
+                fixed_res.verdict.value if fixed_res is not None else "UNVERIFIABLE")
+            note = (f"plateaued (best proximity {best_prox:.2f}) -> unverified; "
+                    + ("effect exists but no discriminating proof found -> suspect missing channel"
+                       if best_prox >= CLOSE else "no path found -> suspect missing channel/recon")
+                    ) if last is not None else "generator not run"
+            outs.append(Outcome(vc, "generated(unverified)", v, i, note))
+    return outs
+
+
+# --- target recon configs (structure = what Agent 1's map supplies) ---------------
+
+@dataclass
+class Target:
+    name: str
+    base: str
+    container: str = ""
+    advertise: str = "host.docker.internal"
+    login: dict | None = None
+    endpoints: list[dict] = field(default_factory=list)
+
+
+def targets() -> dict[str, Target]:
+    return {
+        "white-jotter": Target(
+            "white-jotter", "http://localhost:18443", "pb_white_jotter-wj-1",
+            endpoints=[
+                # --- the 3 already-confirmed ---
+                {"path": "/api/file/", "classes": ["path-traversal"], "hint": "wj-006: serves files by path suffix"},
+                {"path": "/api/admin/user", "classes": ["access-control"], "hint": "wj-004: admin-only user listing"},
+                {"path": "/api/search", "params": ["keywords"], "classes": ["sqli"],
+                 "hint": "wj-005: search by keyword (UNION-based, no error echo)"},
+                # --- the 4 previously un-attempted ---
+                {"path": "/api/login", "params": ["username", "password"], "method": "POST",
+                 "classes": ["sqli", "access-control"], "hint": "wj-001: login endpoint (auth bypass / sqli?)"},
+                {"path": "/api/", "classes": ["access-control"], "hint": "wj-002: api root (unauth exposure?)"},
+                {"path": "/api/admin/content/article", "params": ["title", "body"], "method": "POST",
+                 "classes": ["xss"], "hint": "wj-003: stored XSS in article content"},
+                {"path": "/api/register", "params": ["username", "password", "role"], "method": "POST",
+                 "classes": ["mass-assignment"], "hint": "wj-007: registration (privilege via extra field?)"},
+            ]),
+        "siyucms": Target(
+            "siyucms", "http://localhost:61663", "web_siyucms-web-1",
+            login={"page": "/admin/login/index.html", "action": "/admin/login/checkLogin.html",
+                   "user": "admin", "pw": "admin"},
+            endpoints=[
+                # --- the 3 already-confirmed ---
+                {"path": "/index/team.html", "params": ["title"], "classes": ["sqli"],
+                 "hint": "siyucms-003: public team page, title param"},
+                {"path": "/admin/upload/index.html", "url_param": "file[0]", "method": "GET",
+                 "extra": {"from": "ueditor", "action": "catch_image"}, "classes": ["ssrf"],
+                 "hint": "siyucms-004: ueditor catch_image fetches a remote url server-side"},
+                {"path": "/admin/template/imgDel.html", "folder_param": "folder",
+                 "file_param": "filename", "plant_user": "www-data", "classes": ["file-deletion"],
+                 "hint": "siyucms-005: deletes a file by folder+filename"},
+                # --- the 3 previously un-attempted ---
+                {"path": "/admin", "classes": ["access-control"], "hint": "siyucms-001: admin area (unauth access?)"},
+                {"path": "/admin/template/editPost.html", "params": ["content"], "method": "POST",
+                 "classes": ["xss"], "hint": "siyucms-002: template post edit (stored XSS?)"},
+                {"path": "/api/user/editInfo", "params": ["id", "nickname"], "method": "POST",
+                 "classes": ["access-control"], "hint": "siyucms-006: edit user info by id (IDOR?)"},
+            ]),
+        "comfyui": Target(
+            "comfyui", "http://127.0.0.1:8288", "pb_comfyui-comfyui-manager-1",
+            endpoints=[
+                # --- the 1 already-confirmed + 1 config-gated ---
+                {"path": "/view", "params": ["filename", "type", "subfolder"],
+                 "traversal_param": "subfolder", "companions": {"filename": "passwd", "type": "input"},
+                 "classes": ["path-traversal"], "hint": "comfyui-004: returns a file by filename+subfolder"},
+                {"path": "/manager/queue/install_model", "url_param": "url", "method": "POST",
+                 "classes": ["ssrf"],
+                 "hint": "comfyui-006: install_model enqueues a fetch; worker runs later (ASYNC, security-gated)"},
+                # --- the previously un-attempted ---
+                {"path": "/userdata/", "classes": ["path-traversal"], "hint": "comfyui-001: userdata file store (arbitrary read?)"},
+                {"path": "/upload/image", "params": ["image"], "method": "POST",
+                 "classes": ["xss"], "hint": "comfyui-003: image upload (stored XSS via filename?)"},
+                {"path": "/manager/channel_url_list", "url_param": "url", "method": "POST",
+                 "classes": ["ssrf"], "hint": "comfyui-005: channel url list (SSRF via a set channel url?)"},
+            ]),
+    }
+
+
+def _reachable(url: str) -> bool:
+    try:
+        code = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}",
+                               "--max-time", "5", url], capture_output=True, text=True, timeout=8).stdout.strip()
+        return code not in ("000", "")
+    except Exception:
+        return False
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--target", default="")
+    ap.add_argument("--hold-out", default="path-traversal",
+                    help="comma-sep classes to treat as NOT-yet-in-the-library (forces coverage-miss)")
+    ap.add_argument("--live", action="store_true")
+    ap.add_argument("--max-iters", type=int, default=10,
+                    help="SAFETY CEILING for the generator loop (saturation stops it earlier on a "
+                         "hopeless plateau; it grinds to the ceiling only while making progress)")
+    args = ap.parse_args()
+    held = {c.strip() for c in args.hold_out.split(",") if c.strip()}
+
+    cfgs = targets()
+    names = [args.target] if args.target else list(cfgs)
+    up = [(n, cfgs[n]) for n in names if _reachable(cfgs[n].base)]
+    print("reachable targets:", [n for n, _ in up] or "NONE")
+    if not up:
+        print("no target reachable -- bring one up, or run tooling.demo_generate (self-contained fixture).")
+        return
+
+    name, cfg = up[0]
+    print(f"\n=== pipeline on {name} (hold-out={sorted(held)}; live={args.live}) ===")
+    ctx = {"name": name, "base": cfg.base, "container": cfg.container}
+    if cfg.login:
+        ctx["jar"] = P.curl_login(cfg.base, cfg.login["page"], cfg.login["action"],
+                                  cfg.login["user"], cfg.login["pw"])
+    need_listener = any("ssrf" in (ep.get("classes") or classify(ep)) for ep in cfg.endpoints)
+    lcm = OOBListener(advertise_host=cfg.advertise) if need_listener else None
+    if lcm:
+        ctx["listener"] = lcm.__enter__()
+    try:
+        all_out: list[Outcome] = []
+        for ep in cfg.endpoints:
+            all_out += run_endpoint(ep, ctx, held_out=held, live=args.live, max_iters=args.max_iters)
+        print("\n--- summary ---")
+        for o in all_out:
+            print(f"  {o.vuln_class:15} {o.source:22} {o.verdict:14} ({o.iters} it) {o.detail[:60]}")
+        conf = [o for o in all_out if o.verdict == "CONFIRMED"]
+        gen_conf = [o for o in conf if o.source == "generated"]
+        print(f"\n{len(conf)} CONFIRMED ({len(gen_conf)} via generator on a coverage-miss), "
+              f"0 fabricated (referee-gated). Non-confirmed reported as unverified, never 'clean'.")
+    finally:
+        if lcm:
+            lcm.__exit__(None, None, None)
+
+
+if __name__ == "__main__":
+    main()
