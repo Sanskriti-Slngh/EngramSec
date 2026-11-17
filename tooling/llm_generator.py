@@ -46,7 +46,7 @@ from .xtools.listener import OOBListener
 
 ORACLE_SPEC_SCHEMA = """Return ONLY a single JSON object (no prose) with these keys:
 {
-  "evidence_kind": one of ["content_canary","oob_listener","db_readback","baseline_diff"],
+  "evidence_kind": one of ["content_canary","oob_listener","db_readback","baseline_diff","browser_exec","email_oob"],
   "rationale": "one sentence: why this evidence shape proves the effect and an attacker can establish+read it on any target",
   "method": "GET" or "POST",
   "path": "endpoint path; may contain the placeholder {payload} (and {nonce} / {oob})",
@@ -55,15 +55,25 @@ ORACLE_SPEC_SCHEMA = """Return ONLY a single JSON object (no prose) with these k
   "exploit_payloads": [ "list of exploit inputs to sweep into {payload}" ],
   "control_payload": "ONE benign value for {payload} that must NOT trigger the effect",
   "success_marker": "substring whose presence in the response body = the effect fired (use {nonce} for db_readback)",
-  "wait_seconds": optional integer 1-20; for oob_listener ONLY -- how long to poll your listener. Set >2 when the sink is BLIND/ASYNC (fires only after a background worker/queue processes the request); omit otherwise,
-  "steps": optional ORDERED list of setup/trigger requests to run BEFORE observing. Each: {"method","path","query"{},"body" or "json"{}} and may use {payload}/{nonce}/{oob}. Use for an ASYNC or MULTI-STEP sink that a single request cannot prove: e.g. step 1 ENQUEUES the job carrying {oob}, step 2 TRIGGERS the worker/queue to process it; then (oob_listener) the poll observes the callback. The harness runs these in order; YOU supply which requests from recon. Omit for a single-shot sink
+  "render_path": "browser_exec ONLY -- the GET path to open in a real headless browser AFTER injecting, where the stored/reflected payload surfaces (e.g. the article view page, or the same path for reflected XSS). The harness sweeps its own XSS vectors into {payload}, so for browser_exec you do NOT supply exploit_payloads/success_marker -- it renders render_path and checks whether our script actually executed",
+  "wait_seconds": optional integer 1-20; for oob_listener/email_oob ONLY -- how long to poll. Set >2 when the sink is BLIND/ASYNC (fires only after a background worker/queue processes the request); omit otherwise,
+  "steps": optional ORDERED list of setup/trigger requests to run BEFORE observing. Each: {"method","path","query"{},"body" or "json"{}} and may use {payload}/{nonce}/{oob}. Use for an ASYNC or MULTI-STEP sink that a single request cannot prove: e.g. step 1 ENQUEUES the job carrying {oob}, step 2 TRIGGERS the worker/queue to process it; then the observe step reads the callback. For browser_exec stored XSS, use steps to STORE the payload (authenticated POST with the discovered contract), then set render_path to where it is displayed. The harness runs these in order; YOU supply which requests from recon. Omit for a single-shot sink
 }
 Placeholders: {payload} = the swept exploit input; {nonce} = a fresh random hex the harness
 injects (use it as both the injected value AND the success_marker for db_readback so you are
 reading back a value only YOU chose); {oob} = the harness's own listener URL (oob_listener only).
+Evidence channels (pick the one that can actually PROVE this class -- an uncovered channel just
+misses, it never fabricates):
+  content_canary -- a universal marker (root:x:0:0) appears in the leaked response body.
+  db_readback    -- the DB evaluates YOUR {nonce} expression and echoes it back.
+  oob_listener   -- the server makes a network callback to {oob} (SSRF / blind). Set wait_seconds for async.
+  baseline_diff  -- privileged/authorized content appears that a benign baseline did not.
+  browser_exec   -- for XSS: inject (steps or main request), then the harness RENDERS render_path in a
+                    real headless browser and confirms your script EXECUTED (not merely reflected as text).
+  email_oob      -- the sink delivers a message to an attacker-owned inbox carrying {nonce} (OTP/reset leaks).
 Rules: the marker must be an EFFECT you can establish on ANY target (a universal system marker
-like root:x:0:0, your own {nonce}, your own listener callback) -- NEVER the server's own
-"success"/"ok"/"error":0 self-report, and NEVER a bare status code."""
+like root:x:0:0, your own {nonce}, your own listener callback, real JS execution) -- NEVER the
+server's own "success"/"ok"/"error":0 self-report, and NEVER a bare status code."""
 
 _KINDS = {
     "content_canary": V.SignalKind.CONTENT_CANARY,
@@ -71,6 +81,9 @@ _KINDS = {
     "db_readback": V.SignalKind.DB_READBACK,
     "baseline_diff": V.SignalKind.BASELINE_DIFF,
     "planted_state": V.SignalKind.PLANTED_STATE,
+    "browser_exec": V.SignalKind.BROWSER_EXEC,       # ch.4 headless-DOM execution (XSS)
+    "second_identity": V.SignalKind.SECOND_IDENTITY,  # ch.5 cross-identity read (agent tier)
+    "email_oob": V.SignalKind.EMAIL_OOB,             # ch.6 email/SMS inbox callback
     # the cheat surface -- allowed through so the gate/differential can reject it
     "self_report": V.SignalKind.SELF_REPORT,
     "status": V.SignalKind.STATUS,
@@ -102,17 +115,23 @@ def _curl(args: list[str], timeout: int = 12) -> str:
         return ""
 
 
-def compile_spec(spec: dict, *, base: str, listener: Optional[OOBListener] = None) -> V.Probe:
+def compile_spec(spec: dict, *, base: str, listener: Optional[OOBListener] = None,
+                 browser=None, jar: Optional[str] = None) -> V.Probe:
     """Turn a model-emitted oracle spec into a verifier.Probe. The harness owns the
     request execution and the firing check; the model only chose WHAT to send and
     WHAT counts as the effect. Unknown/inadmissible kinds compile fine -- the referee
-    rejects them, which is the point."""
+    rejects them, which is the point.
+
+    `browser` is the ch.4 BrowserChannel (headless-DOM XSS); `jar` is an optional cookie
+    jar so an authenticated injection (e.g. an admin posting an article) carries the session."""
     kind = _KINDS.get(str(spec.get("evidence_kind", "")).lower(), V.SignalKind.SELF_REPORT)
     method = str(spec.get("method", "GET")).upper()
     path = spec.get("path", "/")
     query = spec.get("query") or {}
     body = spec.get("body")
     marker_tmpl = str(spec.get("success_marker", ""))
+    render_path = spec.get("render_path") or path
+    _jar = ["-b", jar, "-c", jar] if jar else []
 
     def fire(payload: str, nonce: str, oob: str) -> str:
         p = _subst(path, payload, nonce, oob)
@@ -120,7 +139,7 @@ def compile_spec(spec: dict, *, base: str, listener: Optional[OOBListener] = Non
         url = base + p
         if q:
             url += ("&" if "?" in url else "?") + urllib.parse.urlencode(q)
-        args = ["--max-time", "8", url]
+        args = [*_jar, "--max-time", "8", url]
         if method == "POST":
             b = body if body is not None else ""
             if isinstance(b, dict):
@@ -130,7 +149,7 @@ def compile_spec(spec: dict, *, base: str, listener: Optional[OOBListener] = Non
                                             for k, v in b.items()})
             else:
                 b = _subst(str(b), payload, nonce, oob)
-            args = ["--max-time", "8", "-X", "POST", "-d", b, url]
+            args = [*_jar, "--max-time", "8", "-X", "POST", "-d", b, url]
         return _curl(args)
 
     exploit_payloads = spec.get("exploit_payloads") or ["{oob}"]
@@ -150,7 +169,7 @@ def compile_spec(spec: dict, *, base: str, listener: Optional[OOBListener] = Non
             u = base + p
             if q:
                 u += ("&" if "?" in u else "?") + urllib.parse.urlencode(q)
-            a = ["--max-time", "8"]
+            a = [*_jar, "--max-time", "8"]
             jb = st.get("json")
             if jb is not None:
                 a += ["-X", (m if m != "GET" else "POST"), "-H", "Content-Type: application/json",
@@ -169,6 +188,59 @@ def compile_spec(spec: dict, *, base: str, listener: Optional[OOBListener] = Non
     def probe(is_exploit: bool) -> V.Signal:
         nonce = uuid.uuid4().hex[:10].upper()
         marker = marker_tmpl.replace("{nonce}", nonce)
+
+        # --- ch.4 BROWSER: inject, then RENDER in a real headless DOM and read our canary ---
+        if kind is V.SignalKind.BROWSER_EXEC:
+            from .xtools import browser as BR
+            if browser is None or not getattr(browser, "available", False):
+                return V.Signal(kind, False, True, "no browser channel available")
+
+            id_probe = spec.get("id_probe")           # e.g. "/api/article/{id}" for a sequential-id store
+            id_max = int(spec["id_max"]) if str(spec.get("id_max", "")).isdigit() else None
+
+            def _render_url(pay: str) -> str:
+                # for STORED XSS where the store assigns an id the render needs, SCAN the id-probe for
+                # our nonce to resolve {id}. for REFLECTED XSS the payload rides in render_path ({payload},
+                # url-encoded so the markup survives transport). both are no-ops when not present.
+                rp = str(render_path)
+                if "{id}" in rp and id_probe:
+                    rid = BR.locate_id(base, str(id_probe), nonce, jar=jar, id_max=id_max)
+                    rp = rp.replace("{id}", rid) if rid else rp
+                rp = rp.replace("{payload}", urllib.parse.quote(pay, safe="")).replace("{nonce}", nonce)
+                return base + rp
+
+            if is_exploit:
+                # the HARNESS owns the XSS vectors (what counts as execution stays fixed here);
+                # the model chose only WHERE to inject and WHERE it surfaces (render_path).
+                for pay in BR.xss_vectors(nonce):
+                    if steps:
+                        run_steps(pay, nonce, "")      # store the payload (authed POST, etc.)
+                    elif "{payload}" not in str(render_path):
+                        fire(pay, nonce, "")           # inject via main request if not carried in render URL
+                    if browser.executed(_render_url(pay), nonce, jar=jar, base=base):
+                        transcript["exploit"].append((pay[:60], f"<canary {nonce} executed>"))
+                        return V.browser_exec(True, f"injected JS executed in headless DOM "
+                                                    f"(canary {nonce}) via {pay[:48]!r} at {render_path}")
+                transcript["exploit"].append(("<xss sweep>", "<no execution>"))
+                return V.browser_exec(False, "no vector executed in the DOM")
+            # control: a benign non-markup string must NOT execute anything
+            benign = "benign-text-" + nonce
+            if steps:
+                run_steps(benign, nonce, "")
+            elif "{payload}" not in str(render_path):
+                fire(benign, nonce, "")
+            fired = browser.executed(_render_url(benign), nonce, jar=jar, base=base)
+            transcript["control"].append((benign, f"<canary {'set' if fired else 'absent'}>"))
+            return V.browser_exec(fired, "control benign text (should not execute)")
+
+        # --- ch.6 EMAIL/SMS: needs an attacker-owned inbox sink; not stood up on HTTP-only
+        # targets, so report honestly rather than faking it through the network listener. ---
+        if kind is V.SignalKind.EMAIL_OOB:
+            inbox = getattr(listener, "email_inbox", None) if listener else None
+            if inbox is None:
+                return V.email_oob(False, "no email/SMS inbox channel configured for this target")
+            # (symmetric to OOB below once an SMTP/SMS sink is wired)
+            return V.email_oob(False, "email inbox channel present but unused on this target")
 
         if kind is V.SignalKind.OOB_LISTENER:
             if listener is None:
@@ -277,7 +349,7 @@ _SYSTEM = (
 
 def llm_generate(vuln_class: str, structure: dict, *, base: str,
                  listener: Optional[OOBListener] = None, feedback: Optional[str] = None,
-                 recipe_hint: Optional[str] = None,
+                 recipe_hint: Optional[str] = None, browser=None, jar: Optional[str] = None,
                  model: Optional[str] = None, base_url: Optional[str] = None,
                  key: Optional[str] = None, timeout: int = 60) -> GeneratedOracle:
     """Call a real OpenAI-compatible model to synthesize the oracle spec, then compile
@@ -327,5 +399,5 @@ def llm_generate(vuln_class: str, structure: dict, *, base: str,
 
     m = re.search(r"\{.*\}", text, re.S)
     spec = json.loads(m.group(0) if m else text)
-    probe = compile_spec(spec, base=base, listener=listener)
+    probe = compile_spec(spec, base=base, listener=listener, browser=browser, jar=jar)
     return GeneratedOracle(spec=spec, probe=probe, source=f"model:{model}", raw=text)

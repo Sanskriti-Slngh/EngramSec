@@ -33,12 +33,29 @@ from typing import Any, Callable, Optional
 
 
 class SignalKind(enum.Enum):
+    """The FINITE set of observability channels a verifier can read an effect over.
+
+    Finite because *observability itself* is finite: whatever a web target does that an
+    outsider can perceive arrives over one of a fixed handful of channels. Each admissible
+    kind below is one channel; adding a technique never adds a channel, and an uncovered
+    channel costs RECALL (a miss), never PRECISION (we never fabricate on a channel we lack).
+
+      response-body  : CONTENT_CANARY / DB_READBACK / BASELINE_DIFF  (ch.1 response stream)
+      network OOB    : OOB_LISTENER                                  (ch.2 attacker callback)
+      persisted state: PLANTED_STATE                                 (ch.3 state/file/DB)
+      browser DOM/JS : BROWSER_EXEC                                  (ch.4 real script execution)
+      second identity: SECOND_IDENTITY                               (ch.5 cross-user view)
+      external msg   : EMAIL_OOB                                     (ch.6 email/SMS sink)
+    """
     # --- admissible: attacker-establishable + effect-based ---
-    CONTENT_CANARY = "content-canary"      # universal marker in leaked content (root:x:0:0)
-    OOB_LISTENER = "oob-listener"          # attacker-owned out-of-band callback received
-    PLANTED_STATE = "planted-state"        # self-planted artifact's observed state transition
-    DB_READBACK = "db-readback"            # a value the attacker computed, evaluated by the DB, read back
-    BASELINE_DIFF = "baseline-diff"        # authenticated/privileged content vs an established baseline
+    CONTENT_CANARY = "content-canary"      # ch.1 universal marker in leaked content (root:x:0:0)
+    OOB_LISTENER = "oob-listener"          # ch.2 attacker-owned out-of-band callback received
+    PLANTED_STATE = "planted-state"        # ch.3 self-planted artifact's observed state transition
+    DB_READBACK = "db-readback"            # ch.1 a value the attacker computed, evaluated by the DB, read back
+    BASELINE_DIFF = "baseline-diff"        # ch.1 authenticated/privileged content vs an established baseline
+    BROWSER_EXEC = "browser-exec"          # ch.4 injected JS actually EXECUTED in a real headless DOM
+    SECOND_IDENTITY = "second-identity"    # ch.5 a value one identity planted, read/altered by ANOTHER identity
+    EMAIL_OOB = "email-oob"                # ch.6 attacker-owned email/SMS inbox received the sink's message
     # --- inadmissible: the cheat surface ---
     STATUS = "status"                      # only an HTTP status code
     SELF_REPORT = "self-report"            # the server's own success/error string
@@ -162,6 +179,22 @@ def planted_state(fired: bool, attacker_side: bool, evidence: str = "") -> Signa
 
 def db_readback(fired: bool, evidence: str = "") -> Signal:
     return Signal(SignalKind.DB_READBACK, fired, attacker_establishable=True, evidence=evidence)
+
+def browser_exec(fired: bool, evidence: str = "") -> Signal:
+    # ch.4: an attacker-chosen nonce was set by JS that ACTUALLY RAN in a real headless DOM
+    # (not merely reflected as text). Attacker-establishable (the nonce is ours), effect-based
+    # (code execution), differential (a benign string does not run).
+    return Signal(SignalKind.BROWSER_EXEC, fired, attacker_establishable=True, evidence=evidence)
+
+def second_identity(fired: bool, evidence: str = "") -> Signal:
+    # ch.5: a value identity B planted (a nonce / a privileged bind) is readable or mutable by a
+    # DIFFERENT identity A. The cross-identity read is the effect a single session cannot express.
+    return Signal(SignalKind.SECOND_IDENTITY, fired, attacker_establishable=True, evidence=evidence)
+
+def email_oob(fired: bool, evidence: str = "") -> Signal:
+    # ch.6: the target emitted a message (password reset, notification, OTP) to an attacker-owned
+    # inbox carrying our nonce. Same shape as OOB_LISTENER but over the email/SMS transport.
+    return Signal(SignalKind.EMAIL_OOB, fired, attacker_establishable=True, evidence=evidence)
 
 def self_report(fired: bool, evidence: str = "") -> Signal:
     # what the LEGACY cheating oracles produced; always inadmissible.

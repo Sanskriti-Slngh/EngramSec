@@ -59,6 +59,16 @@ RECIPES: dict[str, dict] = {
         "signal":   "the privileged-field user gains access the control user does not",
         "establish": False,
     },
+    "xss": {
+        "proof": SignalKind.BROWSER_EXEC,
+        "positive": "store/reflect a script payload at the input sink (use the discovered write "
+                    "contract to STORE it with `steps`, authenticated if needed), then set render_path "
+                    "to where it is displayed",
+        "control":  "the same sink with a benign non-markup string (must not execute)",
+        "signal":   "the injected JS actually EXECUTES when the harness renders render_path in a real "
+                    "headless browser (not merely reflected as text) -- evidence_kind=browser_exec",
+        "establish": True,   # the harness renders in a browser it controls and reads its own canary
+    },
 }
 
 

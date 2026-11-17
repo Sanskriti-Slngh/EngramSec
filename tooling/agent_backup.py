@@ -85,33 +85,44 @@ class SessionPool:
         return status, out
 
 
-def _subst(s, nonce: str, oob: str):
-    return s.replace("{nonce}", nonce).replace("{oob}", oob) if isinstance(s, str) else s
+def _subst(s, nonce: str, oob: str, xss: str = ""):
+    if not isinstance(s, str):
+        return s
+    return s.replace("{nonce}", nonce).replace("{oob}", oob).replace("{xss}", xss)
 
 
-def _subst_req(req: dict, nonce: str, oob: str) -> dict:
-    r = dict(req)
-    for k in ("path", "body"):
-        if k in r:
-            r[k] = _subst(str(r[k]), nonce, oob)
-    if isinstance(r.get("json"), (dict, list)):
-        r["json"] = json.loads(_subst(json.dumps(r["json"]), nonce, oob))
-    if isinstance(r.get("query"), dict):
-        r["query"] = {k: _subst(str(v), nonce, oob) for k, v in r["query"].items()}
-    return r
+def _subst_tree(v, nonce: str, oob: str, xss: str):
+    """Recursively substitute placeholders INTO the parsed structure, so an {xss} vector that
+    contains quotes/brackets can never corrupt a JSON re-serialization."""
+    if isinstance(v, str):
+        return _subst(v, nonce, oob, xss)
+    if isinstance(v, dict):
+        return {k: _subst_tree(x, nonce, oob, xss) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_subst_tree(x, nonce, oob, xss) for x in v]
+    return v
+
+
+def _subst_req(req: dict, nonce: str, oob: str, xss: str = "") -> dict:
+    return _subst_tree(dict(req), nonce, oob, xss)
 
 
 # --- compile the agent's concrete oracle into a referee Probe ----------------------
 
-def _build_probe(pool: SessionPool, spec: dict, listener: Optional[OOBListener]):
+def _build_probe(pool: SessionPool, spec: dict, listener: Optional[OOBListener], browser=None):
     """exploit/control = {setup:[req...], observe:req}; each req = {identity,method,path,
     query,body|json}. A fresh {nonce} (and {oob}) is injected per run so the marker is a
-    value only the attacker chose. The referee runs this twice and decides."""
+    value only the attacker chose. The referee runs this twice and decides.
+
+    `browser` is the ch.4 BrowserChannel: for kind=browser_exec the agent's setup requests may
+    carry the {xss} placeholder, which the harness fills with its own vectors (each setting our
+    canary to {nonce}); then it renders the spec's `render` path in a real DOM and checks whether
+    the script executed. Control fills {xss} with a benign string."""
     kind = _KINDS.get(str(spec.get("kind", "")).lower(), V.SignalKind.CONTENT_CANARY)
     marker_t = str(spec.get("marker", ""))
 
-    def _run_req(req: dict, nonce: str, oob: str) -> tuple[int, str]:
-        req = _subst_req(req, nonce, oob)
+    def _run_req(req: dict, nonce: str, oob: str, xss: str = "") -> tuple[int, str]:
+        req = _subst_req(req, nonce, oob, xss)   # {xss} is substituted INTO the parsed tree (quote-safe)
         return pool.request(req.get("identity", "anon"), req.get("method", "GET"),
                             req.get("path", "/"), body=req.get("body"),
                             json_body=req.get("json"), query=req.get("query"))
@@ -123,6 +134,38 @@ def _build_probe(pool: SessionPool, spec: dict, listener: Optional[OOBListener])
         if kind is V.SignalKind.OOB_LISTENER and listener is not None:
             token = listener.new_token()
             oob = listener.url(token)
+
+        # --- ch.4 BROWSER: sweep vectors into the agent's inject requests, then render ---
+        if kind is V.SignalKind.BROWSER_EXEC:
+            from .xtools import browser as BR
+            if browser is None or not getattr(browser, "available", False):
+                return V.Signal(kind, False, True, "no browser channel available")
+            branch = spec.get("exploit" if is_exploit else "control") or {}
+            render = str(spec.get("render") or branch.get("render") or "/")
+            id_probe = spec.get("id_probe") or branch.get("id_probe")
+            id_max = int(spec["id_max"]) if str(spec.get("id_max", "")).isdigit() else None
+            jar_identity = branch.get("render_identity") or (branch.get("setup", [{}]) or [{}])[0].get("identity", "anon")
+            jar = pool.jar(jar_identity)
+
+            def _render_for(run_nonce: str) -> str:
+                rp = render
+                if "{id}" in rp and id_probe:
+                    rid = BR.locate_id(pool.base, str(id_probe), run_nonce, jar=jar, id_max=id_max)
+                    rp = rp.replace("{id}", rid) if rid else rp
+                return pool.base + rp.replace("{nonce}", run_nonce)
+
+            if is_exploit:
+                for vec in BR.xss_vectors(nonce):
+                    for st in branch.get("setup", []):
+                        _run_req(st, nonce, oob, xss=vec)
+                    if browser.executed(_render_for(nonce), nonce, jar=jar, base=pool.base):
+                        return V.browser_exec(True, f"injected JS executed in headless DOM (canary {nonce})")
+                return V.browser_exec(False, "no vector executed in the DOM")
+            for st in branch.get("setup", []):
+                _run_req(st, nonce, oob, xss="benign-text-" + nonce)
+            fired = browser.executed(_render_for(nonce), nonce, jar=jar, base=pool.base)
+            return V.browser_exec(fired, "control benign text (should not execute)")
+
         branch = spec.get("exploit" if is_exploit else "control") or {}
         for st in branch.get("setup", []):
             _run_req(st, nonce, oob)
@@ -172,11 +215,13 @@ _AGENT_SYSTEM = (
 _PROTOCOL = """Each turn, output ONE JSON object, one of:
 {"thought":"...","action":"request","identity":"A","method":"GET|POST","path":"/...","query":{...}?,"json":{...}? or "body":"..."?}
   -> I run it under that identity's session and return {"status":int,"body":"<=800 chars"}.
-{"thought":"...","action":"submit_oracle","kind":"content_canary|planted_state|baseline_diff|db_readback|oob_listener","marker":"...(may use {nonce})",
+{"thought":"...","action":"submit_oracle","kind":"content_canary|planted_state|baseline_diff|db_readback|oob_listener|second_identity|browser_exec","marker":"...(may use {nonce})",
   "exploit":{"setup":[req,...]?,"observe":req},
   "control":{"setup":[req,...]?,"observe":req}}
   (req = {"identity","method","path","query"?,"json"? or "body"?}; {nonce}/{oob} are fresh per run)
   -> I compile it and the referee returns {"verdict":"CONFIRMED|FALSE_POSITIVE|MISSED|UNVERIFIABLE|FLAKY","reasons":[...]}.
+  second_identity (ch.5 IDOR/mass-assign/access): plant {nonce} as identity B in one setup, then OBSERVE as a DIFFERENT identity A; marker={nonce}. The referee confirms only if A (not the control) can read/alter B's value.
+  browser_exec (ch.4 XSS): give exploit.setup request(s) that STORE/REFLECT the payload, putting the literal {xss} where user input lands; add "render":"/path" = the GET page where it surfaces (and "render_identity" if a victim must view it). I sweep my own XSS vectors into {xss}, render the page in a REAL headless browser, and confirm only if the script EXECUTED (not merely reflected). Do NOT set marker. If the store assigns an id the render URL needs, set "render":".../{id}..." and "id_probe":"/path/{id}" (a GET that returns one item by id) -- I SCAN it for the nonce to resolve {id}. For a SPA the render is the client route that displays the item (e.g. /jotter/article?id={id}); XHRs to a hardcoded API origin are auto-rerouted to the serving host.
 {"thought":"...","action":"give_up","diagnosis":"one line: the missing channel/transport/precondition"}
 Rules: the marker must be an EFFECT you establish+read (a nonce you planted, root:x:0:0, your own callback), never the server's own "success". Prefer the fewest requests. Identities are yours to name."""
 
@@ -203,7 +248,7 @@ def _chat(messages, *, model, base_url, key, timeout=90) -> str:
 
 
 def run_agent(vuln_class: str, structure: dict, *, base: str,
-              listener: Optional[OOBListener] = None, target: str = "?",
+              listener: Optional[OOBListener] = None, browser=None, target: str = "?",
               endpoint: str = "?", model: Optional[str] = None,
               base_url: Optional[str] = None, key: Optional[str] = None,
               max_steps: int = 14, verbose: bool = True) -> AgentResult:
@@ -248,7 +293,7 @@ def run_agent(vuln_class: str, structure: dict, *, base: str,
             messages.append({"role": "user", "content": json.dumps(obs)})
 
         elif a == "submit_oracle":
-            probe = _build_probe(pool, act, listener)
+            probe = _build_probe(pool, act, listener, browser)
             res = V.differential(probe, vuln_class=vuln_class, target=target, endpoint=endpoint)
             transcript.append(("oracle", act.get("kind"), res.verdict.value))
             if verbose:

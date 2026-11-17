@@ -188,6 +188,54 @@ def discover_contracts(base: str) -> list[Contract]:
     return extract_js_contracts(base)
 
 
+def discover_api_origin(base: str, blob: Optional[str] = None) -> Optional[tuple[str, str]]:
+    """If the SPA bundle hardcodes an absolute API origin (scheme://host:port) that differs from
+    where the app is actually served, return (hardcoded_origin, serving_origin). The browser channel
+    uses this to REROUTE the SPA's own XHRs to the reachable backend -- without it, a test SPA built
+    with baseURL http://localhost:8443 but exposed on :18443 refuses every call and never renders the
+    stored payload. Generic: it reads the SPA's own declared origin, nothing target-specific."""
+    if blob is None:
+        blob = _collect_bundle(base)
+    if not blob:
+        return None
+    m = _BASEURL.search(blob)
+    if not m:
+        return None
+    parts = urllib.parse.urlsplit(m.group(1))
+    if not parts.scheme or not parts.netloc:
+        return None                                   # relative baseURL (e.g. "/api") -> nothing to reroute
+    hardcoded = f"{parts.scheme}://{parts.netloc}"
+    sb = urllib.parse.urlsplit(base)
+    serving = f"{sb.scheme}://{sb.netloc}"
+    if hardcoded.rstrip("/") == serving.rstrip("/"):
+        return None                                   # already correct
+    return (hardcoded, serving)
+
+
+_ROUTE = re.compile(r'path\s*:\s*["\'](/[\w/\-]+)["\']')
+_GET_BY_ID = re.compile(r'\.get\(\s*["\'](/[\w/\-]*/)["\']\s*\+')   # .get("/article/"+id)
+
+
+def discover_render_routes(base: str, blob: Optional[str] = None) -> dict:
+    """Recover, from the SPA bundle, (a) the client-side ROUTE paths where stored content is
+    displayed, and (b) the GET-by-id API endpoints a view uses to fetch one item. The browser
+    channel needs a RENDER url (a client route) and an id-probe (an /item/<id> read) to verify a
+    stored XSS; these are declared in the bundle, so we recover them WITHOUT AI. Generic: it reads
+    the SPA's own route table and axios calls, nothing target-specific."""
+    if blob is None:
+        blob = _collect_bundle(base)
+    routes = sorted(set(_ROUTE.findall(blob or "")))
+    api_prefix = ""
+    bm = _BASEURL.search(blob or "")
+    if bm:
+        api_prefix = urllib.parse.urlsplit(bm.group(1)).path.rstrip("/")
+    read_by_id = []
+    for m in _GET_BY_ID.finditer(blob or ""):
+        rel = m.group(1)
+        read_by_id.append((api_prefix + rel if not rel.startswith(api_prefix or "\0") else rel) + "{id}")
+    return {"spa_routes": routes, "item_read_endpoints": sorted(set(read_by_id))}
+
+
 if __name__ == "__main__":
     import sys
     b = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:18443"

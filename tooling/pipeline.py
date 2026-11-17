@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from .xtools import verifier as V
 from .xtools import probes as P
 from .xtools.listener import OOBListener
+from .xtools.browser import BrowserChannel
 from .xtools.playbook import RECIPES
 from . import llm_generator as LG
 from . import contract_discovery as CD
@@ -117,6 +118,16 @@ def _attach_contracts(structure: dict, ctx: dict, ep: dict, vc: str) -> dict:
             break
     if vc == "mass-assignment":
         structure["mass_assignment_probe_fields"] = CD.MASS_ASSIGN_PROBES
+    if vc == "xss":
+        rr = ctx.get("render_routes") or {}
+        structure["spa_render_routes"] = rr.get("spa_routes", [])        # client routes that DISPLAY content
+        structure["item_read_endpoints"] = rr.get("item_read_endpoints", [])  # GET /item/{id} -> use as id_probe
+        if ctx.get("login_creds"):
+            structure["login"] = ctx["login_creds"]                     # creds to authenticate the store (authorized)
+        structure["xss_hint"] = ("To verify stored XSS: log in (login creds above) as an identity, STORE the "
+                                 "payload with the write contract putting {xss} in the content/html field, set "
+                                 "id_probe to the matching item_read_endpoint and render to the SPA route that "
+                                 "displays it with ?id={id}. The harness renders in a real browser and reroutes XHRs.")
     return structure
 
 
@@ -190,6 +201,22 @@ class Outcome:
 def run_endpoint(ep: dict, ctx: dict, *, held_out: set, live: bool, max_iters: int = 5) -> list[Outcome]:
     outs: list[Outcome] = []
     for vc in (ep.get("classes") or classify(ep)):
+        # ---- 0. XSS: deterministic browser-channel prober FIRST (discovered structure, no model) ----
+        if vc == "xss" and live and vc not in held_out:
+            from .xtools import xssprobe as XP
+            xprobe, xinfo = XP.build_from_structure(ep, ctx)
+            if xprobe is not None:
+                print(f"  [{ep['path']}] xss             DETERMINISTIC  -> browser-channel prober ({xinfo})")
+                xr = V.differential(xprobe, vuln_class="xss", target=ctx["name"], endpoint=ep["path"],
+                                    repeat=1)
+                if xr.verdict is V.Verdict.CONFIRMED:
+                    outs.append(Outcome("xss", "xss-browser-channel", "CONFIRMED", 1, xr.exploit.evidence))
+                    print(f"      -> CONFIRMED: {xr.exploit.evidence[:120]}")
+                    continue
+                print(f"      -> {xr.verdict.value} (deterministic prober); falling back to generator/agent")
+            else:
+                print(f"  [{ep['path']}] xss             deterministic prober N/A ({xinfo}); using generator/agent")
+
         # ---- 1. fixed tool FIRST (if this class is covered + not held out) ----
         fixed_res = None
         covered = vc in COVERED and vc not in held_out
@@ -253,6 +280,7 @@ def run_endpoint(ep: dict, ctx: dict, *, held_out: set, live: bool, max_iters: i
             i += 1
             try:
                 gen = LG.llm_generate(vc, structure, base=ctx["base"], listener=ctx.get("listener"),
+                                      browser=ctx.get("browser"), jar=ctx.get("jar"),
                                       feedback=fb, recipe_hint=hint)
             except Exception as e:
                 print(f"      model path failed ({e})")
@@ -287,7 +315,10 @@ def run_endpoint(ep: dict, ctx: dict, *, held_out: set, live: bool, max_iters: i
             # 0.70 plateau = the fingerprint of a MULTI-IDENTITY vuln). Escalate to the
             # free-reasoning agent backup, which can hold 2 identities and set up the
             # differential a rigid spec can't. Still referee-gated -> cannot fabricate.
-            if live and best_prox >= CLOSE:
+            # Escalate to the recon agent when an effect exists but lacks a control (>=CLOSE),
+            # OR for XSS regardless of proximity: the browser channel needs recon to locate WHERE
+            # the stored payload surfaces (the render URL), which a single-shot generator cannot find.
+            if live and (best_prox >= CLOSE or vc == "xss"):
                 print(f"      tier-2 plateaued at {best_prox:.2f} -> escalating to TIER-3 AGENT BACKUP ...")
                 try:
                     from . import agent_backup as AB
@@ -296,7 +327,8 @@ def run_endpoint(ep: dict, ctx: dict, *, held_out: set, live: bool, max_iters: i
                                "suspected_class": vc}
                     astruct = _attach_contracts(astruct, ctx, ep, vc)
                     ar = AB.run_agent(vc, astruct, base=ctx["base"], listener=ctx.get("listener"),
-                                      target=ctx["name"], endpoint=ep["path"], max_steps=14, verbose=True)
+                                      browser=ctx.get("browser"), target=ctx["name"],
+                                      endpoint=ep["path"], max_steps=14, verbose=True)
                 except Exception as e:
                     ar = None
                     print(f"      agent backup failed ({e})")
@@ -334,6 +366,7 @@ def targets() -> dict[str, Target]:
     return {
         "white-jotter": Target(
             "white-jotter", "http://localhost:18443", "pb_white_jotter-wj-1",
+            login={"mode": "json", "action": "/api/login", "user": "admin", "pw": "123"},
             endpoints=[
                 # --- the 3 already-confirmed ---
                 {"path": "/api/file/", "classes": ["path-traversal"], "hint": "wj-006: serves files by path suffix"},
@@ -390,6 +423,18 @@ def targets() -> dict[str, Target]:
     }
 
 
+def _json_login(base: str, action: str, user: str, pw: str) -> str:
+    """Generic JSON login -> cookie-jar path. For SPA backends whose /login takes a JSON body
+    (username/password) and returns a session cookie (JSESSIONID / token)."""
+    import uuid
+    jar = f"/tmp/xt_jjar_{uuid.uuid4().hex[:8]}"
+    subprocess.run(["curl", "-s", "--max-time", "12", "-c", jar, "-X", "POST",
+                    base.rstrip("/") + action, "-H", "Content-Type: application/json",
+                    "-d", f'{{"username":"{user}","password":"{pw}"}}'],
+                   capture_output=True, text=True, timeout=16)
+    return jar
+
+
 def _reachable(url: str) -> bool:
     try:
         code = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}",
@@ -430,13 +475,38 @@ def main():
     except Exception as e:
         ctx["contracts"] = []
         print(f"contract discovery failed ({e})")
+    # render routes + hardcoded API origin (for stored-XSS surfaces and XHR rerouting)
+    try:
+        ctx["render_routes"] = CD.discover_render_routes(cfg.base)
+        ctx["api_rewrite"] = CD.discover_api_origin(cfg.base)
+        if ctx.get("api_rewrite"):
+            print(f"api-origin rewrite: SPA hardcodes {ctx['api_rewrite'][0]} -> rerouting to {ctx['api_rewrite'][1]}")
+    except Exception as e:
+        ctx["render_routes"], ctx["api_rewrite"] = {}, None
+        print(f"render-route discovery failed ({e})")
     if cfg.login:
-        ctx["jar"] = P.curl_login(cfg.base, cfg.login["page"], cfg.login["action"],
-                                  cfg.login["user"], cfg.login["pw"])
+        if cfg.login.get("mode") == "json":
+            ctx["jar"] = _json_login(cfg.base, cfg.login["action"], cfg.login["user"], cfg.login["pw"])
+            ctx["login_creds"] = {"path": cfg.login["action"], "user": cfg.login["user"], "pw": cfg.login["pw"]}
+            print(f"authenticated: JSON login {cfg.login['action']} as {cfg.login['user']} -> jar")
+        else:
+            ctx["jar"] = P.curl_login(cfg.base, cfg.login["page"], cfg.login["action"],
+                                      cfg.login["user"], cfg.login["pw"])
     need_listener = any("ssrf" in (ep.get("classes") or classify(ep)) for ep in cfg.endpoints)
     lcm = OOBListener(advertise_host=cfg.advertise) if need_listener else None
     if lcm:
         ctx["listener"] = lcm.__enter__()
+    # ch.4 BROWSER: stand up ONE headless Chromium for the whole run when any XSS endpoint exists.
+    need_browser = any("xss" in (ep.get("classes") or classify(ep)) for ep in cfg.endpoints)
+    bcm = BrowserChannel() if need_browser else None
+    if bcm is not None:
+        if bcm.available:
+            bcm.default_rewrite = [ctx["api_rewrite"]] if ctx.get("api_rewrite") else None
+            ctx["browser"] = bcm
+            print("browser channel: headless Chromium up (ch.4 XSS execution verification)"
+                  + ("; XHR rerouting active" if bcm.default_rewrite else ""))
+        else:
+            print(f"browser channel: UNAVAILABLE ({bcm.error}) -- XSS will report MISSED, never faked")
     try:
         all_out: list[Outcome] = []
         for ep in cfg.endpoints:
@@ -451,6 +521,8 @@ def main():
     finally:
         if lcm:
             lcm.__exit__(None, None, None)
+        if bcm is not None:
+            bcm.__exit__(None, None, None)
 
 
 if __name__ == "__main__":
