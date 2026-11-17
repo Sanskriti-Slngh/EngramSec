@@ -2637,7 +2637,9 @@ class Explorer:
 
         active_root: str | None = None   # the subtree currently being descended (exhaust it before switching)
 
-        with self._browser_session(browser) as session:
+        self._in_authorized_sweep = True       # relax the possible_state_change write suppression here
+        try:
+          with self._browser_session(browser) as session:
             self._navigate_start(session, "persistent_restore")
             live = session.observe(self._next_sequence())
             live_path: list[ActionDescriptor] = []
@@ -2786,6 +2788,8 @@ class Explorer:
                            if instance else live.behavior_signature or live.group_signature)
                     live_path = list(self.artifact.return_paths.get(key, observed_path))
                 self.save_checkpoint()
+        finally:
+            self._in_authorized_sweep = False
         self.artifact.metrics.write_sweep = {
             "enabled": True, "promotable": promoted,
             "writes_executed": self.write_policy.stats["allowed"] - writes_before,
@@ -3001,8 +3005,12 @@ class Explorer:
             action_network: list[NetworkEvent] = []
             try:
                 expected_observation = self._observation_by_id(item.source_observation_id)
+                # During the authorized write sweep, suppress a write ONLY if it actually ran before
+                # (observed non-GET), not on the possible_state_change heuristic -- else queued-but-never-
+                # executed writes are refused and the sweep executes nothing.
+                _sweep = getattr(self, "_in_authorized_sweep", False)
                 if (self.config.state_aware_exploration and expected_observation
-                        and self._known_write(expected_observation, item.action)):
+                        and self._known_write(expected_observation, item.action, require_observed=_sweep)):
                     self.artifact.metrics.repeat_write_actions_suppressed += 1
                     return (live_source, list(live_path or [])) if live_source else None
                 expected = (
@@ -3676,7 +3684,11 @@ class Explorer:
             observation = session.observe(self._next_sequence())
         return observation
 
-    def _known_write(self, observation: Observation, action: Any) -> bool:
+    def _known_write(self, observation: Observation, action: Any, require_observed: bool = False) -> bool:
+        """True if this action was already seen as a write. `require_observed` suppresses ONLY on an
+        ACTUAL observed non-GET request (`write_capable_request_observed`), not the `possible_state_change`
+        heuristic -- used by the authorized write sweep, whose job is to execute each queued write once:
+        a write that discovery merely FLAGGED as possibly-mutating (but never ran) must not be suppressed."""
         key = action_identity(observation, action)
         for transition in self.artifact.transitions:
             behavior = transition.behavior
@@ -3692,9 +3704,9 @@ class Explorer:
                                 "write_capable_request_observed": any(
                                     event.method.upper() not in {"GET", "HEAD", "OPTIONS"}
                                     for event in transition.network)}
-            if (behavior.get("action_identity") == key and
-                    (behavior.get("write_capable_request_observed") or
-                     behavior.get("possible_state_change"))):
+            if behavior.get("action_identity") == key and (
+                    behavior.get("write_capable_request_observed") or
+                    (behavior.get("possible_state_change") and not require_observed)):
                 return True
         return False
 
