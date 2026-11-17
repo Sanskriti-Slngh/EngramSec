@@ -29,6 +29,7 @@ from .xtools import probes as P
 from .xtools.listener import OOBListener
 from .xtools.playbook import RECIPES
 from . import llm_generator as LG
+from . import contract_discovery as CD
 
 
 # --- 1. endpoint-shape classifier (recon-driven, label-free) ----------------------
@@ -99,6 +100,24 @@ def _baseline_body(ep: dict, ctx: dict) -> str:
     if q:
         url += ("&" if "?" in url else "?") + q
     return LG._curl(["--max-time", "8", url])
+
+
+def _attach_contracts(structure: dict, ctx: dict, ep: dict, vc: str) -> dict:
+    """Enrich the structure handed to the generator/agent with the DISCOVERED write-endpoint
+    contracts (exact fields), so they send valid requests instead of guessing -> 400."""
+    contracts = ctx.get("contracts") or []
+    if not contracts:
+        return structure
+    structure = dict(structure)
+    structure["api_contracts"] = [f"{c.method} {c.path} fields={c.fields}" for c in contracts][:60]
+    tgt = ep["path"].split("?")[0].rstrip("/")
+    for c in contracts:
+        if c.path.split("?")[0].rstrip("/") == tgt:
+            structure["this_endpoint_contract"] = {"method": c.method, "path": c.path, "fields": c.fields}
+            break
+    if vc == "mass-assignment":
+        structure["mass_assignment_probe_fields"] = CD.MASS_ASSIGN_PROBES
+    return structure
 
 
 def _observed(gen) -> str:
@@ -204,6 +223,7 @@ def run_endpoint(ep: dict, ctx: dict, *, held_out: set, live: bool, max_iters: i
 
         structure = {"path": ep["path"], "params": ep.get("params", []),
                      "method": ep.get("method", "GET"), "hint": ep.get("hint", "")}
+        structure = _attach_contracts(structure, ctx, ep, vc)
         # SEED the generator with WHY the fixed tool missed, so it switches sub-technique
         fb = None
         if fixed_res is not None:
@@ -274,6 +294,7 @@ def run_endpoint(ep: dict, ctx: dict, *, held_out: set, live: bool, max_iters: i
                     astruct = {"path": ep["path"], "params": ep.get("params", []),
                                "method": ep.get("method", "GET"), "hint": ep.get("hint", ""),
                                "suspected_class": vc}
+                    astruct = _attach_contracts(astruct, ctx, ep, vc)
                     ar = AB.run_agent(vc, astruct, base=ctx["base"], listener=ctx.get("listener"),
                                       target=ctx["name"], endpoint=ep["path"], max_steps=14, verbose=True)
                 except Exception as e:
@@ -401,6 +422,14 @@ def main():
     name, cfg = up[0]
     print(f"\n=== pipeline on {name} (hold-out={sorted(held)}; live={args.live}) ===")
     ctx = {"name": name, "base": cfg.base, "container": cfg.container}
+    # DISCOVERY: recover the write-endpoint contracts (exact fields) from the SPA bundle so
+    # the generator/agent send valid requests instead of guessing field names (-> 400).
+    try:
+        ctx["contracts"] = CD.discover_contracts(cfg.base)
+        print(f"contract discovery: {len(ctx['contracts'])} endpoint contracts recovered from the JS bundle")
+    except Exception as e:
+        ctx["contracts"] = []
+        print(f"contract discovery failed ({e})")
     if cfg.login:
         ctx["jar"] = P.curl_login(cfg.base, cfg.login["page"], cfg.login["action"],
                                   cfg.login["user"], cfg.login["pw"])
