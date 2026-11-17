@@ -29,8 +29,10 @@ from .xtools import probes as P
 from .xtools.listener import OOBListener
 from .xtools.browser import BrowserChannel
 from .xtools.playbook import RECIPES
+from .xtools import transport as TR
 from . import llm_generator as LG
 from . import contract_discovery as CD
+from . import information as INFO
 
 
 # --- 1. endpoint-shape classifier (recon-driven, label-free) ----------------------
@@ -118,6 +120,14 @@ def _attach_contracts(structure: dict, ctx: dict, ep: dict, vc: str) -> dict:
             break
     if vc == "mass-assignment":
         structure["mass_assignment_probe_fields"] = CD.MASS_ASSIGN_PROBES
+    # gate-VERIFIED contract from the information agent (deterministic readers -> gate -> model backup,
+    # saturation-bounded). Extends to server-rendered apps (HTML forms/OpenAPI), and the attached
+    # contract is one the server actually ACCEPTED, not a raw guess.
+    rs = _reach_spec(ep, ctx, vc)
+    if rs is not None and rs.accepted and rs.fields:
+        structure["this_endpoint_contract"] = {"method": rs.method, "path": rs.path, "fields": rs.fields,
+                                                "content_field": rs.content_field, "encoding": rs.encoding,
+                                                "source": rs.source, "gate_verified": True}
     if vc == "xss":
         rr = ctx.get("render_routes") or {}
         structure["spa_render_routes"] = rr.get("spa_routes", [])        # client routes that DISPLAY content
@@ -129,6 +139,29 @@ def _attach_contracts(structure: dict, ctx: dict, ep: dict, vc: str) -> dict:
                                  "id_probe to the matching item_read_endpoint and render to the SPA route that "
                                  "displays it with ?id={id}. The harness renders in a real browser and reroutes XHRs.")
     return structure
+
+
+def _reach_spec(ep: dict, ctx: dict, vc: str):
+    """Gate-verified reach contract for a write-contract class, via the information agent (cached per
+    (path,vc)). Bounded to xss/mass-assignment so we don't probe login/GET endpoints; uses an isolated
+    authed session so a gate POST can't clobber the operator jar."""
+    if vc not in ("xss", "mass-assignment"):
+        return None
+    cache = ctx.setdefault("_reach_cache", {})
+    key = (ep["path"], vc)
+    if key in cache:
+        return cache[key]
+    try:
+        spec = INFO.discover(ctx["base"], path=ep["path"], vuln_class=vc,
+                             auth=ctx.get("_info_auth"), max_iters=4)
+    except Exception as e:
+        print(f"      [info] discover failed on {ep['path']} ({e})")
+        spec = None
+    if spec is not None:
+        print(f"      [info] {vc} contract for {ep['path']}: src={spec.source} accepted={spec.accepted} "
+              f"fields={spec.fields} prox={spec.proximity:.2f}")
+    cache[key] = spec
+    return spec
 
 
 def _observed(gen) -> str:
@@ -470,8 +503,12 @@ def main():
     # DISCOVERY: recover the write-endpoint contracts (exact fields) from the SPA bundle so
     # the generator/agent send valid requests instead of guessing field names (-> 400).
     try:
-        ctx["contracts"] = CD.discover_contracts(cfg.base)
-        print(f"contract discovery: {len(ctx['contracts'])} endpoint contracts recovered from the JS bundle")
+        ctx["contracts"] = INFO.deterministic_contracts(cfg.base)
+        srcs = {}
+        for c in ctx["contracts"]:
+            srcs[c.source] = srcs.get(c.source, 0) + 1
+        print(f"contract discovery: {len(ctx['contracts'])} declared contracts "
+              f"(JS bundle + OpenAPI + HTML forms) {srcs}")
     except Exception as e:
         ctx["contracts"] = []
         print(f"contract discovery failed ({e})")
@@ -492,6 +529,13 @@ def main():
         else:
             ctx["jar"] = P.curl_login(cfg.base, cfg.login["page"], cfg.login["action"],
                                       cfg.login["user"], cfg.login["pw"])
+    # isolated authed session for the information agent's gate probes (so a gate POST can't clobber
+    # the operator jar); a fresh JSON login when we have creds, else the existing session.
+    if ctx.get("login_creds"):
+        lc = ctx["login_creds"]
+        ctx["_info_auth"] = TR.Auth(kind="cookie", jar=_json_login(cfg.base, lc["path"], lc["user"], lc["pw"]))
+    elif ctx.get("jar"):
+        ctx["_info_auth"] = TR.Auth(kind="cookie", jar=ctx["jar"])
     need_listener = any("ssrf" in (ep.get("classes") or classify(ep)) for ep in cfg.endpoints)
     lcm = OOBListener(advertise_host=cfg.advertise) if need_listener else None
     if lcm:
