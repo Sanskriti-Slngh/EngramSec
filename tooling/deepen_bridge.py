@@ -113,6 +113,7 @@ def jar_to_storage_state(jar: str, base: str, out_path: Path) -> Optional[Path]:
         return None
     if not cookies:
         return None
+    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
     Path(out_path).write_text(json.dumps({"cookies": cookies, "origins": []}), encoding="utf-8")
     return Path(out_path)
 

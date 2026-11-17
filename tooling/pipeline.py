@@ -174,12 +174,13 @@ def _try_deepen(ep: dict, ctx: dict, vc: str, diagnosis: str):
         return (ok, 1.0 if ok else 0.3, ar.evidence if ok else ar.diagnosis)
 
     print(f"      [outer-loop] MISS is an information gap -> deepening Agent 1 on the target feature ...")
-    out_dir.mkdir(parents=True, exist_ok=True)
     # AUTH HANDOFF: hand Agent 1 the admin session the tooling already holds, so deepen reaches the
-    # authenticated feature (editor/profile) instead of bouncing off the login wall.
+    # authenticated feature (editor/profile) instead of bouncing off the login wall. The storage-state
+    # lives OUTSIDE the map output dir (Agent 1 refuses a non-empty output dir).
     ss = None
     if ctx.get("_agent_auth_jar"):
-        ss = DBR.jar_to_storage_state(ctx["_agent_auth_jar"], ctx["base"], out_dir / "storage_state.json")
+        ss_path = out_dir.parent / f"{out_dir.name}_ss.json"
+        ss = DBR.jar_to_storage_state(ctx["_agent_auth_jar"], ctx["base"], ss_path)
         if ss:
             print(f"      [outer-loop] auth handoff: Agent 1 will crawl AS the logged-in admin")
     dr = DBR.deepen_loop(ctx["base"], ep["path"], vc, diagnosis, out_dir=out_dir, retry_fn=retry,
