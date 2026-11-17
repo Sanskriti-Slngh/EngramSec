@@ -33,6 +33,7 @@ from .xtools import transport as TR
 from . import llm_generator as LG
 from . import contract_discovery as CD
 from . import information as INFO
+from .interaction_ledger import Ledger, Status, from_verdict
 
 
 # --- 1. endpoint-shape classifier (recon-driven, label-free) ----------------------
@@ -183,6 +184,25 @@ def _try_deepen(ep: dict, ctx: dict, vc: str, diagnosis: str):
         ss = DBR.jar_to_storage_state(ctx["_agent_auth_jar"], ctx["base"], ss_path)
         if ss:
             print(f"      [outer-loop] auth handoff: Agent 1 will crawl AS the logged-in admin")
+    # ESCALATION per the status model: DETERMINISTIC recovery first -- map once, then DRIVE the
+    # discovered form/editor pages and capture their write contracts (no LLM). Only if that still can't
+    # verify do we fall to the AI-assisted deepen. A win here is an EXECUTED contract, not a guess.
+    ck = DBR.agent1_map(ctx["base"], out_dir, pentest=True, storage_state=str(ss) if ss else None)
+    if ck is not None:
+        recovered = DBR.form_driver_recovery(ctx["base"], ck.parent / "graph_a.json",
+                                             storage_state=str(ss) if ss else None,
+                                             rewrite=([ctx["api_rewrite"]] if ctx.get("api_rewrite") else None),
+                                             endpoint=ep["path"])
+        if recovered:
+            print(f"      [outer-loop] form-driver recovered {len(recovered)} write contract(s): "
+                  + ", ".join(f"{c.method} {c.path}" for c in recovered[:4]))
+            for c in recovered:
+                ctx["ledger"].record(method=c.method, path=c.path, status=Status.CONTRACT_RECOVERED,
+                                     fields=c.fields, source="form-driver")
+            ok, prox, detail = retry(recovered)
+            if ok:
+                print(f"      [outer-loop] CONFIRMED after deterministic form-driver recovery")
+                return Outcome(vc, "form-driver+verify", "CONFIRMED", 1, detail)
     dr = DBR.deepen_loop(ctx["base"], ep["path"], vc, diagnosis, out_dir=out_dir, retry_fn=retry,
                          map_fn=lambda: DBR.agent1_map(ctx["base"], out_dir, pentest=True,
                                                        storage_state=str(ss) if ss else None), verbose=True)
@@ -445,6 +465,10 @@ def run_endpoint(ep: dict, ctx: dict, *, held_out: set, live: bool, max_iters: i
                        if best_prox >= CLOSE else "no path found -> suspect missing channel/recon")
                     ) if last is not None else "generator not run"
             outs.append(Outcome(vc, "generated(unverified)", v, i, note))
+    # fold this endpoint's outcomes into the per-interaction STATUS ledger (reproducible | blocked | ...)
+    if ctx.get("ledger") is not None:
+        for o in outs:
+            from_verdict(ctx["ledger"], o, ep)
     return outs
 
 
@@ -567,7 +591,8 @@ def main():
 
     name, cfg = up[0]
     print(f"\n=== pipeline on {name} (hold-out={sorted(held)}; live={args.live}) ===")
-    ctx = {"name": name, "base": cfg.base, "container": cfg.container, "deepen": args.deepen}
+    ctx = {"name": name, "base": cfg.base, "container": cfg.container, "deepen": args.deepen,
+           "ledger": Ledger()}
     # DISCOVERY: recover the write-endpoint contracts (exact fields) from the SPA bundle so
     # the generator/agent send valid requests instead of guessing field names (-> 400).
     try:
@@ -577,6 +602,9 @@ def main():
             srcs[c.source] = srcs.get(c.source, 0) + 1
         print(f"contract discovery: {len(ctx['contracts'])} declared contracts "
               f"(JS bundle + OpenAPI + HTML forms) {srcs}")
+        for c in ctx["contracts"]:              # every recovered contract -> CONTRACT_RECOVERED
+            ctx["ledger"].record(method=c.method, path=c.path, status=Status.CONTRACT_RECOVERED,
+                                 fields=c.fields, source=c.source)
     except Exception as e:
         ctx["contracts"] = []
         print(f"contract discovery failed ({e})")
@@ -638,6 +666,9 @@ def main():
         gen_conf = [o for o in conf if o.source == "generated"]
         print(f"\n{len(conf)} CONFIRMED ({len(gen_conf)} via generator on a coverage-miss), "
               f"0 fabricated (referee-gated). Non-confirmed reported as unverified, never 'clean'.")
+        # the HONEST completeness view: status per interaction, not a URL/confirm count. Nothing is
+        # handed downstream as 'done' -- every item is reproducible, executed, recovered, or BLOCKED+reason.
+        print("\n" + ctx["ledger"].report())
     finally:
         if lcm:
             lcm.__exit__(None, None, None)

@@ -162,6 +162,45 @@ def surfaces_to_contracts(graph_a: Path) -> list[CD.Contract]:
     return out
 
 
+def form_driver_recovery(base: str, graph_a, *, storage_state: Optional[str] = None,
+                         rewrite: Optional[list] = None, endpoint: str = "", limit: int = 8,
+                         drive_fn=None) -> list[CD.Contract]:
+    """DETERMINISTIC recovery for a BLOCKED 'missing contract' item: drive the admin form/editor pages
+    Agent 1 discovered (GET surfaces that look like add/edit/new, or share the endpoint's noun) and
+    capture their write contracts with the form driver -- before any AI-assisted fallback. `drive_fn`
+    is injectable for testing."""
+    import urllib.parse as _u
+    try:
+        data = json.loads(Path(graph_a).read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    noun = _noun(endpoint)
+    cands: list[str] = []
+    for s in data.get("request_surfaces", []):
+        if str(s.get("method", "GET")).upper() != "GET":
+            continue
+        path = _u.urlsplit(s.get("url", "")).path
+        if re.search(r"add|edit|new|create|compose|publish|write|form", path, re.I) or (noun and noun in path):
+            cands.append(path)
+    cands = list(dict.fromkeys(cands))[:limit]
+    drive = drive_fn or (lambda url: __import__("tooling.form_driver", fromlist=["drive_and_capture"])
+                         .drive_and_capture(url, storage_state=storage_state, rewrite=rewrite,
+                                            headless=True, wait_ms=4000))
+    out: list[CD.Contract] = []
+    for path in cands:
+        try:
+            out += drive(base.rstrip("/") + path)
+        except Exception:
+            continue
+    seen, uniq = set(), []
+    for c in out:
+        k = (c.method, c.path.split("?")[0].rstrip("/"))
+        if c.fields and k not in seen:
+            seen.add(k)
+            uniq.append(c)
+    return uniq
+
+
 def _key(c: CD.Contract) -> tuple:
     return (c.method, c.path.split("?")[0].rstrip("/"), tuple(sorted(c.fields)))
 
