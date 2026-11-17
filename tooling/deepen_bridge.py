@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""The DISCOVERY<->VERIFICATION feedback bridge -- the outer loop.
+
+When verification MISSES for lack of 'how to reach it' INFORMATION (a missing write contract, render
+surface, or exact endpoint -- the Bucket-B cases), the diagnosis is turned into a TARGETED Agent-1
+`deepen` directive. Agent 1 drives that specific feature, captures the XHRs it fires, and its refreshed
+`request_surfaces` feed back into discovery; then verification RETRIES. This closes the one-directional
+gap where a verification diagnosis used to be thrown away.
+
+It is bounded the same way every other loop here is -- by SATURATION, not by time (time is not the
+budget in web exploitation; USELESSNESS is). Each round we monitor one improvement value:
+
+    progress = (new reachable surfaces this round) AND (verification proximity after feeding them)
+
+and stop when it plateaus: a round that discovers NO new relevant surface means targeted recon is
+exhausted; a proximity that stops rising for PATIENCE rounds means the new surfaces aren't helping.
+Either way we are doing useless iterations -> stop, with an honest diagnosis.
+
+Architectural-ceiling diagnoses (no observable effect, config-gated) never enter the loop -- no amount
+of deeper recon finds an effect that does not exist.
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable, Optional
+
+from . import contract_discovery as CD
+
+# diagnosis phrases that mean "missing reachability INFORMATION" (Bucket B) -> worth deepening.
+_INFO_GAP = re.compile(
+    r"render|display|read(?:back|-back| path| route)?|contract|write|save|submit|field|schema|"
+    r"endpoint|param|viewer|profile|upload|multipart|discoverable|recon", re.I)
+# diagnosis phrases that mean "no effect exists here" (Bucket A) -> deepening cannot help.
+_CEILING = re.compile(
+    r"no (?:observable )?effect|not injectable|config|security.?level|already (?:open|reaches)|"
+    r"not reachable|no admissible|unlocks nothing|no privilege", re.I)
+
+
+def is_information_gap(diagnosis: str) -> bool:
+    d = diagnosis or ""
+    return bool(_INFO_GAP.search(d)) and not _CEILING.search(d)
+
+
+def _noun(endpoint: str) -> str:
+    segs = [s for s in endpoint.split("?")[0].split("/") if s and s not in ("api", "admin", "content")]
+    return segs[-1].replace(".html", "") if segs else "feature"
+
+
+def diagnosis_to_query(vuln_class: str, endpoint: str, diagnosis: str) -> Optional[str]:
+    """Translate a verification diagnosis into an Agent-1 `deepen --query` focus (a feature/action
+    label the mapper can prioritise). Returns None for a ceiling diagnosis (deepening can't help)."""
+    if not is_information_gap(diagnosis):
+        return None
+    n = _noun(endpoint)
+    d = diagnosis.lower()
+    if re.search(r"render|display|viewer|read.?path|where.*shown", d):
+        return f"view or display page that shows a {n}"
+    if re.search(r"readback|profile|read back", d):
+        return f"view a {n} profile/detail back after saving it"
+    if re.search(r"contract|save|submit|field|schema|write", d):
+        return f"fill and submit the {n} form (save/create), capturing the request"
+    if re.search(r"upload|multipart", d):
+        return f"upload a file via the {n} feature and view where its name is shown"
+    return f"exercise the {n} feature end to end"
+
+
+# --- Agent-1 subprocess wrappers --------------------------------------------------
+
+def _run(cmd: list[str], timeout: int) -> tuple[bool, str]:
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return p.returncode == 0, (p.stdout or "") + (p.stderr or "")
+    except Exception as e:
+        return False, f"<{e}>"
+
+
+def agent1_map(base: str, out_dir: Path, *, seconds: int = 90, pentest: bool = False,
+               attestation: str = "disposable: authorized benchmark target") -> Optional[Path]:
+    """Initial map -> a checkpoint `deepen` can resume. Returns the checkpoint path (or None)."""
+    out_dir = Path(out_dir)
+    if (out_dir / "checkpoint.json").exists():
+        return out_dir / "checkpoint.json"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    cmd = [sys.executable, "-m", "agent1.cli", "map", "--url", base, "--out", str(out_dir),
+           "--seconds", str(seconds), "--profile", "pentest" if pentest else "general",
+           "--ignore-https-errors", "--no-auth-gate", "--attestation", attestation]
+    ok, _out = _run(cmd, timeout=seconds + 90)
+    ck = out_dir / "checkpoint.json"
+    return ck if ck.exists() else None
+
+
+def agent1_deepen(checkpoint: Path, query: str, *, seconds: int = 120) -> Optional[Path]:
+    """Targeted deepen on a feature label. Returns the refreshed graph_a.json (or None)."""
+    checkpoint = Path(checkpoint)
+    cmd = [sys.executable, "-m", "agent1.cli", "deepen", "--checkpoint", str(checkpoint),
+           "--query", query, "--seconds", str(seconds)]
+    ok, _out = _run(cmd, timeout=seconds + 90)
+    graph = checkpoint.parent / "graph_a.json"
+    return graph if graph.exists() else None
+
+
+def surfaces_to_contracts(graph_a: Path) -> list[CD.Contract]:
+    """request_surfaces ({method,url,parameter_names}) -> Contracts the information agent can use."""
+    try:
+        data = json.loads(Path(graph_a).read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    out = []
+    from urllib.parse import urlsplit
+    for s in data.get("request_surfaces", []):
+        path = urlsplit(s.get("url", "")).path or s.get("url", "")
+        out.append(CD.Contract(str(s.get("method", "GET")).upper(), path,
+                               list(s.get("parameter_names", [])), source="agent1-map", confidence="observed"))
+    return out
+
+
+def _key(c: CD.Contract) -> tuple:
+    return (c.method, c.path.split("?")[0].rstrip("/"), tuple(sorted(c.fields)))
+
+
+def _relevant(c: CD.Contract, endpoint: str) -> bool:
+    n = _noun(endpoint)
+    return (n and n in c.path) or c.method in ("POST", "PUT", "PATCH")
+
+
+# --- the saturation-bounded outer loop --------------------------------------------
+
+@dataclass
+class DeepenResult:
+    confirmed: bool = False
+    detail: str = ""
+    rounds: int = 0
+    surfaces: list = field(default_factory=list)
+    diagnosis: str = ""
+
+
+def deepen_loop(base: str, endpoint: str, vuln_class: str, diagnosis: str, *,
+                out_dir: Path, retry_fn: Callable[[list], tuple],
+                deepen_fn: Optional[Callable[[Path, str], Optional[Path]]] = None,
+                map_fn: Optional[Callable[[], Optional[Path]]] = None,
+                max_rounds: int = 8, patience: int = 2, close: float = 1.0,
+                seconds_per: int = 120, verbose: bool = True) -> DeepenResult:
+    """Drive the outer loop. `retry_fn(contracts) -> (confirmed: bool, proximity: float, detail: str)`
+    re-attempts verification with the newly discovered surfaces. `deepen_fn`/`map_fn` are injectable
+    (defaults call Agent 1) so the loop is testable without a live browser."""
+    query = diagnosis_to_query(vuln_class, endpoint, diagnosis)
+    if query is None:
+        return DeepenResult(False, "ceiling diagnosis -> deepening cannot find a non-existent effect",
+                            0, diagnosis=diagnosis)
+    out_dir = Path(out_dir)
+    mapf = map_fn or (lambda: agent1_map(base, out_dir))
+    checkpoint = mapf()
+    if checkpoint is None:
+        return DeepenResult(False, "Agent-1 map unavailable (no checkpoint) -> cannot deepen", 0,
+                            diagnosis=diagnosis)
+    deep = deepen_fn or (lambda ck, q: agent1_deepen(ck, q, seconds=seconds_per))
+
+    seen: set = set()
+    best_prox = 0.0
+    flat = 0
+    for rnd in range(1, max_rounds + 1):
+        graph = deep(checkpoint, query)
+        contracts = surfaces_to_contracts(graph) if graph else []
+        new_relevant = [c for c in contracts if _key(c) not in seen and _relevant(c, endpoint)]
+        for c in contracts:
+            seen.add(_key(c))
+        if verbose:
+            print(f"      [deepen {rnd}] query={query!r} -> {len(contracts)} surfaces, "
+                  f"{len(new_relevant)} new+relevant")
+        # improvement signal 1: nothing new to reach -> targeted recon exhausted
+        if not new_relevant and rnd > 1:
+            return DeepenResult(False, f"deepening found no new reachable surface (round {rnd}) -> "
+                                       f"recon saturated; stop", rnd, contracts, diagnosis)
+        confirmed, prox, detail = retry_fn(contracts)
+        if verbose:
+            print(f"        retry -> confirmed={confirmed} proximity={prox:.2f}")
+        if confirmed:
+            return DeepenResult(True, detail, rnd, contracts, diagnosis)
+        # improvement signal 2: the monitored value is PROXIMITY-TO-CONFIRM. New surfaces that do not
+        # raise it are useless, so only a proximity gain counts as improvement -> a plateau still stops
+        # even while the crawler keeps turning up irrelevant surfaces.
+        improved = prox > best_prox + 0.01
+        best_prox = max(best_prox, prox)
+        flat = 0 if improved else flat + 1
+        if flat >= patience and best_prox < close:
+            return DeepenResult(False, f"proximity plateaued at {best_prox:.2f} after {flat} flat "
+                                       f"rounds -> useless iterations; stop", rnd, contracts, diagnosis)
+    return DeepenResult(False, f"max deepen rounds ({max_rounds}) without a proof", max_rounds,
+                        diagnosis=diagnosis)

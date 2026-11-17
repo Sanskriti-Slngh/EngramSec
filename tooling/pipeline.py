@@ -141,6 +141,47 @@ def _attach_contracts(structure: dict, ctx: dict, ep: dict, vc: str) -> dict:
     return structure
 
 
+def _try_deepen(ep: dict, ctx: dict, vc: str, diagnosis: str):
+    """OUTER LOOP: a verification MISS for lack of reachability INFORMATION feeds its diagnosis back to
+    Agent 1 as a targeted `deepen`, then retries -- saturation-bounded. Returns an Outcome or None
+    (deepen disabled / ceiling diagnosis). Opt-in via --deepen (Agent 1 is a live browser crawl)."""
+    if not ctx.get("deepen"):
+        return None
+    from pathlib import Path
+    from . import deepen_bridge as DBR
+    if not DBR.is_information_gap(diagnosis):
+        return None
+    out_dir = Path(ctx.get("deepen_dir") or "agent1/outputs") / ctx["name"]
+
+    def retry(contracts):
+        ctx2 = dict(ctx)
+        ctx2["contracts"] = (ctx.get("contracts") or []) + list(contracts)
+        if vc == "xss":
+            from .xtools import xssprobe as XP
+            probe, info = XP.build_from_structure(ep, ctx2)
+            if probe is None:
+                return (False, 0.1, info)
+            res = V.differential(probe, vuln_class=vc, target=ctx["name"], endpoint=ep["path"])
+            ok = res.verdict is V.Verdict.CONFIRMED
+            return (ok, 1.0 if ok else 0.5, res.exploit.evidence if ok else "assembled; no execution yet")
+        from . import agent_backup as AB
+        astruct = _attach_contracts({"path": ep["path"], "params": ep.get("params", []),
+                                     "method": ep.get("method", "GET"), "suspected_class": vc}, ctx2, ep, vc)
+        ar = AB.run_agent(vc, astruct, base=ctx["base"], listener=ctx.get("listener"),
+                          browser=ctx.get("browser"), auth_jar=ctx.get("_agent_auth_jar"),
+                          target=ctx["name"], endpoint=ep["path"], max_steps=12, verbose=False)
+        ok = ar.verdict == "CONFIRMED"
+        return (ok, 1.0 if ok else 0.3, ar.evidence if ok else ar.diagnosis)
+
+    print(f"      [outer-loop] MISS is an information gap -> deepening Agent 1 on the target feature ...")
+    dr = DBR.deepen_loop(ctx["base"], ep["path"], vc, diagnosis, out_dir=out_dir, retry_fn=retry,
+                         map_fn=lambda: DBR.agent1_map(ctx["base"], out_dir, pentest=True), verbose=True)
+    if dr.confirmed:
+        print(f"      [outer-loop] CONFIRMED after {dr.rounds} deepen round(s)")
+        return Outcome(vc, "deepen+verify", "CONFIRMED", dr.rounds, dr.detail)
+    return Outcome(vc, "deepen(unverified)", "MISSED", dr.rounds, f"{diagnosis} | deepen: {dr.detail}")
+
+
 def _reach_spec(ep: dict, ctx: dict, vc: str):
     """Gate-verified reach contract for a write-contract class, via the information agent (cached per
     (path,vc)). Bounded to xss/mass-assignment so we don't probe login/GET endpoints; uses an isolated
@@ -380,6 +421,10 @@ def run_endpoint(ep: dict, ctx: dict, *, held_out: set, live: bool, max_iters: i
                     print(f"        AGENT proof: {ar.evidence[:140]}")
                     continue
                 diag = ar.diagnosis if ar is not None else "agent unavailable"
+                dr = _try_deepen(ep, ctx, vc, diag)          # OUTER LOOP: targeted Agent-1 deepen + retry
+                if dr is not None:
+                    outs.append(dr)
+                    continue
                 outs.append(Outcome(vc, "agent-backup(unverified)", "MISSED", i,
                                     f"tier-3 could not prove -> {diag}"))
                 continue
@@ -496,6 +541,9 @@ def main():
     ap.add_argument("--max-iters", type=int, default=10,
                     help="SAFETY CEILING for the generator loop (saturation stops it earlier on a "
                          "hopeless plateau; it grinds to the ceiling only while making progress)")
+    ap.add_argument("--deepen", action="store_true",
+                    help="enable the OUTER LOOP: on an information-gap MISS, feed the diagnosis back to "
+                         "Agent 1 as a targeted deepen + retry (saturation-bounded). Runs a live crawl.")
     args = ap.parse_args()
     held = {c.strip() for c in args.hold_out.split(",") if c.strip()}
 
@@ -509,7 +557,7 @@ def main():
 
     name, cfg = up[0]
     print(f"\n=== pipeline on {name} (hold-out={sorted(held)}; live={args.live}) ===")
-    ctx = {"name": name, "base": cfg.base, "container": cfg.container}
+    ctx = {"name": name, "base": cfg.base, "container": cfg.container, "deepen": args.deepen}
     # DISCOVERY: recover the write-endpoint contracts (exact fields) from the SPA bundle so
     # the generator/agent send valid requests instead of guessing field names (-> 400).
     try:
