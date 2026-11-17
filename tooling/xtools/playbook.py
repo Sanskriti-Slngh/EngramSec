@@ -47,9 +47,13 @@ RECIPES: dict[str, dict] = {
     },
     "access-control": {
         "proof": SignalKind.BASELINE_DIFF,
-        "positive": "path-normalization desync variants of a protected path",
-        "control":  "the protected path itself (must stay 401/403)",
-        "signal":   "privileged data that the established unauth baseline does NOT return",
+        "positive": "path-normalization desync: insert a bypass token between the api prefix and the "
+                    "protected tail -- /;/ , /.;/ , ..;/ , /%2e/ , // , /./ , a matrix-param ;foo/ -- or "
+                    "append ; %20 ..;/ .json /. to the path (e.g. /api/;/admin/user , /api/admin/;/user). "
+                    "If the endpoint under test is a generic prefix (e.g. /api/), aim the bypass at a "
+                    "concrete privileged sibling the app exposes (an admin user/list/config endpoint).",
+        "control":  "the protected path itself (must stay 401/403 / a denial)",
+        "signal":   "privileged data that the established unauth baseline (a denial) does NOT return",
         "establish": False,
     },
     "mass-assignment": {

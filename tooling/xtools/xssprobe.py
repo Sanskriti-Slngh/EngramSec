@@ -82,21 +82,15 @@ def pick_id_endpoint(token: str, item_reads: list[str]) -> Optional[str]:
     return (hit or item_reads or [None])[0]
 
 
-def _curl_store(base: str, method: str, path: str, body: dict, jar: Optional[str]) -> tuple[int, str]:
-    args = ["curl", "-s", "-w", "\nHTTPSTATUS:%{http_code}", "--max-time", "12",
-            "-X", method, "-H", "Content-Type: application/json", "-d", json.dumps(body)]
-    if jar:
-        args += ["-b", jar, "-c", jar]
-    args.append(base.rstrip("/") + path)
-    try:
-        out = subprocess.run(args, capture_output=True, text=True, timeout=16).stdout
-    except Exception as e:
-        return 0, f"<{e}>"
-    status = 0
-    if "HTTPSTATUS:" in out:
-        out, _, s = out.rpartition("\nHTTPSTATUS:")
-        status = int(s.strip()) if s.strip().isdigit() else 0
-    return status, out
+def _store(base: str, contract, body: dict, jar: Optional[str]) -> tuple[int, str]:
+    """Store via the mechanism layer, using the contract's OWN encoding (JSON for an SPA/axios
+    contract, form-urlencoded for a server-rendered <form>, multipart for an upload) -- so the write
+    actually lands instead of 400-ing on a content-type mismatch."""
+    from . import transport as T
+    enc = getattr(contract, "encoding", None) or ("form" if getattr(contract, "source", "") == "html-form" else "json")
+    auth = T.Auth(kind="cookie", jar=jar) if jar else None
+    r = T.send(contract.method, base.rstrip("/") + contract.path, encoding=enc, fields=body, auth=auth)
+    return r.status, r.body
 
 
 def build_probe(base: str, *, contract, content_field: str, render_forms: list[str],
@@ -107,14 +101,20 @@ def build_probe(base: str, *, contract, content_field: str, render_forms: list[s
     the canary. The referee confirms only on (exploit executes, control silent)."""
     fields = [f for f in contract.fields if f.lower() != "id"]   # id is server-assigned on create
 
+    need_id = any("{id}" in f for f in render_forms)
+
     def _store_and_render(value: str, nonce: str) -> bool:
         body = {f: _dummy(f) for f in fields}
         body[content_field] = value
-        _curl_store(base, contract.method, contract.path, body, jar)
-        rid = BR.locate_id(base, id_endpoint, nonce, jar=jar, id_max=id_max) if id_endpoint else None
-        forms = render_forms if rid else []
-        for form in forms:
-            url = base + form.replace("{id}", rid)
+        _store(base, contract, body, jar)
+        rid = BR.locate_id(base, id_endpoint, nonce, jar=jar, id_max=id_max) if (id_endpoint and need_id) else None
+        for form in render_forms:
+            if "{id}" in form:
+                if not rid:
+                    continue
+                url = base + form.replace("{id}", rid)
+            else:
+                url = base + form                       # a static render surface (list/index page)
             if browser.executed(url, nonce, jar=jar, base=base):
                 return True
         return False
@@ -130,6 +130,28 @@ def build_probe(base: str, *, contract, content_field: str, render_forms: list[s
         return V.browser_exec(fired, "control benign text (should not execute)")
 
     return probe
+
+
+def discover_render_pattern(base: str, contract, content_field: str, *, jar: Optional[str] = None,
+                            id_endpoint: Optional[str] = None) -> Optional[str]:
+    """For a SERVER-RENDERED app with no SPA route table: plant a unique benign marker via the write
+    contract, then crawl for the HTML page that displays it, and PARAMETERISE that URL with {id} so the
+    probe can render each run's freshly-stored item. Returns a render form (e.g. '/post/{id}' or a
+    static '/guestbook'), or None -> the LLM/agent tier takes over. Generic, deterministic."""
+    nonce = "RSMK" + uuid.uuid4().hex[:8].upper()
+    fields = [f for f in contract.fields if f.lower() != "id"]
+    body = {f: _dummy(f) for f in fields}
+    body[content_field] = f"<b>{nonce}</b>"               # benign, visible, non-executing
+    _store(base, contract, body, jar)
+    rid = BR.locate_id(base, id_endpoint, nonce, jar=jar) if id_endpoint else None
+    noun = _token(contract.path)
+    url = BR.find_render_surface(base, nonce, jar=jar, nouns=[noun, content_field], id_val=rid,
+                                 seeds=[contract.path.split("?")[0]])
+    if not url:
+        return None
+    if rid and str(rid) in url:                           # parameterise the id so each run re-renders its own item
+        return url.replace(str(rid), "{id}")
+    return url
 
 
 def _fresh_jar(base: str, creds: dict) -> Optional[str]:
@@ -164,13 +186,21 @@ def build_from_structure(ep: dict, ctx: dict):
     token = _token(ep["path"])
     render_forms = pick_render_route(token, rr.get("spa_routes", []))
     id_endpoint = pick_id_endpoint(token, rr.get("item_read_endpoints", []))
-    if not render_forms or not id_endpoint:
-        return None, f"no render route / id endpoint matched for '{token}'"
     # fresh, isolated privileged session for the store (the shared jar may be clobbered by other probes)
     jar = _fresh_jar(ctx["base"], ctx.get("login_creds")) or ctx.get("jar")
+    src = "spa-route"
+    if not render_forms:
+        # SERVER-RENDERED app (no SPA route table): DISCOVER the render surface by planting a marker
+        # and crawling for where it displays as HTML. Deterministic; the agent/LLM is the fallback.
+        form = discover_render_pattern(ctx["base"], contract, content_field, jar=jar, id_endpoint=id_endpoint)
+        if form:
+            render_forms = [form]
+            src = "crawl-discovered"
+    if not render_forms:
+        return None, f"no render surface found for '{token}' (SPA route absent + crawl found none)"
     probe = build_probe(ctx["base"], contract=contract, content_field=content_field,
                         render_forms=render_forms, id_endpoint=id_endpoint,
                         jar=jar, browser=browser)
     info = (f"contract={contract.method} {contract.path} field={content_field} "
-            f"render={render_forms[0]} id_probe={id_endpoint}")
+            f"render={render_forms[0]} ({src}) id_probe={id_endpoint}")
     return probe, info

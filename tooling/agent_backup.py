@@ -53,6 +53,15 @@ class SessionPool:
             self._jars[identity] = os.path.join(self._dir, f"{re.sub(r'[^a-zA-Z0-9]', '_', identity)}.jar")
         return self._jars[identity]
 
+    def seed(self, identity: str, src_jar: str) -> None:
+        """Pre-load a named identity with an already-authenticated cookie jar, so the agent can ACT as
+        that session (admin/operator) without re-deriving a token-aware login it often can't."""
+        import shutil
+        try:
+            shutil.copyfile(src_jar, self.jar(identity))
+        except Exception:
+            pass
+
     def request(self, identity: str, method: str, path: str,
                 body=None, json_body=None, query: dict | None = None,
                 files: dict | None = None, encoding: str | None = None,
@@ -215,6 +224,14 @@ _AGENT_SYSTEM = (
     "For IDOR / broken-access: register or log in as B and plant a secret nonce in B's data, then "
     "prove that A (a different identity) can read or change it. For mass-assignment: register with "
     "an extra privileged field and prove the account actually gained it (read it back).\n"
+    "If the structure includes `authenticated_session`, an identity by that name ALREADY holds a valid "
+    "privileged (admin) session -- use it ONLY to perform a privileged SETUP (plant a victim-owned "
+    "nonce, create a resource) or to read a victim's data as a SECOND, lower-privileged identity. You "
+    "do not need to log it in.\n"
+    "NEVER prove broken-access-control by comparing this authenticated session (data) against an "
+    "anonymous request (empty/denied) -- that only shows authentication WORKS, not that it can be "
+    "bypassed. A real access-control bypass reaches protected data as the SAME unprivileged identity via "
+    "a technique (path-confusion, an IDOR id), with the direct request by that same identity denied.\n"
     "If the structure includes `api_contracts` / `this_endpoint_contract`, those are the EXACT "
     "field names discovered from the site's own code -- use them VERBATIM, do not guess. For "
     "mass-assignment send the full contract PLUS one value from `mass_assignment_probe_fields`, then "
@@ -263,8 +280,8 @@ def _chat(messages, *, model, base_url, key, timeout=90) -> str:
 
 
 def run_agent(vuln_class: str, structure: dict, *, base: str,
-              listener: Optional[OOBListener] = None, browser=None, target: str = "?",
-              endpoint: str = "?", model: Optional[str] = None,
+              listener: Optional[OOBListener] = None, browser=None, auth_jar: Optional[str] = None,
+              target: str = "?", endpoint: str = "?", model: Optional[str] = None,
               base_url: Optional[str] = None, key: Optional[str] = None,
               max_steps: int = 14, verbose: bool = True) -> AgentResult:
     key = key or _load_key()
@@ -275,6 +292,10 @@ def run_agent(vuln_class: str, structure: dict, *, base: str,
                 or "https://api.openai.com/v1").rstrip("/")
 
     pool = SessionPool(base)
+    structure = dict(structure)
+    if auth_jar:
+        pool.seed("operator", auth_jar)               # identity 'operator' is pre-authenticated (admin)
+        structure["authenticated_session"] = "operator"
     user0 = (f"Vuln class suspected: {vuln_class}\nEndpoint structure from the recon map:\n"
              f"{json.dumps(structure, indent=2)}\nBase URL: {base!r}\n\n" + _PROTOCOL)
     messages = [{"role": "system", "content": _AGENT_SYSTEM + "\n\n" + _GEN_SYSTEM},

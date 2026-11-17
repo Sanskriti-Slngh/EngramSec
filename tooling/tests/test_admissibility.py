@@ -36,8 +36,15 @@ def test_server_field_marker_with_denied_control_confirms():
     assert _verdict('{"username":"admin"}', '{"code":401,"message":"unauthorized"}', '"username"') is V.Verdict.CONFIRMED
 
 
-def test_server_field_marker_with_empty_control_confirms():
-    assert _verdict('{"username":"admin"}', '', '"username"') is V.Verdict.CONFIRMED
+def test_server_field_marker_with_empty_control_is_unverifiable():
+    # an EMPTY control is NOT a denial baseline (indistinguishable from an incidental empty response),
+    # so a non-established marker cannot confirm against it -- this was the authed-vs-anon / mass-assign
+    # false-positive loophole.
+    assert _verdict('{"username":"admin"}', '', '"username"') is V.Verdict.UNVERIFIABLE
+
+
+def test_server_field_marker_with_explicit_denial_confirms():
+    assert _verdict('{"username":"admin"}', '{"code":403,"message":"forbidden"}', '"username"') is V.Verdict.CONFIRMED
 
 
 def test_planted_nonce_marker_confirms_regardless_of_control():
@@ -54,5 +61,6 @@ def test_marker_established_helper():
 
 
 def test_looks_denied_helper():
-    assert V.looks_denied("") and V.looks_denied('{"code":403,"message":"forbidden"}')
+    assert V.looks_denied('{"code":403,"message":"forbidden"}') and V.looks_denied("401 Unauthorized")
+    assert not V.looks_denied("")                       # empty is NOT a denial (ambiguous)
     assert not V.looks_denied('{"code":200,"result":"注册成功"}')

@@ -96,6 +96,75 @@ def locate_id(base: str, template: str, nonce: str, *, jar: Optional[str] = None
     return None
 
 
+_HREF = re.compile(r'''(?:href|src)\s*=\s*["']([^"'#>]+)''', re.I)
+
+
+def _get_hb(base: str, url: str, jar: Optional[str], timeout: int) -> tuple[str, str]:
+    """GET returning (headers, body) so we can tell an HTML render surface from a JSON API."""
+    full = url if url.startswith("http") else base.rstrip("/") + (url if url.startswith("/") else "/" + url)
+    args = ["curl", "-s", "-i", "--path-as-is", "--max-time", str(timeout)]
+    if jar:
+        args += ["-b", jar]
+    try:
+        out = subprocess.run([*args, full], capture_output=True, text=True, timeout=timeout + 3).stdout
+    except Exception:
+        return "", ""
+    sep = "\r\n\r\n" if "\r\n\r\n" in out else "\n\n"
+    head, _, body = out.partition(sep)
+    return head, body
+
+
+def find_render_surface(base: str, nonce: str, *, jar: Optional[str] = None,
+                        nouns: Optional[list] = None, id_val: Optional[str] = None,
+                        seeds: Optional[list] = None, max_pages: int = 60, timeout: int = 6) -> Optional[str]:
+    """After a nonce-tagged value is STORED, find the GET page that DISPLAYS it as HTML (the render
+    surface a stored XSS needs). The surface is one of a finite set of patterns relative to the write
+    endpoint -- self/list/CRUD-read/admin-view -- or reachable by following links; so we probe the
+    pattern set and do a bounded link-crawl, returning the first text/html page that contains the nonce.
+    Deterministic and generic (no per-site table); the LLM tier is the fallback when this returns None."""
+    import urllib.parse as _u
+    want = re.sub(r"[^A-Za-z0-9]", "", nonce)
+    origin = "{0.scheme}://{0.netloc}".format(_u.urlsplit(base))
+    cands: list[str] = []
+    for n in (nouns or []):
+        n = n.strip("/").split("/")[-1].rstrip("s")
+        if not n:
+            continue
+        cands += [f"/{n}", f"/{n}s", f"/{n}/list", f"/{n}/index", f"/{n}/all", f"/{n}/view",
+                  f"/jotter/{n}", f"/content/{n}", f"/{n}/detail"]
+        if id_val:
+            cands += [f"/{n}/{id_val}", f"/{n}?id={id_val}", f"/{n}/view?id={id_val}",
+                      f"/{n}/detail/{id_val}", f"/view/{n}/{id_val}", f"/{n}/show/{id_val}",
+                      f"/{n}/{id_val}.html", f"/jotter/{n}?id={id_val}", f"/content/{n}?id={id_val}"]
+    cands += ["/", "/index", "/index.html", "/home", "/list", "/guestbook", "/comments", "/posts", "/articles"]
+    cands += (seeds or [])
+    queue = list(dict.fromkeys(c for c in cands if c))
+    seen: set = set()
+    pages = 0
+    while queue and pages < max_pages:
+        url = queue.pop(0)
+        key = url.split("#")[0]
+        if key in seen:
+            continue
+        seen.add(key)
+        pages += 1
+        head, body = _get_hb(base, url, jar, timeout)
+        is_html = "text/html" in head.lower()
+        if is_html and want in re.sub(r"[^A-Za-z0-9]", "", body or ""):
+            return url
+        if is_html and pages < max_pages:        # follow same-origin links (bounded)
+            for m in _HREF.finditer(body or ""):
+                href = m.group(1).strip()
+                if href.startswith(("mailto:", "javascript:", "tel:", "data:")):
+                    continue
+                if href.startswith("http") and origin not in href:
+                    continue
+                path = _u.urlsplit(href).path if href.startswith("http") else (href if href.startswith("/") else "/" + href.lstrip("./"))
+                if path and path.split("#")[0] not in seen and not re.search(r"\.(css|js|png|jpe?g|gif|svg|woff2?|ico|map)$", path, re.I):
+                    queue.append(path)
+    return None
+
+
 def _jar_to_cookies(jar_path: str, base: str) -> list[dict]:
     """Parse a Netscape cookie jar (what curl -c writes) into Playwright cookie dicts, so the
     browser can render a page AS the logged-in victim/admin -- the same session the injector used.

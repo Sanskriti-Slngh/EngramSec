@@ -51,11 +51,14 @@ def marker_established(marker_template: str) -> bool:
 
 
 def looks_denied(body: str) -> bool:
-    """True iff a (control) response looks like an access-denial baseline: empty, or carrying an
-    auth/permission-denied signal. A non-established marker is only admissible against such a baseline
-    (the differential then isolates an AUTHORIZATION crossing, not an incidental string difference)."""
-    b = (body or "").strip()
-    return b == "" or bool(_DENIAL.search(b))
+    """True iff a (control) response is an EXPLICIT access-denial baseline (carries an auth/permission
+    -denied signal). A non-established marker is only admissible against such a baseline, so the
+    differential isolates an AUTHORIZATION crossing. An EMPTY body does NOT count: it is indistinguish-
+    able from an incidental empty response, and admitting it let a 'mass-assignment' / authed-vs-anon
+    differential fire on a server field name. Genuine empty-body denials (e.g. an app that answers 200+
+    empty to an unauthorised read) are still caught by the fixed access-control tool's data-shape logic,
+    not this generator/agent path."""
+    return bool(_DENIAL.search((body or "").strip()))
 
 
 class SignalKind(enum.Enum):

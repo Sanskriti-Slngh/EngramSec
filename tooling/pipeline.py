@@ -264,6 +264,16 @@ def run_endpoint(ep: dict, ctx: dict, *, held_out: set, live: bool, max_iters: i
                 outs.append(Outcome(vc, "fixed-tool", "CONFIRMED", 1, "; ".join(fixed_res.reasons)))
                 print(f"  [{ep['path']}] {vc:15} COVERED       -> fixed-tool -> CONFIRMED")
                 continue
+            # SQLi second fixed tool: boolean-blind (deterministic) when error-based/UNION readback can't
+            # surface the value (ORM-mapped rows, etc.) -- before paying for the generator.
+            if vc == "sqli":
+                param = (ep.get("params") or ["id"])[0]
+                blind = P.sqli_blind_probe(f"{ctx['base']}{ep['path']}?{param}=1", param)
+                bres = V.differential(blind, vuln_class=vc, target=ctx["name"], endpoint=ep["path"])
+                if bres.verdict is V.Verdict.CONFIRMED:
+                    outs.append(Outcome(vc, "fixed-tool(blind)", "CONFIRMED", 1, "; ".join(bres.reasons)))
+                    print(f"  [{ep['path']}] {vc:15} COVERED       -> fixed-tool(boolean-blind) -> CONFIRMED")
+                    continue
             print(f"  [{ep['path']}] {vc:15} COVERED       -> fixed-tool -> {fixed_res.verdict.value}"
                   f"  ** escalating to generator **")
 
@@ -360,8 +370,8 @@ def run_endpoint(ep: dict, ctx: dict, *, held_out: set, live: bool, max_iters: i
                                "suspected_class": vc}
                     astruct = _attach_contracts(astruct, ctx, ep, vc)
                     ar = AB.run_agent(vc, astruct, base=ctx["base"], listener=ctx.get("listener"),
-                                      browser=ctx.get("browser"), target=ctx["name"],
-                                      endpoint=ep["path"], max_steps=14, verbose=True)
+                                      browser=ctx.get("browser"), auth_jar=ctx.get("_agent_auth_jar"),
+                                      target=ctx["name"], endpoint=ep["path"], max_steps=14, verbose=True)
                 except Exception as e:
                     ar = None
                     print(f"      agent backup failed ({e})")
@@ -536,6 +546,14 @@ def main():
         ctx["_info_auth"] = TR.Auth(kind="cookie", jar=_json_login(cfg.base, lc["path"], lc["user"], lc["pw"]))
     elif ctx.get("jar"):
         ctx["_info_auth"] = TR.Auth(kind="cookie", jar=ctx["jar"])
+    # a FRESH authenticated jar handed to the tier-3 agent so it can ACT as the admin (the gap the agent
+    # itself diagnosed as "missing valid admin session") instead of re-deriving a token-aware login.
+    if ctx.get("login_creds"):
+        lc = ctx["login_creds"]
+        ctx["_agent_auth_jar"] = _json_login(cfg.base, lc["path"], lc["user"], lc["pw"])
+    elif cfg.login and cfg.login.get("page"):
+        ctx["_agent_auth_jar"] = P.curl_login(cfg.base, cfg.login["page"], cfg.login["action"],
+                                               cfg.login["user"], cfg.login["pw"])
     need_listener = any("ssrf" in (ep.get("classes") or classify(ep)) for ep in cfg.endpoints)
     lcm = OOBListener(advertise_host=cfg.advertise) if need_listener else None
     if lcm:
