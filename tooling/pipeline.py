@@ -159,12 +159,25 @@ def _try_deepen(ep: dict, ctx: dict, vc: str, diagnosis: str):
         ctx2["contracts"] = (ctx.get("contracts") or []) + list(contracts)
         if vc == "xss":
             from .xtools import xssprobe as XP
-            probe, info = XP.build_from_structure(ep, ctx2)
-            if probe is None:
-                return (False, 0.1, info)
-            res = V.differential(probe, vuln_class=vc, target=ctx["name"], endpoint=ep["path"])
-            ok = res.verdict is V.Verdict.CONFIRMED
-            return (ok, 1.0 if ok else 0.5, res.exploit.evidence if ok else "assembled; no execution yet")
+            # verify each RECOVERED content-write contract (it may be a DIFFERENT endpoint than the one
+            # originally blocked -- we verify what we actually captured), else the original endpoint.
+            writes = [c for c in contracts if c.fields and c.method in ("POST", "PUT", "PATCH")]
+            best = (False, 0.1, "no write contract to probe")
+            for c in (writes or [None]):
+                tep = {"path": c.path, "classes": ["xss"]} if c is not None else ep
+                probe, info = XP.build_from_structure(tep, ctx2)
+                if probe is None:
+                    best = (False, max(best[1], 0.2), info)
+                    continue
+                res = V.differential(probe, vuln_class="xss", target=ctx["name"], endpoint=tep["path"])
+                if res.verdict is V.Verdict.CONFIRMED:
+                    if ctx.get("ledger") is not None and c is not None:
+                        ctx["ledger"].record(method=c.method, path=c.path, status=Status.REPRODUCIBLE,
+                                             source="form-driver+referee", vuln_class="xss",
+                                             evidence=res.exploit.evidence)
+                    return (True, 1.0, res.exploit.evidence)
+                best = (False, max(best[1], 0.5), info)
+            return best
         from . import agent_backup as AB
         astruct = _attach_contracts({"path": ep["path"], "params": ep.get("params", []),
                                      "method": ep.get("method", "GET"), "suspected_class": vc}, ctx2, ep, vc)
@@ -191,6 +204,7 @@ def _try_deepen(ep: dict, ctx: dict, vc: str, diagnosis: str):
     if ck is not None:
         recovered = DBR.form_driver_recovery(ctx["base"], ck.parent / "graph_a.json",
                                              storage_state=str(ss) if ss else None,
+                                             jar=ctx.get("_agent_auth_jar"),
                                              rewrite=([ctx["api_rewrite"]] if ctx.get("api_rewrite") else None),
                                              endpoint=ep["path"])
         if recovered:

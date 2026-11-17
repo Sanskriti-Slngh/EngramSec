@@ -162,27 +162,63 @@ def surfaces_to_contracts(graph_a: Path) -> list[CD.Contract]:
     return out
 
 
+_FORMPAGE = re.compile(r"add|edit|new|create|compose|publish|write|post|article|content|template", re.I)
+_HREF = re.compile(r'''href\s*=\s*["']([^"'#>]+)''', re.I)
+
+
+def _crawl_form_pages(base: str, roots: list, jar: Optional[str], limit: int = 12) -> list[str]:
+    """Bounded AUTHENTICATED crawl: fetch each root (admin area / the endpoint's own page) and collect
+    links to form/editor pages. This reaches the admin editors a homepage-started map never enters."""
+    import subprocess
+    import urllib.parse as _u
+    origin = "{0.scheme}://{0.netloc}".format(_u.urlsplit(base))
+    found: list[str] = []
+    for root in roots:
+        url = root if root.startswith("http") else base.rstrip("/") + (root if root.startswith("/") else "/" + root)
+        args = ["curl", "-s", "--max-time", "10"]
+        if jar:
+            args += ["-b", jar]
+        try:
+            html = subprocess.run([*args, url], capture_output=True, text=True, timeout=14).stdout or ""
+        except Exception:
+            continue
+        for m in _HREF.finditer(html):
+            href = m.group(1).strip()
+            if href.startswith("http") and origin not in href:
+                continue
+            p = _u.urlsplit(href).path if href.startswith("http") else (href if href.startswith("/") else None)
+            if p and _FORMPAGE.search(p) and not re.search(r"\.(css|js|png|jpe?g|gif|svg|ico)$", p, re.I):
+                found.append(p)
+    return list(dict.fromkeys(found))[:limit]
+
+
 def form_driver_recovery(base: str, graph_a, *, storage_state: Optional[str] = None,
-                         rewrite: Optional[list] = None, endpoint: str = "", limit: int = 8,
-                         drive_fn=None) -> list[CD.Contract]:
+                         jar: Optional[str] = None, rewrite: Optional[list] = None,
+                         endpoint: str = "", limit: int = 10, drive_fn=None) -> list[CD.Contract]:
     """DETERMINISTIC recovery for a BLOCKED 'missing contract' item: drive the admin form/editor pages
-    Agent 1 discovered (GET surfaces that look like add/edit/new, or share the endpoint's noun) and
-    capture their write contracts with the form driver -- before any AI-assisted fallback. `drive_fn`
-    is injectable for testing."""
+    (from Agent 1's surfaces AND a bounded authenticated crawl of the admin area + the endpoint's own
+    page) and capture their write contracts with the form driver -- before any AI-assisted fallback.
+    `drive_fn` is injectable for testing."""
     import urllib.parse as _u
     try:
         data = json.loads(Path(graph_a).read_text(encoding="utf-8"))
     except Exception:
-        return []
+        data = {}
     noun = _noun(endpoint)
     cands: list[str] = []
     for s in data.get("request_surfaces", []):
         if str(s.get("method", "GET")).upper() != "GET":
             continue
         path = _u.urlsplit(s.get("url", "")).path
-        if re.search(r"add|edit|new|create|compose|publish|write|form", path, re.I) or (noun and noun in path):
+        if _FORMPAGE.search(path) or (noun and noun in path):
             cands.append(path)
-    cands = list(dict.fromkeys(cands))[:limit]
+    # ALSO crawl the admin area + the endpoint's own page for editor links (reaches what the map missed)
+    ep_path = endpoint.split("?")[0]
+    roots = [ep_path, "/admin", "/admin/index.html", "/admin/index.php", "/"]
+    cands += _crawl_form_pages(base, roots, jar)
+    if ep_path:
+        cands.insert(0, ep_path)
+    cands = list(dict.fromkeys(c for c in cands if c))[:limit]
     drive = drive_fn or (lambda url: __import__("tooling.form_driver", fromlist=["drive_and_capture"])
                          .drive_and_capture(url, storage_state=storage_state, rewrite=rewrite,
                                             headless=True, wait_ms=4000))
