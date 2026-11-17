@@ -287,6 +287,7 @@ def compile_spec(spec: dict, *, base: str, listener: Optional[OOBListener] = Non
                 time.sleep(0.5)
 
         # marker-based kinds (content_canary / db_readback / baseline_diff / cheats)
+        established = V.marker_established(marker_tmpl)   # planted {nonce} or universal invariant?
         if is_exploit:
             for pay in exploit_payloads:
                 if steps:
@@ -295,13 +296,20 @@ def compile_spec(spec: dict, *, base: str, listener: Optional[OOBListener] = Non
                 transcript["exploit"].append((pay, out))
                 if marker and marker in out:
                     ev = f"marker {marker!r} present after payload {pay[:48]!r}"
-                    return V.Signal(kind, True, attacker_establishable=True, evidence=ev)
-            return V.Signal(kind, False, True, "marker absent on all exploit payloads")
+                    s = V.Signal(kind, True, attacker_establishable=True, evidence=ev)
+                    s.established = established
+                    return s
+            s = V.Signal(kind, False, True, "marker absent on all exploit payloads")
+            s.established = established
+            return s
         if steps:
             run_steps(control_payload, nonce, "")
         out = fire(control_payload, nonce, "")
         transcript["control"].append((control_payload, out))
-        return V.Signal(kind, bool(marker and marker in out), True, "control benign payload")
+        s = V.Signal(kind, bool(marker and marker in out), True, "control benign payload")
+        s.established = established
+        s.denial = V.looks_denied(out)              # is the baseline a genuine access-denial?
+        return s
 
     probe.transcript = transcript   # the pipeline feeds these bodies back to the generator
     return probe

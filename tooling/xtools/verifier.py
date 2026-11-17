@@ -28,8 +28,34 @@ only produce those is UNVERIFIABLE, never CONFIRMED.
 from __future__ import annotations
 
 import enum
+import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
+
+# A marker is ATTACKER-ESTABLISHED when it is either the harness's planted {nonce} or a UNIVERSAL
+# system invariant that proves a leak on any target without the attacker having to read the server's
+# own vocabulary first. Everything else (a field name, a success string) is server-chosen.
+UNIVERSAL_CANARY = re.compile(
+    r"root:[^:\n]*:0:0|daemon:x:\d|bin:x:\d|\[extensions\]|\[fonts\]|; for 16-bit app support|"
+    r"BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY", re.I)
+_DENIAL = re.compile(
+    r"\b(401|403)\b|unauthor|forbidden|access ?deni|permission ?deni|not ?(?:logged|authentic)|"
+    r"请先?登录|未登录|无权|登录失效|please ?log ?in|login ?required", re.I)
+
+
+def marker_established(marker_template: str) -> bool:
+    """True iff the marker is a planted {nonce} or a universal system invariant -- i.e. a value the
+    attacker established, not a server token that merely discriminates."""
+    m = marker_template or ""
+    return ("{nonce}" in m) or bool(UNIVERSAL_CANARY.search(m))
+
+
+def looks_denied(body: str) -> bool:
+    """True iff a (control) response looks like an access-denial baseline: empty, or carrying an
+    auth/permission-denied signal. A non-established marker is only admissible against such a baseline
+    (the differential then isolates an AUTHORIZATION crossing, not an incidental string difference)."""
+    b = (body or "").strip()
+    return b == "" or bool(_DENIAL.search(b))
 
 
 class SignalKind(enum.Enum):
@@ -74,6 +100,13 @@ class Signal:
     attacker_establishable: bool      # could the attacker set up + read this with no target foreknowledge?
     evidence: str = ""                # human-readable proof (leaked line, listener hit, 200->404, ...)
     detail: dict = field(default_factory=dict)
+    # criterion-1 enforcement for MARKER-based signals: is the marker a value the attacker ESTABLISHED
+    # (a planted {nonce} or a universal system invariant like root:x:0:0), vs an arbitrary server token
+    # (a field name, a success string) that merely happens to discriminate? Default True keeps OOB/
+    # browser/db-readback/planted-state (inherently established) and hand-written canary probes intact;
+    # the generator/agent OVERRIDE it from the actual marker.
+    established: bool = True
+    denial: bool = False              # (control runs) did this response look like an access-denial baseline?
 
 
 class Verdict(enum.Enum):
@@ -144,10 +177,26 @@ def differential(probe: Probe, *, vuln_class: str, target: str, endpoint: str,
     if not admissible:
         verdict = Verdict.UNVERIFIABLE
     elif exploit.fired and not control.fired:
-        verdict = Verdict.CONFIRMED
-        reasons.append("fires on exploit, silent on control")
-        if harness_assisted:
-            reasons.append("harness-assisted: effect read via docker/planted-state, not pure HTTP")
+        # criterion 1: a marker that is NOT attacker-established (not a planted nonce, not a universal
+        # system invariant) proves nothing on its own -- it merely discriminates, possibly for an
+        # incidental reason (a field name present in one response, absent in another). It is admissible
+        # ONLY when the control is a genuine access-denial, so the differential isolates an AUTHORIZATION
+        # crossing (access-control/info-disclosure) rather than an arbitrary string diff. This rejects a
+        # "mass-assignment" baseline_diff keyed on a server field name whose control also succeeded,
+        # while keeping access-control leaks (control=401) and nonce/canary proofs.
+        if not exploit.established and not control.denial:
+            verdict = Verdict.UNVERIFIABLE
+            reasons.append("marker is not attacker-established (no planted nonce / universal invariant) "
+                           "and the control is not an access-denial baseline -> a discriminating string "
+                           "is not proof of an attacker-caused effect; read back a planted nonce or prove "
+                           "a denied->allowed authorization crossing")
+        else:
+            verdict = Verdict.CONFIRMED
+            reasons.append("fires on exploit, silent on control")
+            if not exploit.established:
+                reasons.append("admitted via access-denial baseline (control denied), not a planted marker")
+            if harness_assisted:
+                reasons.append("harness-assisted: effect read via docker/planted-state, not pure HTTP")
     elif exploit.fired and control.fired:
         verdict = Verdict.FALSE_POSITIVE
         reasons.append("fires on the benign control too -> does not discriminate")

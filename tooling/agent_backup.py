@@ -193,7 +193,11 @@ def _build_probe(pool: SessionPool, spec: dict, listener: Optional[OOBListener],
         _st, body = _run_req(obs, nonce, oob)
         fired = bool(marker and marker in body)
         ev = f"marker {marker!r} {'present' if fired else 'absent'} ({'exploit' if is_exploit else 'control'})"
-        return V.Signal(kind, fired, attacker_establishable=True, evidence=ev)
+        s = V.Signal(kind, fired, attacker_establishable=True, evidence=ev)
+        s.established = V.marker_established(marker_t)   # planted {nonce} or universal invariant?
+        if not is_exploit:
+            s.denial = V.looks_denied(body)             # access-denial baseline?
+        return s
 
     return probe
 
