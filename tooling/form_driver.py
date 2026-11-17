@@ -31,7 +31,8 @@ _FILL_JS = r"""(m) => {
                              el.dispatchEvent(new Event('change',{bubbles:true})); } catch(e){} };
   document.querySelectorAll('input,textarea').forEach(el => {
     const t=(el.type||'text').toLowerCase();
-    if (['hidden','submit','button','file','checkbox','radio','image','reset','search'].includes(t)) return;
+    if (['hidden','submit','button','file','checkbox','radio','image','reset','search','password'].includes(t)) return;
+    if (/pass|pwd|secret|token|csrf/i.test(el.name||el.id||'')) return;   // never touch credentials
     if (t==='email') el.value='drv'+m+'@example.com';
     else if (t==='number'||t==='range') el.value='1';
     else if (t==='url') el.value='http://example.com/'+m;
@@ -127,10 +128,15 @@ def _to_contracts(captured: list, marker: str, api_prefix: str = "") -> list[CD.
 
 
 def drive_and_capture(url: str, *, storage_state: Optional[str] = None, jar: Optional[str] = None,
-                      base: Optional[str] = None, rewrite: Optional[list] = None,
-                      marker: Optional[str] = None, headless: bool = True, wait_ms: int = 5000) -> list[CD.Contract]:
+                      base: Optional[str] = None, rewrite: Optional[list] = None, marker: Optional[str] = None,
+                      headless: bool = True, wait_ms: int = 5000, dry_run: bool = True) -> list[CD.Contract]:
     """Open `url` as the authenticated session, fill all fields+editors, submit, and return the write
-    contracts captured from the resulting POST/PUT/PATCH requests. Empty list on any failure."""
+    contracts captured from the resulting POST/PUT/PATCH requests.
+
+    dry_run=True (DEFAULT, SAFE): the write request is captured and then ABORTED -- we learn the contract
+    (method/path/fields) WITHOUT the server ever processing it, so a credential/settings/delete form can
+    never mutate the target. (Submitting those forms for real once changed siyucms's admin password and
+    broke the run.) Set dry_run=False only when you intend the write to actually persist."""
     try:
         from playwright.sync_api import sync_playwright
     except Exception:
@@ -151,35 +157,38 @@ def drive_and_capture(url: str, *, storage_state: Optional[str] = None, jar: Opt
                     ctx.add_cookies(_jar_to_cookies(jar, base or url))
                 except Exception:
                     pass
-            if rewrite:
-                def _route(r):
-                    u = r.request.url
-                    for frm, to in rewrite:
-                        if frm and u.startswith(frm):
-                            try:
-                                r.continue_(url=to + u[len(frm):]); return
-                            except Exception:
-                                break
+            def _route(r):
+                req = r.request
+                if req.method in ("POST", "PUT", "PATCH", "DELETE"):
                     try:
-                        r.continue_()
-                    except Exception:
-                        pass
-                try:
-                    ctx.route("**/*", _route)
-                except Exception:
-                    pass
-            page = ctx.new_page()
-            page.on("dialog", lambda d: d.dismiss())
-
-            def _on_request(req):
-                try:
-                    if req.method in ("POST", "PUT", "PATCH", "DELETE"):
                         captured.append({"method": req.method, "url": req.url,
                                          "post_data": req.post_data or "",
                                          "content_type": (req.headers or {}).get("content-type", "")})
+                    except Exception:
+                        pass
+                    if dry_run:
+                        try:
+                            r.abort()                    # SAFE: capture the contract, never execute the write
+                            return
+                        except Exception:
+                            pass
+                u = req.url
+                for frm, to in (rewrite or []):
+                    if frm and u.startswith(frm):
+                        try:
+                            r.continue_(url=to + u[len(frm):]); return
+                        except Exception:
+                            break
+                try:
+                    r.continue_()
                 except Exception:
                     pass
-            page.on("request", _on_request)
+            try:
+                ctx.route("**/*", _route)
+            except Exception:
+                pass
+            page = ctx.new_page()
+            page.on("dialog", lambda d: d.dismiss())
             try:
                 page.goto(url, wait_until="load", timeout=12000)
             except Exception:

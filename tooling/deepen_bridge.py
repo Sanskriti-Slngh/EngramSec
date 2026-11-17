@@ -231,10 +231,26 @@ def form_driver_recovery(base: str, graph_a, *, storage_state: Optional[str] = N
     seen, uniq = set(), []
     for c in out:
         k = (c.method, c.path.split("?")[0].rstrip("/"))
-        if c.fields and k not in seen:
+        if c.fields and k not in seen and _safe_content_write(c):
             seen.add(k)
             uniq.append(c)
     return uniq
+
+
+_CRED = re.compile(r"pass|pwd|secret|token|credential|api[_-]?key", re.I)
+_DESTRUCTIVE = re.compile(r"delete|remove|destroy|logout|/role|/perm|password|/admin/admin|/system|/config", re.I)
+_CONTENT = re.compile(r"content|body|text|html|article|desc|comment|message|title|summary|post", re.I)
+
+
+def _safe_content_write(c: CD.Contract) -> bool:
+    """A contract is safe to VERIFY (store a probe through) only if it is a CONTENT write -- it has a
+    content-like field AND no credential field AND is not on a destructive/account/system route. This
+    stops verification from filling+submitting a password/settings/delete form (which, submitted for
+    real, mutates or breaks the target)."""
+    fields_blob = " ".join(c.fields)
+    if _CRED.search(fields_blob) or _DESTRUCTIVE.search(c.path):
+        return False
+    return any(_CONTENT.search(f) for f in c.fields)
 
 
 def _key(c: CD.Contract) -> tuple:
