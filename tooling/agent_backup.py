@@ -55,7 +55,18 @@ class SessionPool:
 
     def request(self, identity: str, method: str, path: str,
                 body=None, json_body=None, query: dict | None = None,
+                files: dict | None = None, encoding: str | None = None,
                 timeout: int = 10) -> tuple[int, str]:
+        # multipart / non-default encodings route through the unified mechanism layer (transport.py),
+        # so the agent can upload files (filename-XSS, etc.) under the same named identity/session.
+        if files is not None or encoding in ("multipart", "xml", "raw", "graphql"):
+            from .xtools import transport as TR
+            r = TR.send(method, self.base + (path if path.startswith("/") else "/" + path),
+                        encoding=encoding or ("multipart" if files else "auto"),
+                        fields=(json_body if isinstance(json_body, dict) else {}),
+                        files=files, query=query, auth=TR.Auth(kind="cookie", jar=self.jar(identity)),
+                        timeout=timeout)
+            return r.status, r.body
         jar = self.jar(identity)
         url = self.base + (path if path.startswith("/") else "/" + path)
         if query:
