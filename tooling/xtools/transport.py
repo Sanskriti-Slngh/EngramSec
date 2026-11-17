@@ -30,9 +30,9 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 ENCODINGS = ("form", "json", "multipart", "raw", "xml", "query")
-AUTH_KINDS = ("none", "cookie", "bearer", "basic", "apikey")
+AUTH_KINDS = ("none", "cookie", "bearer", "basic", "digest", "apikey")
 TRANSPORTS = ("http", "sse", "websocket", "graphql")
-FLAGGED = ("grpc", "http3", "oauth")
+FLAGGED = ("grpc", "http3", "oauth", "mtls")
 
 
 @dataclass
@@ -72,6 +72,8 @@ def _auth_args(auth: Optional[Auth]) -> list[str]:
         return ["-H", f"Authorization: Bearer {auth.token}"]
     if auth.kind == "basic":
         return ["-u", f"{auth.user}:{auth.pw}"]
+    if auth.kind == "digest":
+        return ["--digest", "-u", f"{auth.user}:{auth.pw}"]
     if auth.kind == "apikey":
         return ["-H", f"{auth.header}: {auth.token}"]
     return []
@@ -235,6 +237,8 @@ def _flag_reason(t: str) -> str:
         "http3": "http3 unavailable in this curl build (flagged; falls back to http2)",
         "oauth": "interactive OAuth2 authorization-code flow is a multi-redirect RECON sequence; once a "
                  "token is obtained reuse it via auth.kind='bearer' (flagged, not auto-driven)",
+        "mtls": "mutual-TLS needs a client cert+key (provided material, not derivable); flagged for "
+                "--cert/--key wiring once supplied",
     }.get(t, f"unsupported: {t}")
 
 
