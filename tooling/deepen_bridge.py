@@ -79,9 +79,49 @@ def _run(cmd: list[str], timeout: int) -> tuple[bool, str]:
         return False, f"<{e}>"
 
 
+def jar_to_storage_state(jar: str, base: str, out_path: Path) -> Optional[Path]:
+    """AUTH HANDOFF: convert the tooling's login cookie jar (Netscape, from curl -c) into a Playwright
+    storage-state file, so Agent 1 starts its crawl ALREADY LOGGED IN as the admin and can reach the
+    authenticated features (the editor, the profile view) the anonymous crawl never sees. Same session
+    cookie -> the server recognises the same logged-in session in the browser."""
+    import urllib.parse as _u
+    host = _u.urlsplit(base).hostname or "localhost"
+    cookies = []
+    try:
+        for line in Path(jar).read_text(encoding="utf-8").splitlines():
+            if line.startswith("#HttpOnly_"):
+                line, http_only = line[len("#HttpOnly_"):], True
+            elif line.startswith("#") or not line.strip():
+                continue
+            else:
+                http_only = False
+            parts = line.split("\t")
+            if len(parts) != 7:
+                continue
+            domain, _flag, path, secure, expires, name, value = parts
+            if not name.strip():
+                continue
+            try:
+                exp = float(expires)
+            except ValueError:
+                exp = -1.0
+            cookies.append({"name": name.strip(), "value": value.strip(),
+                            "domain": (domain or host).lstrip("."), "path": path or "/",
+                            "expires": exp if exp > 0 else -1.0,
+                            "httpOnly": http_only, "secure": secure.upper() == "TRUE", "sameSite": "Lax"})
+    except OSError:
+        return None
+    if not cookies:
+        return None
+    Path(out_path).write_text(json.dumps({"cookies": cookies, "origins": []}), encoding="utf-8")
+    return Path(out_path)
+
+
 def agent1_map(base: str, out_dir: Path, *, seconds: int = 90, pentest: bool = False,
+               storage_state: Optional[str] = None,
                attestation: str = "disposable: authorized benchmark target") -> Optional[Path]:
-    """Initial map -> a checkpoint `deepen` can resume. Returns the checkpoint path (or None)."""
+    """Initial map -> a checkpoint `deepen` can resume. With `storage_state` the crawl is AUTHENTICATED
+    (the auth handoff), so the checkpoint -- and every deepen that resumes it -- acts as the admin."""
     out_dir = Path(out_dir)
     if (out_dir / "checkpoint.json").exists():
         return out_dir / "checkpoint.json"
@@ -89,6 +129,8 @@ def agent1_map(base: str, out_dir: Path, *, seconds: int = 90, pentest: bool = F
     cmd = [sys.executable, "-m", "agent1.cli", "map", "--url", base, "--out", str(out_dir),
            "--seconds", str(seconds), "--profile", "pentest" if pentest else "general",
            "--ignore-https-errors", "--no-auth-gate", "--attestation", attestation]
+    if storage_state:
+        cmd += ["--storage-state", str(storage_state)]
     ok, _out = _run(cmd, timeout=seconds + 90)
     ck = out_dir / "checkpoint.json"
     return ck if ck.exists() else None

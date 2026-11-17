@@ -174,8 +174,17 @@ def _try_deepen(ep: dict, ctx: dict, vc: str, diagnosis: str):
         return (ok, 1.0 if ok else 0.3, ar.evidence if ok else ar.diagnosis)
 
     print(f"      [outer-loop] MISS is an information gap -> deepening Agent 1 on the target feature ...")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    # AUTH HANDOFF: hand Agent 1 the admin session the tooling already holds, so deepen reaches the
+    # authenticated feature (editor/profile) instead of bouncing off the login wall.
+    ss = None
+    if ctx.get("_agent_auth_jar"):
+        ss = DBR.jar_to_storage_state(ctx["_agent_auth_jar"], ctx["base"], out_dir / "storage_state.json")
+        if ss:
+            print(f"      [outer-loop] auth handoff: Agent 1 will crawl AS the logged-in admin")
     dr = DBR.deepen_loop(ctx["base"], ep["path"], vc, diagnosis, out_dir=out_dir, retry_fn=retry,
-                         map_fn=lambda: DBR.agent1_map(ctx["base"], out_dir, pentest=True), verbose=True)
+                         map_fn=lambda: DBR.agent1_map(ctx["base"], out_dir, pentest=True,
+                                                       storage_state=str(ss) if ss else None), verbose=True)
     if dr.confirmed:
         print(f"      [outer-loop] CONFIRMED after {dr.rounds} deepen round(s)")
         return Outcome(vc, "deepen+verify", "CONFIRMED", dr.rounds, dr.detail)
