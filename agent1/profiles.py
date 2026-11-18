@@ -51,15 +51,15 @@ _GENERAL: dict[str, Any] = {
     # coverage gain on the js_discovery dev fixture -- the limiter is restoration/browser-action budget at
     # menu scale, not disclosure detection (see docs/agent1_capability_audit.md). Do not enable it as an
     # improvement until a scheduler change makes it demonstrably raise section coverage at matched budget.
-    "prefer_effect_controls": True,         # In the local sweep, drive a page-level IN-PAGE effect control
-                                            # (a no-href button/onclick that opens a modal/editor in place)
-                                            # before following a page-leaving link, and before the many
-                                            # per-record (table-row/list-item) effect controls that would
-                                            # otherwise crowd it out of frontier order. VALIDATED on the
-                                            # js_discovery dev fixture: create-form capture 1/10 -> 8/10 at
-                                            # matched budget (edit forms unchanged), and transfers to a
-                                            # structurally different held-out fixture. See
-                                            # docs/agent1_discovery_design.md. Structural/label-free.
+    # NOTE: prefer_effect_controls (schema flag + explorer page-level effect-control preference) stays OFF
+    # here. It raises create-form capture 1/10 -> 8/10 on the js_discovery dev fixture (editors behind
+    # IN-PAGE modal buttons), but on the REAL siyucms AdminLTE admin (editors behind NAVIGATION links) it
+    # REGRESSED editor-form reach 4 -> 0: preferring in-page effect controls over page-leaving links starves
+    # the navigation that reaches the editors, leaving the crawl stuck on the dashboard. The two structures
+    # put high-value surfaces in opposite places, so no static ordering wins both. Left as an opt-in for
+    # targets known to use in-page modal editors; a safe default needs a reserved effect-budget / interleave
+    # (not replacement of navigation priority). See docs/agent1_discovery_design.md §4 for the measured
+    # regression and the principled next step.
     "follow_client_navigation": True,       # chase meta-refresh / setTimeout / pushState navigations
     "await_spa_route_change": True,         # wait for a client-side route change before snapshotting
     "session_loss_guard": True,             # inert without storage_state_path; else recover from logout bounce

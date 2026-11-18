@@ -1,9 +1,13 @@
 # Agent 1 discovery — before/after comparison
 
-Measured on independently-authored dev fixtures (never the evaluation benchmark). Metric = distinct
-sections whose **page-level create form** was captured (the high-value stored-content surface), plus
-per-record edit forms and sections reached. Equal budgets; the only change between arms is
-`prefer_effect_controls` (OFF = `--no-effect-controls`).
+The capability (`prefer_effect_controls`) was **developed and tuned only on independently-authored dev
+fixtures**; the real siyucms target below was used **once, for final evaluation** (no tuning against it).
+Metric = distinct page-level **create** forms captured (the high-value stored-content surface) on the
+fixtures, and distinct admin **editor/create** forms on the real target. Equal budgets per comparison; the
+only variable between arms is `prefer_effect_controls` (ON = `--effect-controls`; OFF is the default).
+
+**Headline: the fix helps the fixtures (editors behind in-page modals) but REGRESSES the real siyucms admin
+(editors behind navigation links), so it ships OFF by default.** Details in the real-target section below.
 
 ## Primary fixture — collapsed treeview menu → onclick modal → iframe editor (10 sections)
 
@@ -24,9 +28,24 @@ per-record edit forms and sections reached. Equal budgets; the only change betwe
 ("panels reached" is omitted for the held-out: its tabs switch panels CLIENT-SIDE with no URL change, so a
 URL-based visit count is not meaningful here — the create/edit form counts are the reach metric.)
 
+## Real target — authenticated siyucms AdminLTE admin (editors behind NAVIGATION links) — REGRESSION
+
+Read-only general profile, valid Playwright session, matched 130-action budget. Metric = distinct admin
+editor/create form contracts captured. This is the evaluation step; the fix was developed only on dev fixtures.
+
+| arm | editor/create forms captured | observations | distinct URLs reached |
+|---|---|---|---|
+| OFF | **4** | 84 | 2 |
+| ON (fix) | **0** | 84 | 1 |
+
+The fix **regresses** reach here (4 → 0): the admin reaches its editors by navigation links, and preferring
+in-page effect controls over page-leaving links starves that navigation — ON stays stuck on the dashboard
+(1 distinct URL). **Consequently `prefer_effect_controls` ships OFF by default** (opt-in only). See
+`docs/agent1_discovery_design.md` §4.
+
 ## Reading
 
-- **Create-form reach is the headline.** On the primary fixture the page-level create control was stranded
+- **Create-form reach is the headline on fixtures with in-page modal editors.** On the primary fixture the page-level create control was stranded
   in frontier order behind N per-record edit controls (its frontier count grew 1→15 while never once being
   selected); preferring page-level in-page effect controls drives it on every reached section — **1→8 at
   matched budget (8×)**, holding edit coverage and using fewer transitions.

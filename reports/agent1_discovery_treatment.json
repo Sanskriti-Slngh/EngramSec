@@ -101,5 +101,12 @@
     "n_create": 9,
     "n_edit": 0,
     "n_visited": 0
+  },
+  "siyucms_admin": {
+    "run_dir": "siyu_reach_ON",
+    "observations": 84,
+    "distinct_urls": 1,
+    "editor_forms": [],
+    "n_editor_forms": 0
   }
 }

@@ -94,5 +94,17 @@
     "n_create": 7,
     "n_edit": 7,
     "n_visited": 0
+  },
+  "siyucms_admin": {
+    "run_dir": "siyu_reach_OFF",
+    "observations": 84,
+    "distinct_urls": 2,
+    "editor_forms": [
+      "http://localhost:61663/admin/Admin/edit.html",
+      "http://localhost:61663/admin/Admin/editPost.html",
+      "http://localhost:61663/admin/Debris/addPost.html",
+      "http://localhost:61663/admin/System/editPost.html"
+    ],
+    "n_editor_forms": 4
   }
 }

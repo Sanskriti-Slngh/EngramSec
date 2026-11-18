@@ -47,10 +47,10 @@ iframe/`object`, or reveals an editor form) carries **no navigation target**, so
 it (one per table row / list item). Measured: the single page-level create control's frontier count grew
 1→15 while it was never selected (`docs/agent1_discovery_design.md` §1.2).
 
-### 3.2 The contract addition (`prefer_effect_controls`, opt-in)
+### 3.2 The contract addition (`prefer_effect_controls`, opt-in, OFF by default)
 
-When no route-novel link is available, the sweep prefers an un-attempted in-page effect control, and among
-those prefers the **page-level** ones over **per-record** ones. "Per-record" is
+When an in-page effect control is present the sweep prefers it over a page-leaving link, and among effect
+controls prefers the **page-level** ones over **per-record** ones. "Per-record" is
 `_in_record_container(css_path)` — the control's DOM ancestry runs through a `tbody`/`tr` or an
 `li`/`[role=row|listitem|gridcell|option]`. This is:
 
@@ -58,8 +58,15 @@ those prefers the **page-level** ones over **per-record** ones. "Per-record" is
   framework name.
 - **Bounded** — `control_signature` dedup means each distinct effect control (and each decoy) costs at most
   one action; no loop is possible.
-- **Order-only** — it changes *which already-discovered control is driven next*, never which controls are
-  discovered, nor the write policy / destructive-route exclusion / auth gate.
+- **Order-only for discovery** — it changes *which already-discovered control is driven next*, never which
+  controls are discovered, nor the write policy / destructive-route exclusion / auth gate.
+
+**It is NOT a safe default and ships OFF in every profile.** Preferring in-page effects over page-leaving
+links starves navigation on apps whose high-value surfaces are behind links: on the real siyucms AdminLTE
+admin it dropped editor-form reach 4 → 0 (all observations stuck on the dashboard). It helps only where
+editors live behind in-page modals (the dev fixtures). A safe default needs a reserved effect-control budget
+/ interleave so navigation is never starved — not this replacement ordering. See
+`docs/agent1_discovery_design.md` §4.
 
 ## 4. Safety & budget invariants (unchanged by the fix)
 

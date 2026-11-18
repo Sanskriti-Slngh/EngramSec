@@ -51,16 +51,23 @@ Code:
   frozen baseline byte-identical).
 - `agent1/crawl/explorer.py` — `_in_record_container(css_path)` helper + the preference in the persistent
   local-sweep (`_explore_persistent`).
-- `agent1/profiles.py` — enabled in `general` (and therefore `pentest`); `default` leaves it off.
-- `agent1/cli.py` — `--no-effect-controls` disables it for before/after comparison.
+- `agent1/profiles.py` — **OFF by default in every profile** (opt-in only; see §4 for why). `default`,
+  `general`, and `pentest` all leave it unset.
+- `agent1/cli.py` — `--no-effect-controls` forces it off for before/after comparison; the profile default is
+  already off, so it is enabled only by an explicit `RunConfig(prefer_effect_controls=True)`.
 
-### 2.1 Why this is safe and generic
+### 2.1 Correctness properties (NOT a claim that it is a safe default — see §4)
 
+These hold regardless of app structure, and are why the flag is safe to *offer* as an opt-in:
 - **No new controls are discovered or executed** — only the *order* in which already-discovered in-page
   controls are driven changes. The write policy, destructive-route exclusion, and auth gate are untouched.
 - `control_signature` dedup bounds each distinct effect control (and each decoy) to one action, so a page
   full of buttons cannot loop.
 - It keys on "acts in place vs. re-discloses known links" and "page-level vs. per-record", both structural.
+
+What these properties do **not** guarantee is reach: by preferring in-page effects over page-leaving links it
+can **starve navigation** on apps whose high-value surfaces are behind links, which is exactly the measured
+siyucms regression in §4. Hence: correct and bounded, but not a safe default.
 
 ## 3. Measured before/after
 
@@ -102,7 +109,36 @@ downstream pipeline consumes — at some cost to per-record edit capture on deep
 budget. This is a budget-allocation trade-off, not a correctness regression, and it is reported rather than
 hidden.
 
-## 4. Status model and limits
+## 4. Real-target evaluation — a REGRESSION, and the corrected decision
+
+The dev-fixture gains do **not** transfer to the real evaluation target, and the capability is therefore
+**NOT enabled by default.** Measured on the authenticated siyucms AdminLTE admin (read-only general profile,
+valid Playwright session, matched 130-action budget; evaluation-only, no tuning):
+
+| arm | distinct editor/create form contracts captured | observations | distinct URLs reached |
+|---|---|---|---|
+| OFF (`--no-effect-controls`) | **4** (`Admin/edit`, `Admin/editPost`, `Debris/addPost`, `System/editPost`) | 84 | 2 |
+| ON (fix) | **0** | 84 | **1** (stuck on the dashboard) |
+
+**Root cause.** The siyucms admin reaches its editors by **navigation links** (`/admin/Admin/editPost.html`
+…). The fix prefers in-page effect controls **over** page-leaving links, so it never follows the links that
+reach the editors — all 84 ON observations stay on `/admin/Index/index.html`, and editor-form reach drops
+4 → 0. The dev fixtures put editors behind **in-page modals** (where the preference helps); the real admin
+puts them behind **links** (where it hurts). A single static ordering cannot win both, because the two app
+structures place high-value surfaces in opposite locations relative to the page.
+
+**Corrected decision.** `prefer_effect_controls` is left as an **opt-in flag, OFF by default** (the `default`
+and `general`/`pentest` profiles do not set it). The structural detector, fixtures, and CLI switch remain so
+the capability can be enabled for a target known to use in-page modal editors, and so the regression is
+reproducible. A safe *default* would need a **reserved effect-control budget / interleave** (spend part of
+the per-state budget on in-page effects without ever starving navigation — audit candidate (b)), not a
+replacement of navigation priority. That is the validated next step; it is not shipped here because it was
+not yet measured to be non-regressing on the real target.
+
+This is the outcome the spec's real-target evaluation step is designed to surface: a change that looks like a
+clean win on a purpose-built fixture, caught as a regression on the real application before being shipped.
+
+## 5. Status model and limits
 
 - The fix moves Agent 1 from OBSERVED→EFFECT_OBSERVED on page-level create controls that were previously
   stranded at QUEUED, feeding the downstream contract-completion / create→render pipeline

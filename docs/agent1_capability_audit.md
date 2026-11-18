@@ -96,8 +96,15 @@ the real limiter precisely: the page-level **create** control is stranded in fro
 per-record **edit** controls beside it (its frontier count grew 1→15 while never being selected), so only
 ONE in-page effect control per section is driven and it is a per-row edit, not the create. The shipped fix
 is `prefer_effect_controls` — prefer page-level in-page effect controls over per-record ones, keyed on a
-structural record-container test. **Measured: create-form capture 1/10 → 8/10 at matched budget (edit held),
-and the gain transfers to a structurally different held-out fixture (7→9 via the `<li>` container path).**
-Enabled in `general`/`pentest`; `default` stays frozen. Full design + honest trade-off:
-`docs/agent1_discovery_design.md`; scheduler contract: `docs/agent1_state_graph_contract.md`; before/after
-and events: `reports/agent1_discovery_*`.
+structural record-container test. On dev fixtures: create-form capture 1/10 → 8/10 at matched budget (edit
+held), transferring to a structurally different held-out fixture (7→9 via the `<li>` container path).
+
+**BUT the real-target evaluation caught a regression:** on the authenticated siyucms AdminLTE admin (editors
+reached by NAVIGATION links, not in-page modals) the same flag starves navigation and drops editor-form reach
+**4 → 0** — the crawl gets stuck on the dashboard (all 84 observations on one URL). The two structures put
+high-value surfaces in opposite places, so no static ordering wins both. **Decision corrected:
+`prefer_effect_controls` ships OFF by default in every profile** (opt-in only); a safe default needs a
+reserved effect-budget / interleave (candidate (b)), not replacement of navigation priority. Full measured
+regression + next step: `docs/agent1_discovery_design.md` §4; scheduler contract:
+`docs/agent1_state_graph_contract.md`; before/after and events (incl. the siyucms real-target row):
+`reports/agent1_discovery_*`.

@@ -202,6 +202,12 @@ class RunConfig(BaseModel):
     # un-attempted items and control_signature dedups per distinct control, so each effect control (and each
     # decoy) costs at most one action. Generic: it keys on "acts in place vs. re-discloses known links",
     # never on a label, route value, or framework name.
+    # WARNING -- NOT a safe default; OFF in every profile. On dev fixtures with IN-PAGE modal editors it
+    # raises create-form capture 1/10 -> 8/10, but on the real siyucms AdminLTE admin (editors behind
+    # NAVIGATION links) preferring in-page effects over page-leaving links STARVES navigation and dropped
+    # editor-form reach 4 -> 0 (crawl stuck on the dashboard). Opt-in only, for targets known to use in-page
+    # modal editors; a safe default needs a reserved effect-budget/interleave. See
+    # docs/agent1_discovery_design.md section 4.
     prefer_effect_controls: bool = False
     # Opt-in (default off -> frozen baseline). A history-mode SPA (Vue/React router) changes the route
     # CLIENT-SIDE on a click: the URL becomes e.g. /index -> /login but no page-load event fires, so the
