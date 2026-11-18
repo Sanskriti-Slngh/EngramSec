@@ -110,7 +110,9 @@ def build_probe(base: str, *, contract, content_field: str, render_forms: list[s
 
     def _store_and_render(value: str, nonce: str) -> bool:
         body = {f: _dummy(f) for f in fields}
-        body[content_field] = value
+        body.update(getattr(contract, "values", {}) or {})   # a validated contract's PROVEN constraint
+        body[content_field] = value                           # values win over throwaway guesses; the
+                                                              # payload is the one field we deliberately control
         _store(base, contract, body, jar)
         rid = BR.locate_id(base, id_endpoint, nonce, jar=jar, id_max=id_max) if (id_endpoint and need_id) else None
         for form in render_forms:
