@@ -164,17 +164,47 @@ def surfaces_to_contracts(graph_a: Path) -> list[CD.Contract]:
 
 _FORMPAGE = re.compile(r"add|edit|new|create|compose|publish|write|post|article|content|template", re.I)
 _HREF = re.compile(r'''href\s*=\s*["']([^"'#>]+)''', re.I)
+_ASSET = re.compile(r"\.(css|js|png|jpe?g|gif|svg|ico|woff2?|map|json|xml)$", re.I)
 
 
-def _crawl_form_pages(base: str, roots: list, jar: Optional[str], limit: int = 12) -> list[str]:
-    """Bounded AUTHENTICATED crawl: fetch each root (admin area / the endpoint's own page) and collect
-    links to form/editor pages. This reaches the admin editors a homepage-started map never enters."""
+def observed_auth_entries(base: str, *, login_page: str = "", endpoint: str = "",
+                          jar: Optional[str] = None) -> list[str]:
+    """Where the AUTHENTICATED surface begins, from OBSERVATION -- not a hardcoded /admin. Signals:
+      (1) the ROOT as the authenticated session sees it (its nav reveals workflows the anon UI hides),
+      (2) the endpoint under test's own page,
+      (3) the directory the LOGIN form lives in and its parents -- we observed that authentication
+          happens THERE, so that subtree is the authenticated zone (works for /admin/login, /manage/
+          login, /backend/login, ... with no literal 'admin').
+    These are observed entry points to crawl FROM; the crawl then follows the session's own links."""
+    import urllib.parse as _u
+    entries = ["/", endpoint.split("?")[0]]
+    lp = _u.urlsplit(login_page).path if login_page else ""
+    parts = [p for p in lp.split("/") if p]
+    # walk up from the login page's directory (drop the filename), seeding each ancestor dir
+    dirs = parts[:-1] if (parts and "." in parts[-1]) else parts
+    for i in range(len(dirs), 0, -1):
+        entries.append("/" + "/".join(dirs[:i]) + "/")
+    return list(dict.fromkeys(e for e in entries if e))
+
+
+def _crawl_form_pages(base: str, roots: list, jar: Optional[str], *, depth: int = 2,
+                      max_pages: int = 40, limit: int = 14) -> list[str]:
+    """Bounded AUTHENTICATED navigation crawl: from each observed entry, follow the links the session
+    reveals (BFS to `depth`) and collect form/editor pages wherever they are. No path conventions --
+    it discovers workflows by following the authenticated session's own navigation."""
     import subprocess
     import urllib.parse as _u
     origin = "{0.scheme}://{0.netloc}".format(_u.urlsplit(base))
     found: list[str] = []
-    for root in roots:
-        url = root if root.startswith("http") else base.rstrip("/") + (root if root.startswith("/") else "/" + root)
+    seen: set = set()
+    frontier = [(r, 0) for r in roots]
+    while frontier and len(seen) < max_pages:
+        path, d = frontier.pop(0)
+        key = path.split("#")[0].split("?")[0]
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        url = path if path.startswith("http") else base.rstrip("/") + (path if path.startswith("/") else "/" + path)
         args = ["curl", "-s", "--max-time", "10"]
         if jar:
             args += ["-b", jar]
@@ -182,19 +212,26 @@ def _crawl_form_pages(base: str, roots: list, jar: Optional[str], limit: int = 1
             html = subprocess.run([*args, url], capture_output=True, text=True, timeout=14).stdout or ""
         except Exception:
             continue
-        for m in _HREF.finditer(html):
-            href = m.group(1).strip()
-            if href.startswith("http") and origin not in href:
-                continue
-            p = _u.urlsplit(href).path if href.startswith("http") else (href if href.startswith("/") else None)
-            if p and _FORMPAGE.search(p) and not re.search(r"\.(css|js|png|jpe?g|gif|svg|ico)$", p, re.I):
-                found.append(p)
+        if _FORMPAGE.search(path) or "<form" in html.lower():
+            found.append(path)
+        if d < depth:
+            for m in _HREF.finditer(html):
+                href = m.group(1).strip()
+                if href.startswith(("mailto:", "javascript:", "tel:", "data:")):
+                    continue
+                if href.startswith("http") and origin not in href:
+                    continue
+                p = _u.urlsplit(href).path if href.startswith("http") else (href if href.startswith("/") else "/" + href.lstrip("./"))
+                if p and not _ASSET.search(p) and p.split("?")[0] not in seen:
+                    # prioritise links that look like workflows; still follow others one hop for nav
+                    frontier.append((p, d + 1 if not _FORMPAGE.search(p) else d))
     return list(dict.fromkeys(found))[:limit]
 
 
 def form_driver_recovery(base: str, graph_a, *, storage_state: Optional[str] = None,
                          jar: Optional[str] = None, rewrite: Optional[list] = None,
-                         endpoint: str = "", limit: int = 10, drive_fn=None) -> list[CD.Contract]:
+                         endpoint: str = "", login_page: str = "", limit: int = 10,
+                         drive_fn=None) -> list[CD.Contract]:
     """DETERMINISTIC recovery for a BLOCKED 'missing contract' item: drive the admin form/editor pages
     (from Agent 1's surfaces AND a bounded authenticated crawl of the admin area + the endpoint's own
     page) and capture their write contracts with the form driver -- before any AI-assisted fallback.
@@ -212,9 +249,11 @@ def form_driver_recovery(base: str, graph_a, *, storage_state: Optional[str] = N
         path = _u.urlsplit(s.get("url", "")).path
         if _FORMPAGE.search(path) or (noun and noun in path):
             cands.append(path)
-    # ALSO crawl the admin area + the endpoint's own page for editor links (reaches what the map missed)
+    # ALSO follow the AUTHENTICATED session's own navigation from OBSERVED entry points (the root, the
+    # endpoint's page, the login form's directory) -- no /admin assumption -- to reach editor pages
+    # wherever they live.
     ep_path = endpoint.split("?")[0]
-    roots = [ep_path, "/admin", "/admin/index.html", "/admin/index.php", "/"]
+    roots = observed_auth_entries(base, login_page=login_page, endpoint=endpoint, jar=jar)
     cands += _crawl_form_pages(base, roots, jar)
     if ep_path:
         cands.insert(0, ep_path)

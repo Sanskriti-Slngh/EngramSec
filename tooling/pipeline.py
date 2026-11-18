@@ -206,7 +206,7 @@ def _try_deepen(ep: dict, ctx: dict, vc: str, diagnosis: str):
                                              storage_state=str(ss) if ss else None,
                                              jar=ctx.get("_agent_auth_jar"),
                                              rewrite=([ctx["api_rewrite"]] if ctx.get("api_rewrite") else None),
-                                             endpoint=ep["path"])
+                                             endpoint=ep["path"], login_page=ctx.get("login_page", ""))
         if recovered:
             print(f"      [outer-loop] form-driver recovered {len(recovered)} write contract(s): "
                   + ", ".join(f"{c.method} {c.path}" for c in recovered[:4]))
@@ -606,7 +606,7 @@ def main():
     name, cfg = up[0]
     print(f"\n=== pipeline on {name} (hold-out={sorted(held)}; live={args.live}) ===")
     ctx = {"name": name, "base": cfg.base, "container": cfg.container, "deepen": args.deepen,
-           "ledger": Ledger()}
+           "ledger": Ledger(), "login_page": (cfg.login or {}).get("page", "")}
     # DISCOVERY: recover the write-endpoint contracts (exact fields) from the SPA bundle so
     # the generator/agent send valid requests instead of guessing field names (-> 400).
     try:
