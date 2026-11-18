@@ -165,15 +165,37 @@ def discover_render_pattern(base: str, contract, content_field: str, *, jar: Opt
 def _fresh_jar(base: str, creds: dict) -> Optional[str]:
     """Log in into a DEDICATED jar, isolated from the shared session (which other endpoint probes --
     e.g. failed-login SQLi attempts on /api/login -- can clobber by writing cookies). A stored-XSS
-    store needs a live privileged session, so we establish our own."""
+    store needs a live privileged session, so we establish our own, using the app's OWN login mechanism
+    (a form POST for a server-rendered login, a JSON POST for an API login) -- a JSON body to a form login
+    authenticates nothing, and the store then silently fails against an anon session."""
     if not creds:
         return None
+    mode = creds.get("mode") or ("json" if creds.get("path", "").startswith("/api") else "form")
+    if mode != "json":                                        # form-encoded login (server-rendered app):
+        from . import probes as _P                            # reuse the proven form-login (page cookie
+        return _P.curl_login(base, creds.get("page", ""), creds["path"], creds["user"], creds["pw"])  # + POST)
     jar = f"/tmp/xt_xssjar_{uuid.uuid4().hex[:8]}"
-    subprocess.run(["curl", "-s", "--max-time", "12", "-c", jar, "-X", "POST",
-                    base.rstrip("/") + creds["path"], "-H", "Content-Type: application/json",
+    subprocess.run(["curl", "-s", "--max-time", "12", "-c", jar, "-X", "POST", base.rstrip("/") + creds["path"],
+                    "-H", "Content-Type: application/json",
                     "-d", json.dumps({"username": creds["user"], "password": creds["pw"]})],
                    capture_output=True, text=True, timeout=16)
     return jar
+
+
+def _lookup_relationship(ctx: dict, contract):
+    """A validated create->render relationship for this write contract, by path then collection noun."""
+    rels = ctx.get("render_relationships") or {}
+    if not rels:
+        return None
+    tgt = contract.path.split("?")[0].rstrip("/")
+    if tgt in rels:
+        return rels[tgt]
+    from ..render_discovery import _noun
+    cn = _noun(contract.path)
+    for rel in rels.values():
+        if cn and getattr(rel, "noun", "") == cn:
+            return rel
+    return None
 
 
 def _complete_reach(ctx: dict, contract, content_field: str, render_forms: list, id_endpoint, jar):
@@ -189,8 +211,10 @@ def _complete_reach(ctx: dict, contract, content_field: str, render_forms: list,
     read_patterns += (ctx.get("render_routes") or {}).get("item_read_endpoints", [])
     try:
         res = RV.validate_reach(ctx["base"], contract, auth=auth, marker_field=content_field,
-                                read_patterns=read_patterns or None, vuln_class="xss",
-                                use_model=bool(ctx.get("use_model", True)))
+                                read_patterns=read_patterns or None,
+                                field_overrides=getattr(contract, "values", {}) or None,   # keep known/
+                                vuln_class="xss",                                           # prereq values
+                                use_model=bool(ctx.get("use_model", True)))                 # (e.g. cate_id)
     except Exception as e:
         return contract                                   # completion is best-effort; fall back to the raw contract
     led = ctx.get("ledger")
@@ -224,13 +248,24 @@ def build_from_structure(ep: dict, ctx: dict):
     id_endpoint = pick_id_endpoint(token, rr.get("item_read_endpoints", []))
     # fresh, isolated privileged session for the store (the shared jar may be clobbered by other probes)
     jar = _fresh_jar(ctx["base"], ctx.get("login_creds")) or ctx.get("jar")
+    # AGENT-1 RENDER RELATIONSHIP (create->render edge discovered from Agent 1's observations): if one was
+    # validated for this write contract, use it -- the render surface AND the renderable-context field
+    # values (e.g. a category) that the server/discovery crawl could never guess. This is what previously
+    # had to be hand-supplied (the render URL + category); now it comes from Agent 1's observed instances.
+    rel = _lookup_relationship(ctx, contract)
+    rel_src = None
+    if rel is not None:
+        render_forms = [rel.render_template]
+        id_endpoint = rel.render_template
+        contract.values = {**(getattr(contract, "values", {}) or {}), **(rel.create_overrides or {})}
+        rel_src = "agent1-render-relationship"
     # AUTONOMOUS REACH COMPLETION (M1): before we trust this contract, drive a benign op and let the
     # server complete it -- the AJAX header it demands, the required fields it rejects for, the readback
     # locator. A contract the server actually accepts is what makes BOTH the render-surface crawl and the
     # final store LAND instead of silently failing. Gated so the baseline (off) is the prior behavior.
     if ctx.get("validate_reach") and getattr(contract, "confidence", "") != "validated":
         contract = _complete_reach(ctx, contract, content_field, render_forms, id_endpoint, jar)
-    src = "spa-route"
+    src = rel_src or "spa-route"
     if not render_forms:
         # SERVER-RENDERED app (no SPA route table): DISCOVER the render surface by planting a marker
         # and crawling for where it displays as HTML. Deterministic; the agent/LLM is the fallback.

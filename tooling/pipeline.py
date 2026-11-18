@@ -639,11 +639,14 @@ def main():
     if cfg.login:
         if cfg.login.get("mode") == "json":
             ctx["jar"] = _json_login(cfg.base, cfg.login["action"], cfg.login["user"], cfg.login["pw"])
-            ctx["login_creds"] = {"path": cfg.login["action"], "user": cfg.login["user"], "pw": cfg.login["pw"]}
+            ctx["login_creds"] = {"path": cfg.login["action"], "user": cfg.login["user"],
+                                  "pw": cfg.login["pw"], "mode": "json"}
             print(f"authenticated: JSON login {cfg.login['action']} as {cfg.login['user']} -> jar")
         else:
             ctx["jar"] = P.curl_login(cfg.base, cfg.login["page"], cfg.login["action"],
                                       cfg.login["user"], cfg.login["pw"])
+            ctx["login_creds"] = {"path": cfg.login["action"], "user": cfg.login["user"],
+                                  "pw": cfg.login["pw"], "mode": "form", "page": cfg.login.get("page", "")}
     # isolated authed session for the information agent's gate probes (so a gate POST can't clobber
     # the operator jar); a fresh JSON login when we have creds, else the existing session.
     if ctx.get("login_creds"):

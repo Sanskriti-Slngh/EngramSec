@@ -111,19 +111,22 @@ class ReachResult:
 
 def validate_reach(base: str, contract: CD.Contract, *, auth: Optional[T.Auth] = None,
                    marker_field: Optional[str] = None, readback: Optional[Callable[[str], Optional[str]]] = None,
-                   read_patterns: Optional[list] = None, vuln_class: str = "generic",
-                   max_iters: int = 6, use_model: bool = True) -> ReachResult:
+                   read_patterns: Optional[list] = None, field_overrides: Optional[dict] = None,
+                   vuln_class: str = "generic", max_iters: int = 6, use_model: bool = True) -> ReachResult:
     """Drive a benign operation to VALIDATED (succeeds + readable back), completing the contract from the
     server's feedback. Supply either `readback(nonce) -> locator | None`, or `read_patterns` (discovered
     read endpoints, e.g. ['/item/{id}']) and the validator discovers the readback itself via the create
-    response's id (generic_readback). VALIDATED means (2)+(3) -- a benign op succeeds AND reads back; it
-    is NOT yet proof of (4) reproduce-from-clean-start, which the differential referee establishes
-    separately (the higher REPRODUCIBLE status)."""
+    response's id (generic_readback). `field_overrides` pins specific create-field values that a rendering
+    prerequisite demands -- e.g. a renderable category/parent id LEARNED from an object Agent 1 observed
+    rendering (not a constant); these override the benign defaults but never the marker. VALIDATED means
+    (2)+(3) -- a benign op succeeds AND reads back; it is NOT yet proof of (4) reproduce-from-clean-start,
+    which the differential referee establishes separately (the higher REPRODUCIBLE status)."""
     nonce = "VLD" + uuid.uuid4().hex[:8].upper()
     fields = [f for f in contract.fields if f.lower() != "id"]
     enc = getattr(contract, "encoding", None) or ("form" if contract.source == "html-form" else "json")
     headers: dict = {}
     errors: list = []
+    overrides = {k: v for k, v in (field_overrides or {}).items()}
     mf = marker_field or INFO._content_field(fields) or (fields[0] if fields else None)
 
     def _mk(values: Optional[dict] = None, where: str = "") -> CD.Contract:
@@ -136,8 +139,9 @@ def validate_reach(base: str, contract: CD.Contract, *, auth: Optional[T.Auth] =
 
     for it in range(1, max_iters + 1):
         body = {f: _benign(f) for f in fields}
+        body.update({k: v for k, v in overrides.items() if k in fields})   # observed render prerequisites
         if mf:
-            body[mf] = nonce
+            body[mf] = nonce                                               # the marker always wins
         r = T.send(contract.method, base.rstrip("/") + contract.path, encoding=enc,
                    fields=body, auth=auth, headers=headers or None)
 
