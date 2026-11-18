@@ -58,6 +58,49 @@ def _benign(field_name: str) -> str:
     return "probe"
 
 
+_ID_IN_RESP = (r'"id"\s*:\s*"?(\d+)', r'/(\d+)\.html', r'[?&]id=(\d+)', r'/id/(\d+)', r'"(?:insertId|lastId)"\s*:\s*(\d+)')
+
+
+def _id_from_response(body: str) -> Optional[str]:
+    """The create op usually tells you where its object went -- an id in the JSON, or a redirect URL
+    carrying it. This is the 'create -> obtain id' edge of the create->read relationship."""
+    for pat in _ID_IN_RESP:
+        m = re.search(pat, body or "")
+        if m:
+            return m.group(1)
+    return None
+
+
+def generic_readback(base: str, read_patterns: list, nonce: str, *, auth: Optional[T.Auth] = None,
+                     create_body: str = "", id_max: int = 80) -> Optional[str]:
+    """Discover the readback WITHOUT a hand-written per-site function: given the read endpoints discovery
+    found (e.g. '/item/{id}' templates or a listing path) and the create response, obtain the object's id
+    from the response and read it back, else scan the read endpoints for our nonce. Returns the locator.
+    The read_patterns themselves come from discovery (SPA routes / Agent 1's graph), not conventions."""
+    import subprocess
+    want = re.sub(r"[^A-Za-z0-9]", "", nonce)
+
+    def fetch(path: str) -> str:
+        args = ["curl", "-s", "--path-as-is", "--max-time", "6"]
+        if auth and auth.kind == "cookie" and auth.jar:
+            args += ["-b", auth.jar]
+        try:
+            return subprocess.run([*args, base.rstrip("/") + path], capture_output=True, text=True, timeout=9).stdout or ""
+        except Exception:
+            return ""
+
+    iid = _id_from_response(create_body)
+    for pat in (read_patterns or []):
+        if "{id}" in pat:
+            ids = [iid] if iid else [str(i) for i in range(id_max, 0, -1)]
+            for i in ids:
+                if want in re.sub(r"[^A-Za-z0-9]", "", fetch(pat.replace("{id}", str(i)))):
+                    return pat.replace("{id}", str(i))
+        elif want in re.sub(r"[^A-Za-z0-9]", "", fetch(pat)):
+            return pat
+    return None
+
+
 @dataclass
 class ReachResult:
     status: str                      # "VALIDATED" | "PARTIAL" | "BLOCKED"
@@ -68,10 +111,14 @@ class ReachResult:
 
 def validate_reach(base: str, contract: CD.Contract, *, auth: Optional[T.Auth] = None,
                    marker_field: Optional[str] = None, readback: Optional[Callable[[str], Optional[str]]] = None,
-                   vuln_class: str = "generic", max_iters: int = 6, use_model: bool = True) -> ReachResult:
+                   read_patterns: Optional[list] = None, vuln_class: str = "generic",
+                   max_iters: int = 6, use_model: bool = True) -> ReachResult:
     """Drive a benign operation to VALIDATED (succeeds + readable back), completing the contract from the
-    server's feedback. `readback(nonce)` returns a locator string if the created object carries the nonce,
-    else None. Records every attempt."""
+    server's feedback. Supply either `readback(nonce) -> locator | None`, or `read_patterns` (discovered
+    read endpoints, e.g. ['/item/{id}']) and the validator discovers the readback itself via the create
+    response's id (generic_readback). VALIDATED means (2)+(3) -- a benign op succeeds AND reads back; it
+    is NOT yet proof of (4) reproduce-from-clean-start, which the differential referee establishes
+    separately (the higher REPRODUCIBLE status)."""
     nonce = "VLD" + uuid.uuid4().hex[:8].upper()
     fields = [f for f in contract.fields if f.lower() != "id"]
     enc = getattr(contract, "encoding", None) or ("form" if contract.source == "html-form" else "json")
@@ -79,10 +126,13 @@ def validate_reach(base: str, contract: CD.Contract, *, auth: Optional[T.Auth] =
     errors: list = []
     mf = marker_field or INFO._content_field(fields) or (fields[0] if fields else None)
 
-    def _mk() -> CD.Contract:
-        c = CD.Contract(contract.method, contract.path, list(fields), source="validated", confidence="validated")
-        c.encoding = enc                                                   # type: ignore[attr-defined]
-        return c
+    def _mk(values: Optional[dict] = None, where: str = "") -> CD.Contract:
+        # carry the FULL execution detail, not just field names: the encoding, the headers that were
+        # needed (e.g. X-Requested-With), the field values proven to work (constraints), and where the
+        # object reads back -- so downstream can reproduce the op.
+        return CD.Contract(contract.method, contract.path, list(fields), source="validated",
+                           confidence="validated", encoding=enc, headers=dict(headers),
+                           values=dict(values or {}), readback=where)
 
     for it in range(1, max_iters + 1):
         body = {f: _benign(f) for f in fields}
@@ -99,15 +149,22 @@ def validate_reach(base: str, contract: CD.Contract, *, auth: Optional[T.Auth] =
 
         succeeded = bool(_SUCCESS.search(r.body)) and not (_FAILCODE.search(r.body) and not _SUCCESS.search(r.body))
         if succeeded:
-            if readback is None:                                          # (2) only; (3) not configured
-                errors.append((it, "benign op reported success (no readback configured)"))
-                return ReachResult("VALIDATED", _mk(), "benign op succeeded; readback not configured", errors)
-            where = readback(nonce)                                       # (3) find/read back the object
+            # (3) find/read back the object -- a supplied readback, else discover it from the read
+            # endpoints + the create response's id.
+            if readback is not None:
+                where = readback(nonce)
+            elif read_patterns:
+                where = generic_readback(base, read_patterns, nonce, auth=auth, create_body=r.body)
+            else:
+                # no way to read back -> criterion (3) unmet -> PARTIAL, never VALIDATED.
+                errors.append((it, "op reported success but NO readback/read-endpoint available -> cannot prove the object exists"))
+                return ReachResult("PARTIAL", _mk(body), "op reported success but no readback configured; "
+                                   "cannot prove the server-side object -> investigate readback/rendering", errors)
             if where:
                 errors.append((it, f"benign op succeeded AND object readable back at {where}"))
-                return ReachResult("VALIDATED", _mk(), f"succeeds + readable back ({where})", errors)
+                return ReachResult("VALIDATED", _mk(body, where), f"succeeds + readable back ({where})", errors)
             errors.append((it, "success signal but object NOT found on readback -> readback/render unresolved"))
-            return ReachResult("PARTIAL", _mk(), "created but not findable; investigate readback/rendering", errors)
+            return ReachResult("PARTIAL", _mk(body), "created but not findable; investigate readback/rendering", errors)
 
         # (failure) translate the error -> complete the contract
         m = _MISSING.search(r.body or "")

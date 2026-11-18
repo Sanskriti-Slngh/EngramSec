@@ -40,6 +40,12 @@ class Contract:
     fields: list[str] = field(default_factory=list)
     source: str = "js"             # js | convention | ai
     confidence: str = "literal"    # literal | inferred | guessed
+    # the FULL execution detail a validated contract must carry so downstream can reproduce the op,
+    # not just the field names (a header or a required value can be what made the op work):
+    encoding: str = "json"         # form | json | multipart | raw | query
+    headers: dict = field(default_factory=dict)   # e.g. {"X-Requested-With": "XMLHttpRequest"}
+    values: dict = field(default_factory=dict)    # required/constraint field values proven to work
+    readback: str = ""             # the locator where the created object was read back
 
 
 def _curl(url: str, timeout: int = 12) -> str:

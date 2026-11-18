@@ -47,7 +47,7 @@ def _contract():
     return c
 
 
-def test_loop_completes_contract_and_validates_with_readback():
+def test_loop_validates_and_PRESERVES_execution_detail():
     srv, base = _serve()
     try:
         def readback(nonce):
@@ -60,15 +60,16 @@ def test_loop_completes_contract_and_validates_with_readback():
             return None
         res = RV.validate_reach(base, _contract(), marker_field="title", readback=readback, use_model=False)
         assert res.status == "VALIDATED", (res.status, res.errors)
-        assert {"sort", "status"} <= set(res.contract.fields)          # completed from the server's errors
-        trail = " ".join(e for _, e in res.errors)
-        assert "XMLHttpRequest" in trail and "sort" in trail           # protocol fix + field completion recorded
+        assert {"sort", "status"} <= set(res.contract.fields)               # completed from server errors
+        # #2: the completed contract must CARRY the execution detail that made it work
+        assert res.contract.headers.get("X-Requested-With") == "XMLHttpRequest"
+        assert res.contract.values.get("sort") and res.contract.values.get("status")
+        assert res.contract.readback and res.contract.encoding == "form"
     finally:
         srv.shutdown()
 
 
-def test_success_without_readback_stays_partial():
-    # a create that reports success but whose object is never findable must NOT be VALIDATED
+def test_supplied_readback_returning_none_is_partial():
     srv, base = _serve()
     try:
         res = RV.validate_reach(base, _contract(), marker_field="title",
@@ -78,7 +79,28 @@ def test_success_without_readback_stays_partial():
         srv.shutdown()
 
 
+def test_no_readback_configured_is_PARTIAL_not_validated():
+    # #1 the bug fix: a success signal with NO readback path must be PARTIAL, never VALIDATED
+    srv, base = _serve()
+    try:
+        res = RV.validate_reach(base, _contract(), marker_field="title", use_model=False)  # no readback, no patterns
+        assert res.status == "PARTIAL" and "readback" in res.evidence.lower()
+    finally:
+        srv.shutdown()
+
+
+def test_generic_readback_from_read_patterns():
+    # #3: readback discovered from a read-endpoint pattern + the create response's id, not hand-supplied
+    srv, base = _serve()
+    try:
+        res = RV.validate_reach(base, _contract(), marker_field="title",
+                                read_patterns=["/read?id={id}"], use_model=False)
+        assert res.status == "VALIDATED", (res.status, res.errors)
+        assert res.contract.readback
+    finally:
+        srv.shutdown()
+
+
 def test_params_only_is_not_validated_without_a_successful_op():
-    # point at a dead endpoint: extracting field names alone never reaches VALIDATED
     res = RV.validate_reach("http://127.0.0.1:9", _contract(), use_model=False, max_iters=2)
     assert res.status == "PARTIAL"

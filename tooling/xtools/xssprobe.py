@@ -88,8 +88,13 @@ def _store(base: str, contract, body: dict, jar: Optional[str]) -> tuple[int, st
     actually lands instead of 400-ing on a content-type mismatch."""
     from . import transport as T
     enc = getattr(contract, "encoding", None) or ("form" if getattr(contract, "source", "") == "html-form" else "json")
+    # apply the FULL execution detail a validated contract carries: required headers (e.g. the AJAX
+    # header) and constraint field values (e.g. a required sort/status), so the write actually lands.
+    headers = getattr(contract, "headers", {}) or None
+    values = getattr(contract, "values", {}) or {}
+    fields = {**values, **body}                     # the probe's payload overrides; constraints fill the rest
     auth = T.Auth(kind="cookie", jar=jar) if jar else None
-    r = T.send(contract.method, base.rstrip("/") + contract.path, encoding=enc, fields=body, auth=auth)
+    r = T.send(contract.method, base.rstrip("/") + contract.path, encoding=enc, fields=fields, auth=auth, headers=headers)
     return r.status, r.body
 
 
