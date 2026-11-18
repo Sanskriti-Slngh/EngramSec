@@ -45,6 +45,9 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--allow-post-forms", action="store_true")
     parser.add_argument("--no-state-aware-exploration", action="store_true",
                         help="use historical exploration ordering and restoration behavior")
+    parser.add_argument("--no-disclosure-priority", action="store_true",
+                        help="disable disclosure-aware exploration (for before/after comparison); the "
+                             "profile enables it by default in general/pentest.")
     parser.add_argument("--no-record-aware-graph", action="store_true",
                         help="omit experimental template and record-instance nodes")
     parser.add_argument("--context-label", default="anonymous")
@@ -197,6 +200,7 @@ def main(argv: list[str] | None = None) -> int:
                 origin_aliases=args.origin_alias or None,
                 typed_resource_spider=args.typed_resource_spider or None,
                 auth_gate=not args.no_auth_gate,
+                prioritize_disclosure_controls=(False if args.no_disclosure_priority else None),
                 paid_calls_enabled=False,
             )
             try:

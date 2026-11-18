@@ -46,6 +46,8 @@ _GENERAL: dict[str, Any] = {
     "eager_child_expansion": True,
     "eager_expansion_max": 12,
     "exhaustive_local_controls": True,      # exercise each reached state's own novel controls first
+    "prioritize_disclosure_controls": True, # open collapsed menu groups/accordions/tabs (structural
+                                            # disclosure) so hidden sections + their editors are reached
     "follow_client_navigation": True,       # chase meta-refresh / setTimeout / pushState navigations
     "await_spa_route_change": True,         # wait for a client-side route change before snapshotting
     "session_loss_guard": True,             # inert without storage_state_path; else recover from logout bounce

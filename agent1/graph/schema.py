@@ -182,6 +182,14 @@ class RunConfig(BaseModel):
     # still excluded, and nothing changes which controls are discovered -- only the order they are driven.
     exhaustive_local_controls: bool = False
     local_control_sweep_max: int = Field(default=16, ge=1, le=200)
+    # Opt-in (default off -> frozen baseline). Disclosure-aware exploration: a control that reveals
+    # currently-hidden navigation/content (a collapsed menu group, accordion, tab, or disclosure widget --
+    # detected structurally via aria-expanded/aria-controls/an unrendered adjacent submenu, never a label
+    # or framework name) is EXEMPTED from the global-nav-chrome dedup + priority penalty and given a
+    # discovery boost. Without this, each collapsed menu group is treated as redundant nav chrome and
+    # deprioritized, so sections hidden behind a disclosure toggle (and the create/editor controls inside
+    # them) are never reached within budget. Generic: it keys on the disclosure affordance, not the site.
+    prioritize_disclosure_controls: bool = False
     # Opt-in (default off -> frozen baseline). A history-mode SPA (Vue/React router) changes the route
     # CLIENT-SIDE on a click: the URL becomes e.g. /index -> /login but no page-load event fires, so the
     # post-click `wait_for_load_state("domcontentloaded")` returns immediately and the snapshot is taken
@@ -470,6 +478,12 @@ class Control(BaseModel):
     component: str = "document"
     frame_index: int = 0
     frame_url: str = ""
+    # A disclosure control: clicking it reveals currently-HIDDEN navigation/content (a collapsed
+    # menu group / accordion / tab / disclosure widget). Derived from STRUCTURE only -- aria-expanded,
+    # aria-controls pointing at a hidden node, or an adjacent/child submenu list that is not rendered --
+    # never a label, a framework class, or a JS function name. Such a control is not redundant chrome:
+    # each one reveals a DIFFERENT hidden subtree, so it must not be penalized/deduped as global nav.
+    discloses_hidden: bool = False
     # "snapshot": recognized by DOM semantics; "observed_listener": a direct
     # click-family listener reported by Chromium DevTools.
     provenance: Literal["snapshot", "observed_listener"] = "snapshot"

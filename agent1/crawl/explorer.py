@@ -143,6 +143,26 @@ EXTRACT_SCRIPT = r"""
     }
     return true;
   };
+  const disclosesHidden = (el) => {
+    // Does clicking this control reveal currently-HIDDEN navigation/content? Structure only -- no label,
+    // framework class, or JS name. (a) explicit ARIA disclosure; (b) aria-controls -> an unrendered node;
+    // (c) an adjacent/child submenu list (ul/menu/group/details) that holds links/items but is not rendered.
+    try {
+      if (el.getAttribute('aria-expanded') === 'false') return true;
+      const ctrls = el.getAttribute('aria-controls');
+      if (ctrls) { for (const id of ctrls.split(/\s+/)) { const t = document.getElementById(id);
+        if (t && (t.querySelector('a[href],button,[role=menuitem],[role=treeitem],[role=link]')) && !rendered(t)) return true; } }
+      const container = el.closest('li,details,[role=treeitem],[role=none],[role=menuitem]') || el.parentElement;
+      const cands = [el.nextElementSibling];
+      if (container) cands.push(...Array.from(container.children).filter(c => c !== el && !c.contains(el)));
+      for (const c of cands) {
+        if (!c) continue;
+        if (!/^(ul|ol|menu|div|details|section|nav)$/i.test(c.tagName)) continue;
+        if (c.querySelector('a[href],button,[role=menuitem],[role=treeitem],[role=link]') && !rendered(c)) return true;
+      }
+    } catch (e) {}
+    return false;
+  };
   const labelFor = (el) => {
     const labels = el.labels ? Array.from(el.labels).map(x => x.innerText).join(' ') : '';
     return (el.getAttribute('aria-label') || labels || el.innerText || el.value ||
@@ -289,7 +309,8 @@ EXTRACT_SCRIPT = r"""
       method: form ? form.method : null,
       form_index: formIndex === null || formIndex < 0 ? null : formIndex,
       fields: form ? form.fields : [],
-      component: componentFor(el)
+      component: componentFor(el),
+      discloses: disclosesHidden(el)
     };
     return Array.from(new Set(interactions)).map(interaction => ({...base, interaction}));
   });
@@ -1202,6 +1223,7 @@ class BrowserSession:
                         component=component,
                         frame_index=frame_index,
                         frame_url=safe_frame_url,
+                        discloses_hidden=bool(raw.get("discloses")),
                     )
                 )
         return controls
@@ -2309,6 +2331,9 @@ class Explorer:
                 tried_key += f"@{control.behavior_revision}"
             if tried_key in self.tried:
                 continue
+            # A disclosure control reveals a DISTINCT hidden subtree, so it is never redundant nav chrome:
+            # exempt it from the global-nav dedup + penalty below (gated; off -> frozen baseline).
+            discloses = bool(self.config.prioritize_disclosure_controls and control.discloses_hidden)
             global_component = bool(
                 re.match(r"^(nav|header|footer|aside)(?::|$)", control.component, re.I)
                 or ":navigation" in control.component.lower()
@@ -2327,6 +2352,7 @@ class Explorer:
                 self.config.policy in {"multidimensional", "hierarchical"}
                 and (global_component or repeated_view_action)
                 and global_key in self._scheduled_global_actions
+                and not discloses
             ):
                 self.artifact.metrics.duplicate_controls_suppressed += 1
                 self.tried.add(tried_key)
@@ -2351,6 +2377,10 @@ class Explorer:
                 # browser actions required to restore an archived path.
                 kind_score += 12.0 if globally_novel else 0.0
                 kind_score -= 0.20 * len(path)
+                if discloses:
+                    # open collapsed nav subtrees (hidden sections + their create/editor controls)
+                    # before spending budget on already-visible chrome.
+                    kind_score += 16.0
             if self.config.policy in {"multidimensional", "hierarchical"}:
                 target_key = control.target or ""
                 target_novel = bool(target_key and target_key not in self._seen_targets)
@@ -2374,10 +2404,14 @@ class Explorer:
                 kind_score += 5.0 if globally_novel else 0.0
                 kind_score -= 0.6 * len(path)
                 kind_score -= 8.0 * self._ineffective_actions[control.signature]
-                if global_component and not target_novel:
+                if global_component and not target_novel and not discloses:
                     kind_score -= 10.0
-                if global_component:
+                if global_component and not discloses:
                     kind_score -= 18.0
+                if discloses:
+                    # reveals a hidden navigation subtree (menu group / accordion / tab) -> high-value
+                    # discovery, comparable to a novel target, so collapsed sections get opened in budget.
+                    kind_score += 16.0
                 if control.kind == "link" and LOW_VALUE_REPORT.match(control.label):
                     kind_score -= 28.0
                 if target_key:
