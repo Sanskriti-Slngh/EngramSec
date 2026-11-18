@@ -190,10 +190,10 @@ def _lookup_relationship(ctx: dict, contract):
     tgt = contract.path.split("?")[0].rstrip("/")
     if tgt in rels:
         return rels[tgt]
-    from ..render_discovery import _noun
-    cn = _noun(contract.path)
+    from ..render_discovery import _sig
+    csig = _sig(contract.path)
     for rel in rels.values():
-        if cn and getattr(rel, "noun", "") == cn:
+        if csig and csig & _sig(getattr(rel, "endpoint", "")):
             return rel
     return None
 

@@ -32,26 +32,44 @@ from .xtools import transport as T
 
 # a query param (or path segment) that identifies ONE object -- generic names, not a site's specifics
 _IDPARAM = re.compile(r"(?:^|_)(id|aid|pid|nid|cid|gid|sid|uid|tid|key|no)$", re.I)
-# path/segment words that are structure or an action, never the collection noun
+# path segments that are scaffolding, not a collection -- the ONLY word-list, and it holds pure URL
+# structure (an api/admin prefix), never a guess about what counts as an action or a noun.
 _STRUCT = {"index", "admin", "api", "www", "public", "content", "manage", "backend", "home", "app", "web"}
-_ACTION = re.compile(r"^(add|edit|save|new|create|update|del|delete|post|put|get|list|view|show|info|"
-                     r"detail|index|item|do|submit|publish|compose|write)", re.I)
+# a segment that is an explicit mutating/render VERB (unambiguous -- none of these doubles as a collection
+# noun), used only for a best-effort display label; matching does NOT depend on it.
+_VERB = re.compile(r"^(add|edit|save|new|create|update|del|delete|remove|modify|submit|publish|compose)", re.I)
 
 
 def _segments(path: str) -> list[str]:
     return [s for s in urlsplit(path).path.split("/") if s]
 
 
-def _noun(path: str) -> str:
-    """The collection noun of a URL (article / product / user / comment), from structure alone: drop
-    structural and action-ish segments and file extensions, keep the first real collection word."""
+def _sig(path: str) -> set:
+    """The significant (collection-bearing) segments of a URL path: alpha segments that are not pure URL
+    scaffolding and not an id/numeric segment. Two URLs are about the same object kind when these
+    intersect -- `/admin/Article/addPost` and `/index/Article/info.html` share {article}; `/api/admin/
+    content/article` and `/jotter/article` share {article}. No noun/action guessing, just the overlap."""
+    out = set()
     for seg in _segments(path):
+        base = seg.split(".")[0].lower()
+        if len(base) < 2 or not re.fullmatch(r"[a-z][a-z0-9_]*", base):
+            continue                           # drop numeric/id/empty segments
+        if base in _STRUCT:
+            continue
+        out.add(base.rstrip("s"))              # singularise so 'articles' ~ 'article'
+    return out
+
+
+def _noun(path: str) -> str:
+    """Best-effort collection label (display + fallback lookup): the last significant segment that is not
+    an explicit verb. Matching uses `_sig` overlap, not this, so a miss here never drops a candidate."""
+    for seg in reversed(_segments(path)):
         base = seg.split(".")[0]
-        if not base or not re.search(r"[A-Za-z]", base):
+        if not base or not re.fullmatch(r"[A-Za-z][\w]*", base):
             continue
-        if base.lower() in _STRUCT or _ACTION.match(base):
+        if base.lower() in _STRUCT or _VERB.match(base):
             continue
-        return base.lower().rstrip("s")       # singularise so 'articles' ~ 'article'
+        return base.lower().rstrip("s")
     return ""
 
 
@@ -164,13 +182,15 @@ class _Candidate:
 
 
 def candidates_for(contract: CD.Contract, surfaces: list[RenderSurface]) -> list[_Candidate]:
-    """Match a write contract to render surfaces by collection noun, and map each surface's prerequisite
-    params onto the contract's own fields by stem (e.g. render `cate` <- write field `cate_id`), so the
-    create lands in the SAME renderable context Agent 1 observed."""
-    cnoun = _noun(contract.path)
+    """Match a write contract to render surfaces by SHARED significant path segment (the collection word
+    present in both), and map each surface's prerequisite params onto the contract's own fields by stem
+    (e.g. render `cate` <- write field `cate_id`), so the create lands in the SAME renderable context
+    Agent 1 observed."""
+    csig = _sig(contract.path)
     cands: list[_Candidate] = []
     for s in surfaces:
-        if cnoun and s.noun and cnoun != s.noun:
+        overlap = csig & _sig(s.template)
+        if not overlap:
             continue
         overrides = {}
         for pk, pv in s.prereq_params.items():
@@ -178,8 +198,9 @@ def candidates_for(contract: CD.Contract, surfaces: list[RenderSurface]) -> list
                 if _stem(fld) == _stem(pk) and fld.lower() != "id":
                     overrides[fld] = pv                   # put the object in Agent 1's observed context
         cands.append(_Candidate(s, overrides))
-    # prefer candidates where a prerequisite actually binds to a write field (true create->render link)
-    return sorted(cands, key=lambda c: (not c.overrides, not c.surface.public))
+    # prefer a prerequisite that binds to a write field (a true create->render link), a public sink, and
+    # a stronger path overlap.
+    return sorted(cands, key=lambda c: (not c.overrides, not c.surface.public, -len(csig & _sig(c.surface.template))))
 
 
 # --- discover + validate the relationship -----------------------------------------
