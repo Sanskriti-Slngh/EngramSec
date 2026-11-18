@@ -6,9 +6,9 @@ from tooling.interaction_ledger import Ledger, Status
 
 def test_status_advances_monotonically_and_never_downgrades():
     L = Ledger()
-    L.record(method="POST", path="/x", status=Status.CONTRACT_RECOVERED, source="form-driver")
+    L.record(method="POST", path="/x", status=Status.PARTIAL_CONTRACT, source="form-driver")
     L.record(method="POST", path="/x", status=Status.DISCOVERED, source="agent1")   # stale, must not downgrade
-    assert L.items["POST /x"].status is Status.CONTRACT_RECOVERED
+    assert L.items["POST /x"].status is Status.PARTIAL_CONTRACT
     L.record(method="POST", path="/x", status=Status.REPRODUCIBLE, source="referee")
     assert L.items["POST /x"].status is Status.REPRODUCIBLE
 
@@ -19,8 +19,8 @@ def test_blocked_is_climbable():
     L.record(method="POST", path="/edit", status=Status.BLOCKED, source="sweep", reason="editor not submitted")
     assert L.items["POST /edit"].status is Status.BLOCKED and L.items["POST /edit"].reason
     # a later recovery climbs out of BLOCKED
-    L.record(method="POST", path="/edit", status=Status.CONTRACT_RECOVERED, source="form-driver")
-    assert L.items["POST /edit"].status is Status.CONTRACT_RECOVERED
+    L.record(method="POST", path="/edit", status=Status.PARTIAL_CONTRACT, source="form-driver")
+    assert L.items["POST /edit"].status is Status.PARTIAL_CONTRACT
 
 
 def test_completeness_requires_no_bare_discovered():

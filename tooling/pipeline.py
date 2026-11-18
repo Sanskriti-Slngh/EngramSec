@@ -211,7 +211,7 @@ def _try_deepen(ep: dict, ctx: dict, vc: str, diagnosis: str):
             print(f"      [outer-loop] form-driver recovered {len(recovered)} write contract(s): "
                   + ", ".join(f"{c.method} {c.path}" for c in recovered[:4]))
             for c in recovered:
-                ctx["ledger"].record(method=c.method, path=c.path, status=Status.CONTRACT_RECOVERED,
+                ctx["ledger"].record(method=c.method, path=c.path, status=Status.PARTIAL_CONTRACT,
                                      fields=c.fields, source="form-driver")
             ok, prox, detail = retry(recovered)
             if ok:
@@ -617,7 +617,7 @@ def main():
         print(f"contract discovery: {len(ctx['contracts'])} declared contracts "
               f"(JS bundle + OpenAPI + HTML forms) {srcs}")
         for c in ctx["contracts"]:              # every recovered contract -> CONTRACT_RECOVERED
-            ctx["ledger"].record(method=c.method, path=c.path, status=Status.CONTRACT_RECOVERED,
+            ctx["ledger"].record(method=c.method, path=c.path, status=Status.PARTIAL_CONTRACT,
                                  fields=c.fields, source=c.source)
     except Exception as e:
         ctx["contracts"] = []

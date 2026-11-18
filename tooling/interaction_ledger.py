@@ -28,16 +28,17 @@ from typing import Optional
 
 
 class Status(enum.Enum):
-    DISCOVERED = "discovered"
-    BLOCKED = "blocked"
-    CONTRACT_RECOVERED = "contract-recovered"
-    EXECUTED = "executed"
-    REPRODUCIBLE = "reproducible"
+    DISCOVERED = "discovered"               # the control exists
+    BLOCKED = "blocked"                     # could not advance; reason recorded
+    PARTIAL_CONTRACT = "partial-contract"   # some fields/shape extracted, but NOT proven to work
+    VALIDATED_CONTRACT = "validated-contract"  # a BENIGN op succeeds AND its effect is readable back
+    EXECUTED = "executed"                   # the operation was performed (e.g. the probe write landed)
+    REPRODUCIBLE = "reproducible"           # repeatable from a known start (the differential ran it twice)
 
     @property
     def rank(self) -> int:
-        return {"discovered": 0, "blocked": 1, "contract-recovered": 2,
-                "executed": 3, "reproducible": 4}[self.value]
+        return {"discovered": 0, "blocked": 1, "partial-contract": 2, "validated-contract": 3,
+                "executed": 4, "reproducible": 5}[self.value]
 
 
 @dataclass
