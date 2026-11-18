@@ -177,14 +177,21 @@ def observed_auth_entries(base: str, *, login_page: str = "", endpoint: str = ""
           login, /backend/login, ... with no literal 'admin').
     These are observed entry points to crawl FROM; the crawl then follows the session's own links."""
     import urllib.parse as _u
-    entries = ["/", endpoint.split("?")[0]]
+    # auth-zone entries FIRST (the observed login-area dirs), then the endpoint, then the public root --
+    # so a crawl explores the authenticated zone before wandering the public site.
     lp = _u.urlsplit(login_page).path if login_page else ""
     parts = [p for p in lp.split("/") if p]
-    # walk up from the login page's directory (drop the filename), seeding each ancestor dir
-    dirs = parts[:-1] if (parts and "." in parts[-1]) else parts
-    for i in range(len(dirs), 0, -1):
-        entries.append("/" + "/".join(dirs[:i]) + "/")
+    dirs = parts[:-1] if (parts and "." in parts[-1]) else parts   # drop the login filename
+    entries = ["/" + "/".join(dirs[:i]) + "/" for i in range(len(dirs), 0, -1)]
+    entries += [endpoint.split("?")[0], "/"]
     return list(dict.fromkeys(e for e in entries if e))
+
+
+def _auth_prefix(roots: list) -> str:
+    """The observed authenticated-zone prefix (the shortest non-root login-derived entry, e.g. /admin/)
+    -- used to PRIORITISE exploring that zone. Derived from observation, not a keyword."""
+    dirs = sorted((r for r in roots if r not in ("/", "") and r.endswith("/")), key=len)
+    return dirs[0] if dirs else ""
 
 
 def _crawl_form_pages(base: str, roots: list, jar: Optional[str], *, depth: int = 2,
@@ -228,6 +235,154 @@ def _crawl_form_pages(base: str, roots: list, jar: Optional[str], *, depth: int 
     return list(dict.fromkeys(found))[:limit]
 
 
+def browser_crawl_form_pages(base: str, roots: list, *, storage_state: Optional[str] = None,
+                             jar: Optional[str] = None, rewrite: Optional[list] = None,
+                             depth: int = 3, max_pages: int = 35, limit: int = 14,
+                             time_budget: int = 80) -> list[str]:
+    """INTERACTION crawl: render each authenticated page (so JS-driven nav appears), follow its links,
+    AND click controls that NAVIGATE (change the URL) to reach content editors several clicks into the
+    authenticated nav that a static href crawl misses. The signals are STRUCTURAL, not lexical -- a
+    control that opens an editor is one that navigates and is not a form-submit control; its label (and
+    language) are irrelevant. SAFE by construction: every write (POST/PUT/PATCH/DELETE) is ABORTED at the
+    network layer, so clicking anything cannot mutate the target. Returns paths of pages with an editable form."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except Exception:
+        return []
+    import time
+    import urllib.parse as _u
+    origin = "{0.scheme}://{0.netloc}".format(_u.urlsplit(base))
+    pref = _auth_prefix(roots)                   # explore the observed auth zone before the public site
+    found: list[str] = []
+    seen: set = set()
+    queue = [(r, 0) for r in roots]
+    t0 = time.time()
+
+    def enqueue(pth: str, dd: int):
+        # auth-zone links are explored before public ones (observed prefix), but without starving the
+        # rest -- appended just ahead of any already-queued non-auth links, not jammed to the front.
+        if pref and pth.startswith(pref):
+            i = next((k for k, (q, _) in enumerate(queue) if not q.startswith(pref)), len(queue))
+            queue.insert(i, (pth, dd))
+        else:
+            queue.append((pth, dd))
+    try:
+        with sync_playwright() as p:
+            b = p.chromium.launch(headless=True,
+                                  args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-web-security"])
+            ctx = b.new_context(ignore_https_errors=True, **({"storage_state": storage_state} if storage_state else {}))
+            if jar and not storage_state:
+                from .xtools.browser import _jar_to_cookies
+                try:
+                    ctx.add_cookies(_jar_to_cookies(jar, base))
+                except Exception:
+                    pass
+
+            def _route(r):                       # SAFETY: the crawl never persists a write
+                req = r.request
+                if req.method in ("POST", "PUT", "PATCH", "DELETE"):
+                    try:
+                        r.abort(); return
+                    except Exception:
+                        pass
+                u = req.url
+                for frm, to in (rewrite or []):
+                    if frm and u.startswith(frm):
+                        try:
+                            r.continue_(url=to + u[len(frm):]); return
+                        except Exception:
+                            break
+                try:
+                    r.continue_()
+                except Exception:
+                    pass
+            try:
+                ctx.route("**/*", _route)
+            except Exception:
+                pass
+            page = ctx.new_page()
+            page.on("dialog", lambda d: d.dismiss())
+
+            def _has_form() -> bool:
+                try:
+                    return bool(page.evaluate(
+                        "() => !!document.querySelector('form textarea, form [contenteditable], "
+                        "[contenteditable=\"true\"], .cke, .CodeMirror, textarea')"))
+                except Exception:
+                    return False
+
+            while queue and len(seen) < max_pages and (time.time() - t0) < time_budget:
+                path, d = queue.pop(0)
+                key = path.split("#")[0].split("?")[0]
+                if not key or key in seen:
+                    continue
+                seen.add(key)
+                url = path if path.startswith("http") else base.rstrip("/") + (path if path.startswith("/") else "/" + path)
+                try:
+                    page.goto(url, wait_until="load", timeout=10000)
+                    page.wait_for_timeout(500)
+                except Exception:
+                    continue
+                if _has_form():
+                    found.append(_u.urlsplit(page.url).path)
+                if d >= depth:
+                    continue
+                try:
+                    hrefs = page.eval_on_selector_all("a[href]", "els => els.map(e => e.getAttribute('href'))")
+                except Exception:
+                    hrefs = []
+                for h in hrefs or []:
+                    if not h or h.startswith(("mailto:", "javascript:", "tel:", "#", "data:")):
+                        continue
+                    if h.startswith("http") and origin not in h:
+                        continue
+                    hp = _u.urlsplit(h).path if h.startswith("http") else (h if h.startswith("/") else "/" + h.lstrip("./"))
+                    if hp and not _ASSET.search(hp) and hp.split("?")[0] not in seen:
+                        enqueue(hp, d + 1)
+                # INTERACTION: click controls that NAVIGATE (structural, not keyword). A control that
+                # opens an editor changes the URL and is NOT a form-submit control; its label is irrelevant.
+                clicked = 0
+                try:
+                    els = page.query_selector_all(
+                        "a:not([href]), [onclick], [role=button], "
+                        "button[type=button], button:not([type]):not(form button)")
+                except Exception:
+                    els = []
+                for el in els:
+                    if clicked >= 8:
+                        break
+                    try:                         # skip anything that submits a form (structural)
+                        submits = page.evaluate(
+                            "(e) => { const t=(e.getAttribute('type')||'').toLowerCase();"
+                            "return t==='submit' || (e.form && t!=='button'); }", el)
+                    except Exception:
+                        submits = False
+                    if submits:
+                        continue
+                    before = page.url
+                    try:
+                        el.click(timeout=1500)
+                        page.wait_for_timeout(600)
+                    except Exception:
+                        continue
+                    if page.url != before:        # it navigated somewhere new
+                        np = _u.urlsplit(page.url).path
+                        if _has_form():
+                            found.append(np)
+                        if np.split("?")[0] not in seen:
+                            enqueue(np, d + 1)
+                        clicked += 1
+                        try:
+                            page.goto(url, wait_until="load", timeout=8000)
+                            page.wait_for_timeout(300)
+                        except Exception:
+                            break
+            b.close()
+    except Exception:
+        return list(dict.fromkeys(found))[:limit]
+    return list(dict.fromkeys(found))[:limit]
+
+
 def form_driver_recovery(base: str, graph_a, *, storage_state: Optional[str] = None,
                          jar: Optional[str] = None, rewrite: Optional[list] = None,
                          endpoint: str = "", login_page: str = "", limit: int = 10,
@@ -254,7 +409,12 @@ def form_driver_recovery(base: str, graph_a, *, storage_state: Optional[str] = N
     # wherever they live.
     ep_path = endpoint.split("?")[0]
     roots = observed_auth_entries(base, login_page=login_page, endpoint=endpoint, jar=jar)
-    cands += _crawl_form_pages(base, roots, jar)
+    cands += _crawl_form_pages(base, roots, jar)                       # fast href crawl (no JS)
+    # INTERACTION crawl: render + click 'add/new' nav controls to reach editors a href crawl misses
+    try:
+        cands += browser_crawl_form_pages(base, roots, storage_state=storage_state, jar=jar, rewrite=rewrite)
+    except Exception:
+        pass
     if ep_path:
         cands.insert(0, ep_path)
     cands = list(dict.fromkeys(c for c in cands if c))[:limit]
