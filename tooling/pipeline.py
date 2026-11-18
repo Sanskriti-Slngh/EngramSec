@@ -592,6 +592,10 @@ def main():
     ap.add_argument("--deepen", action="store_true",
                     help="enable the OUTER LOOP: on an information-gap MISS, feed the diagnosis back to "
                          "Agent 1 as a targeted deepen + retry (saturation-bounded). Runs a live crawl.")
+    ap.add_argument("--validate-reach", action="store_true",
+                    help="before building a deterministic XSS probe, drive validate_reach on the write "
+                         "contract so the server completes it (headers/required fields/readback) -- the "
+                         "autonomous reach-completion step. Does benign writes; off = prior behavior.")
     args = ap.parse_args()
     held = {c.strip() for c in args.hold_out.split(",") if c.strip()}
 
@@ -606,6 +610,7 @@ def main():
     name, cfg = up[0]
     print(f"\n=== pipeline on {name} (hold-out={sorted(held)}; live={args.live}) ===")
     ctx = {"name": name, "base": cfg.base, "container": cfg.container, "deepen": args.deepen,
+           "validate_reach": args.validate_reach, "use_model": True,
            "ledger": Ledger(), "login_page": (cfg.login or {}).get("page", "")}
     # DISCOVERY: recover the write-endpoint contracts (exact fields) from the SPA bundle so
     # the generator/agent send valid requests instead of guessing field names (-> 400).

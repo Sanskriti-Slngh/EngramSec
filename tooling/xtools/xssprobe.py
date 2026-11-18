@@ -148,6 +148,7 @@ def discover_render_pattern(base: str, contract, content_field: str, *, jar: Opt
     nonce = "RSMK" + uuid.uuid4().hex[:8].upper()
     fields = [f for f in contract.fields if f.lower() != "id"]
     body = {f: _dummy(f) for f in fields}
+    body.update(getattr(contract, "values", {}) or {})    # honor a completed contract's proven constraints
     body[content_field] = f"<b>{nonce}</b>"               # benign, visible, non-executing
     _store(base, contract, body, jar)
     rid = BR.locate_id(base, id_endpoint, nonce, jar=jar) if id_endpoint else None
@@ -175,6 +176,34 @@ def _fresh_jar(base: str, creds: dict) -> Optional[str]:
     return jar
 
 
+def _complete_reach(ctx: dict, contract, content_field: str, render_forms: list, id_endpoint, jar):
+    """Drive validate_reach on this contract and return the COMPLETED contract (carrying the headers,
+    constraint values and readback the server's own feedback revealed). Honest ledger status: VALIDATED
+    only if a benign op succeeded AND read back, else PARTIAL. The read endpoints come from DISCOVERY
+    (the render surfaces + any item-read endpoints the bundle declared), not a per-site convention."""
+    from .. import reach_validator as RV
+    from ..interaction_ledger import Status
+    from . import transport as T
+    auth = T.Auth(kind="cookie", jar=jar) if jar else None
+    read_patterns = list(render_forms or [])
+    read_patterns += (ctx.get("render_routes") or {}).get("item_read_endpoints", [])
+    try:
+        res = RV.validate_reach(ctx["base"], contract, auth=auth, marker_field=content_field,
+                                read_patterns=read_patterns or None, vuln_class="xss",
+                                use_model=bool(ctx.get("use_model", True)))
+    except Exception as e:
+        return contract                                   # completion is best-effort; fall back to the raw contract
+    led = ctx.get("ledger")
+    if led is not None:
+        st = Status.VALIDATED_CONTRACT if res.status == "VALIDATED" else Status.PARTIAL_CONTRACT
+        led.record(method=contract.method, path=contract.path, status=st,
+                   fields=res.contract.fields, source="validate_reach", vuln_class="xss",
+                   evidence=res.evidence)
+    # use the completed contract whether VALIDATED or PARTIAL: even a PARTIAL reach has already added the
+    # headers/required fields that make the store land (readback is the stronger, separate guarantee).
+    return res.contract
+
+
 def build_from_structure(ep: dict, ctx: dict):
     """Assemble the probe from ctx (contracts + render routes + jar + browser). Returns (probe, info)
     or (None, reason) when the structure is insufficient (then the pipeline falls back to the model)."""
@@ -195,6 +224,12 @@ def build_from_structure(ep: dict, ctx: dict):
     id_endpoint = pick_id_endpoint(token, rr.get("item_read_endpoints", []))
     # fresh, isolated privileged session for the store (the shared jar may be clobbered by other probes)
     jar = _fresh_jar(ctx["base"], ctx.get("login_creds")) or ctx.get("jar")
+    # AUTONOMOUS REACH COMPLETION (M1): before we trust this contract, drive a benign op and let the
+    # server complete it -- the AJAX header it demands, the required fields it rejects for, the readback
+    # locator. A contract the server actually accepts is what makes BOTH the render-surface crawl and the
+    # final store LAND instead of silently failing. Gated so the baseline (off) is the prior behavior.
+    if ctx.get("validate_reach") and getattr(contract, "confidence", "") != "validated":
+        contract = _complete_reach(ctx, contract, content_field, render_forms, id_endpoint, jar)
     src = "spa-route"
     if not render_forms:
         # SERVER-RENDERED app (no SPA route table): DISCOVER the render surface by planting a marker
