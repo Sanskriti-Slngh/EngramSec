@@ -87,3 +87,17 @@ candidate regardless of the state it was first enqueued in (re-resolve against t
 restoration tax for ubiquitous nav; (b) separate the discovery action budget from the restoration/replay
 budget and instrument which bound each run; (c) a structural "disclosure reveals a distinct subtree"
 signature so numbered/ instance-like group toggles are not collapsed by `normalize_instance_text`.
+
+## 7. Resolution (follow-up)
+
+Candidate (a) was implemented and **measured to give zero change** (`live_local_candidates`: OFF==ON,
+byte-identical) — restoration was not the tax here (`live_state_stale=0`). Instrumentation then relocated
+the real limiter precisely: the page-level **create** control is stranded in frontier order behind the N
+per-record **edit** controls beside it (its frontier count grew 1→15 while never being selected), so only
+ONE in-page effect control per section is driven and it is a per-row edit, not the create. The shipped fix
+is `prefer_effect_controls` — prefer page-level in-page effect controls over per-record ones, keyed on a
+structural record-container test. **Measured: create-form capture 1/10 → 8/10 at matched budget (edit held),
+and the gain transfers to a structurally different held-out fixture (7→9 via the `<li>` container path).**
+Enabled in `general`/`pentest`; `default` stays frozen. Full design + honest trade-off:
+`docs/agent1_discovery_design.md`; scheduler contract: `docs/agent1_state_graph_contract.md`; before/after
+and events: `reports/agent1_discovery_*`.

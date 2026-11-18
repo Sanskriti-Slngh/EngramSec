@@ -1,0 +1,70 @@
+# Agent 1 state-graph & scheduler contract
+
+The invariants the persistent-mode explorer relies on, and where the page-level effect-control preference
+(`docs/agent1_discovery_design.md`) fits. Verified against the code at HEAD; not aspirational.
+
+## 1. State identity
+
+- `graph/state.py:signatures()` returns a **raw** `state_signature` (exact DOM/URL fingerprint) and a
+  coarser **group** `group_signature` (structural equivalence class — the same "kind of page").
+- `control_signature()` identifies a control by shape (`interaction`, `role`, `component`, and
+  `normalize_instance_text(label)` so `Item 1`/`Item 2` do not multiply the graph). `group_control_signature`
+  is its group-scoped form.
+- `record_instance()` distinguishes list records (e.g. `?id=`) so the same template at different records is
+  not collapsed when `state_aware_exploration` is on.
+
+## 2. Status model (an observed control advances; it never silently disappears)
+
+```
+OBSERVED -> QUEUED -> ATTEMPTED -> EFFECT_OBSERVED -> PARTIAL_CONTRACT -> VALIDATED_CONTRACT -> REPLAY_VERIFIED
+```
+
+- A control seen in `observe()` is OBSERVED; `_enqueue` makes it QUEUED (frontier item) unless its
+  `tried_key = identity:control_signature` is already present.
+- `_attempt_frontier` drives it (ATTEMPTED). The `ineffective` test (`url | content_fingerprint |
+  safe-control-set | network | dialogs`) decides EFFECT_OBSERVED vs. no-effect.
+- Downstream (`tooling/reach_validator.py`, `tooling/render_discovery.py`) raise a captured form from a
+  PARTIAL_CONTRACT to VALIDATED_CONTRACT (benign nonce create + readback) and, on UI replay, REPLAY_VERIFIED.
+- **VALIDATED vs REPRODUCIBLE is preserved:** a captured create form is a *contract*, not a validated
+  workflow, until the validator completes it and reads it back.
+
+## 3. The local-candidate contract (persistent mode)
+
+`_explore_persistent` picks the next action against the LIVE observation:
+
+- A frontier item is a **local candidate** iff `candidate.expected_source_group == live.group_signature`
+  **and** `session.find_current(live, candidate.action) is not None` (it re-resolves on the live DOM). Local
+  candidates cost no restoration; non-local items pay `1 + path_action_cost` to restore their source state.
+- With `exhaustive_local_controls`, the sweep drives the current state's own candidates before paying
+  restoration for global breadth, preferring a candidate whose static target reaches a **route not yet
+  seen** (`novel`).
+
+### 3.1 Where create controls were stranded (the defect the fix addresses)
+
+An in-page **effect control** (a no-href `button`/`onclick`/`role=button` that opens a modal, swaps an
+iframe/`object`, or reveals an editor form) carries **no navigation target**, so it can never be
+"route-novel" and is passed over for nav links and, worse, for the **N per-record** effect controls beside
+it (one per table row / list item). Measured: the single page-level create control's frontier count grew
+1→15 while it was never selected (`docs/agent1_discovery_design.md` §1.2).
+
+### 3.2 The contract addition (`prefer_effect_controls`, opt-in)
+
+When no route-novel link is available, the sweep prefers an un-attempted in-page effect control, and among
+those prefers the **page-level** ones over **per-record** ones. "Per-record" is
+`_in_record_container(css_path)` — the control's DOM ancestry runs through a `tbody`/`tr` or an
+`li`/`[role=row|listitem|gridcell|option]`. This is:
+
+- **Structural** — keyed on the record container in the CSS path, never a label, route value, menu text, or
+  framework name.
+- **Bounded** — `control_signature` dedup means each distinct effect control (and each decoy) costs at most
+  one action; no loop is possible.
+- **Order-only** — it changes *which already-discovered control is driven next*, never which controls are
+  discovered, nor the write policy / destructive-route exclusion / auth gate.
+
+## 4. Safety & budget invariants (unchanged by the fix)
+
+- Read-only `general` profile issues no writes/POSTs; `pentest` adds authorized writes under the disposable
+  write policy and an attestation beginning `disposable:`.
+- Budgets (`max_browser_actions`, `max_transitions`, `max_seconds`, discovery-HTTP) are hard stops checked
+  each loop; the fix spends the SAME budget, only differently ordered.
+- `default` profile leaves `prefer_effect_controls` off, so the frozen baseline is byte-identical.

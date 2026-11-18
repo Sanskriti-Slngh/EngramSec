@@ -51,6 +51,15 @@ _GENERAL: dict[str, Any] = {
     # coverage gain on the js_discovery dev fixture -- the limiter is restoration/browser-action budget at
     # menu scale, not disclosure detection (see docs/agent1_capability_audit.md). Do not enable it as an
     # improvement until a scheduler change makes it demonstrably raise section coverage at matched budget.
+    "prefer_effect_controls": True,         # In the local sweep, drive a page-level IN-PAGE effect control
+                                            # (a no-href button/onclick that opens a modal/editor in place)
+                                            # before following a page-leaving link, and before the many
+                                            # per-record (table-row/list-item) effect controls that would
+                                            # otherwise crowd it out of frontier order. VALIDATED on the
+                                            # js_discovery dev fixture: create-form capture 1/10 -> 8/10 at
+                                            # matched budget (edit forms unchanged), and transfers to a
+                                            # structurally different held-out fixture. See
+                                            # docs/agent1_discovery_design.md. Structural/label-free.
     "follow_client_navigation": True,       # chase meta-refresh / setTimeout / pushState navigations
     "await_spa_route_change": True,         # wait for a client-side route change before snapshotting
     "session_loss_guard": True,             # inert without storage_state_path; else recover from logout bounce

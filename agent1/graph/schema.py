@@ -190,6 +190,19 @@ class RunConfig(BaseModel):
     # deprioritized, so sections hidden behind a disclosure toggle (and the create/editor controls inside
     # them) are never reached within budget. Generic: it keys on the disclosure affordance, not the site.
     prioritize_disclosure_controls: bool = False
+    # Opt-in (default off -> frozen baseline). In-page effect-control preference. In the exhaustive local
+    # sweep, the explorer prefers a local control whose static target reaches a route not yet seen; when no
+    # such link exists it falls back to the first local control. But a control that acts IN PLACE -- a
+    # no-href <button>/[onclick]/role=button that opens a modal, swaps an iframe/object, or reveals an
+    # editor form -- carries NO navigation target, so it can never be "route-novel" and is passed over in
+    # favour of nav toggles that merely re-disclose links already in the graph. The surface such a control
+    # reveals (e.g. a create/editor form inside a modal) is not otherwise enumerable, so skipping it loses
+    # reach. With this flag, when no route-novel link is available the sweep prefers an un-attempted in-page
+    # effect control (empty navigation target) over a re-disclosing nav toggle. The frontier holds only
+    # un-attempted items and control_signature dedups per distinct control, so each effect control (and each
+    # decoy) costs at most one action. Generic: it keys on "acts in place vs. re-discloses known links",
+    # never on a label, route value, or framework name.
+    prefer_effect_controls: bool = False
     # Opt-in (default off -> frozen baseline). A history-mode SPA (Vue/React router) changes the route
     # CLIENT-SIDE on a click: the URL becomes e.g. /index -> /login but no page-load event fires, so the
     # post-click `wait_for_load_state("domcontentloaded")` returns immediately and the snapshot is taken

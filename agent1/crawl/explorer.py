@@ -108,6 +108,23 @@ CREATE_EDIT_SEMANTICS = re.compile(
 LOW_VALUE_REPORT = re.compile(
     r"^(?:view\s+)?(?:results?|score(?:board)?|reports?|status|exports?)(?:\s|$)", re.I
 )
+# A control that lives inside a REPEATING RECORD CONTAINER -- a table row, or a list item under a list
+# container -- is one of N identical per-record actions (edit/delete this row). Keying on the record
+# container is purely structural (CSS ancestry), never a label, route value, or framework name. Used only
+# to break ties among in-page effect controls: a single page-level action (e.g. a create/"new" control)
+# must not be crowded out of frontier order by the many per-row actions beside it.
+_RECORD_CONTAINER = re.compile(
+    r"(?:^|[>\s])(?:tbody|thead|tr)(?=[>\s.:#\[]|$)"      # table row scaffolding
+    r"|(?:^|[>\s])li(?=[>\s.:#\[]|$)"                      # list item
+    r"|\[role=[\"']?(?:row|listitem|gridcell|option)[\"']?\]",
+    re.I,
+)
+
+
+def _in_record_container(css_path: str) -> bool:
+    """True if this control's DOM ancestry runs through a repeating record container (table row / list
+    item). Generic and label-free -- used to prefer a page-level effect control over per-record ones."""
+    return bool(css_path and _RECORD_CONTAINER.search(css_path))
 
 
 class UnsafeRestoration(RuntimeError):
@@ -2892,7 +2909,28 @@ class Explorer:
                             novel = [i for i in local_candidates
                                      if route_pattern(self.frontier[i].action.target or "").split("?")[0]
                                      not in seen]
-                            local_index = novel[0] if novel else local_candidates[0]
+                            effect = ([i for i in local_candidates
+                                       if not (self.frontier[i].action.target or "").strip()]
+                                      if self.config.prefer_effect_controls else [])
+                            if effect:
+                                # Exhaust the current page's in-page EFFECT controls (no navigation target:
+                                # a button/onclick/role=button that acts in place -- opens a modal, swaps an
+                                # iframe/object, reveals an editor form) BEFORE following a page-leaving link.
+                                # Such a control exposes a surface no enumerated link exposes; a route-novel
+                                # link only moves to the next page, which stays on the frontier and is still
+                                # reachable afterwards. Among effect controls, drive the PAGE-LEVEL ones
+                                # before per-record ones: a control inside a repeating record container (a
+                                # table row / list item) is one of N identical per-row actions that would
+                                # otherwise crowd out the single page-level action (e.g. a create/"new"
+                                # control) in frontier order and starve it. Keying on the record container is
+                                # structural -- never a label, route value, or framework name. The frontier
+                                # holds only un-attempted items and control_signature dedups per distinct
+                                # control, so each effect control (and each decoy) costs at most one action.
+                                page_level = [i for i in effect
+                                              if not _in_record_container(self.frontier[i].action.css_path)]
+                                local_index = (page_level or effect)[0]
+                            else:
+                                local_index = novel[0] if novel else local_candidates[0]
                         elif local_candidates:
                             local_index = local_candidates[0]
                 chosen_index = selected_index if selected_index is not None else (local_index if local_index is not None else 0)
