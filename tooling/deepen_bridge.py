@@ -339,44 +339,60 @@ def browser_crawl_form_pages(base: str, roots: list, *, storage_state: Optional[
                     hp = _u.urlsplit(h).path if h.startswith("http") else (h if h.startswith("/") else "/" + h.lstrip("./"))
                     if hp and not _ASSET.search(hp) and hp.split("?")[0] not in seen:
                         enqueue(hp, d + 1)
-                # INTERACTION: click controls that NAVIGATE (structural, not keyword). A control that
-                # opens an editor changes the URL and is NOT a form-submit control; its label is irrelevant.
-                clicked = 0
+                # INTERACTION: click controls that cause a STATE CHANGE (structural, not keyword). We
+                # RE-NAVIGATE to a fresh copy of the page before each click, because a click that opens a
+                # modal or navigates detaches every other element handle -- the stale-handle bug that made
+                # earlier versions click only the first control. Bounded by n_controls and the time budget.
+                sel = ("a:not([href]), [onclick], [role=button], "
+                       "button[type=button], button:not([type]):not(form button)")
                 try:
-                    els = page.query_selector_all(
-                        "a:not([href]), [onclick], [role=button], "
-                        "button[type=button], button:not([type]):not(form button)")
+                    n_controls = min(len(page.query_selector_all(sel)), 20)
                 except Exception:
-                    els = []
-                for el in els:
-                    if clicked >= 8:
+                    n_controls = 0
+                for i in range(n_controls):
+                    if (time.time() - t0) >= time_budget:
                         break
-                    try:                         # skip anything that submits a form (structural)
-                        submits = page.evaluate(
-                            "(e) => { const t=(e.getAttribute('type')||'').toLowerCase();"
-                            "return t==='submit' || (e.form && t!=='button'); }", el)
+                    try:
+                        page.goto(url, wait_until="load", timeout=8000)
+                        page.wait_for_timeout(250)
+                        els = page.query_selector_all(sel)
                     except Exception:
-                        submits = False
-                    if submits:
-                        continue
-                    before = page.url
+                        break
+                    if i >= len(els):
+                        break
+                    el = els[i]
+                    try:                         # skip anything that submits a form (structural)
+                        if page.evaluate("(e) => { const t=(e.getAttribute('type')||'').toLowerCase();"
+                                         "return t==='submit' || (e.form && t!=='button'); }", el):
+                            continue
+                    except Exception:
+                        pass
+                    before, before_frames = page.url, {f.url for f in page.frames}
                     try:
                         el.click(timeout=1500)
-                        page.wait_for_timeout(600)
+                        page.wait_for_timeout(900)
                     except Exception:
                         continue
-                    if page.url != before:        # it navigated somewhere new
+                    # STATE CHANGE, not just URL: a click may open the editor in a MODAL/IFRAME (the
+                    # common admin pattern) with no URL change -- detect an editable form in ANY new
+                    # frame, and also a top-frame navigation.
+                    for f in page.frames:
+                        fu = f.url or ""
+                        if origin in fu and fu not in before_frames and _u.urlsplit(fu).path.split("?")[0] not in seen:
+                            try:
+                                if f.evaluate("() => !!document.querySelector('textarea, "
+                                              "[contenteditable=\"true\"], .cke, .CodeMirror')"):
+                                    fp = _u.urlsplit(fu).path
+                                    found.append(fp)
+                                    seen.add(fp.split("?")[0])
+                            except Exception:
+                                pass
+                    if page.url != before:
                         np = _u.urlsplit(page.url).path
                         if _has_form():
                             found.append(np)
                         if np.split("?")[0] not in seen:
                             enqueue(np, d + 1)
-                        clicked += 1
-                        try:
-                            page.goto(url, wait_until="load", timeout=8000)
-                            page.wait_for_timeout(300)
-                        except Exception:
-                            break
             b.close()
     except Exception:
         return list(dict.fromkeys(found))[:limit]
