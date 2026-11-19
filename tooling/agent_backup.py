@@ -204,6 +204,13 @@ def _build_probe(pool: SessionPool, spec: dict, listener: Optional[OOBListener],
         ev = f"marker {marker!r} {'present' if fired else 'absent'} ({'exploit' if is_exploit else 'control'})"
         s = V.Signal(kind, fired, attacker_establishable=True, evidence=ev)
         s.established = V.marker_established(marker_t)   # planted {nonce} or universal invariant?
+        if kind is V.SignalKind.SECOND_IDENTITY:
+            # the agent tier runs each request under a DISTINCT SessionPool identity (identity B plants, A
+            # observes), so a cross-identity read IS a demonstrated authorization boundary + unauthorized
+            # effect -- the admissibility the access-control guard requires. (The generator tier, single-
+            # session, cannot assert this, so its access-control diffs still need a denial baseline.)
+            s.authz_boundary = True
+            s.unauthorized_effect = fired
         if not is_exploit:
             s.denial = V.looks_denied(body)             # access-denial baseline?
         return s

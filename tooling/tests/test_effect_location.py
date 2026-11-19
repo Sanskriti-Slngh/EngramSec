@@ -84,4 +84,7 @@ def test_unobserved_effect_is_an_unresolved_obligation(live):
         base, _contract("/admin/config/save", "banner"), _artifact(base, include_home=False),
         auth=auth, content_field="banner", use_model=False)
     assert rel is None
-    assert any(a.get("template") == "nonce-search" for a in attempts)
+    # the write was ATTEMPTED (and here succeeded) but no render surface held the nonce -> an explicit
+    # unresolved obligation tagged WRITE_VALIDATED_EFFECT_UNLOCATED, never a fabricated edge.
+    assert any(a.get("write") == "SUCCESS" for a in attempts), attempts
+    assert any(a.get("verdict") == "WRITE_VALIDATED_EFFECT_UNLOCATED" for a in attempts), attempts

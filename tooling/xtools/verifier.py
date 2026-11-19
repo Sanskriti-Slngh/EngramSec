@@ -43,6 +43,17 @@ _DENIAL = re.compile(
     r"请先?登录|未登录|无权|登录失效|please ?log ?in|login ?required", re.I)
 
 
+_AUTHZ_CLASSES = {"access-control", "access_control", "idor", "authz", "authorization",
+                  "broken-access-control", "bola", "bfla", "privilege-escalation", "priv-esc"}
+
+
+def _is_authz_class(vuln_class: str) -> bool:
+    """An access-control / IDOR family class, for which a mere response difference is inadmissible: a bypass
+    needs a demonstrated authorization boundary, not just an admin-only response that differs from a baseline."""
+    v = (vuln_class or "").strip().lower()
+    return v in _AUTHZ_CLASSES or "access" in v and "control" in v or v.startswith("idor")
+
+
 def marker_established(marker_template: str) -> bool:
     """True iff the marker is a planted {nonce} or a universal system invariant -- i.e. a value the
     attacker established, not a server token that merely discriminates."""
@@ -110,6 +121,15 @@ class Signal:
     # the generator/agent OVERRIDE it from the actual marker.
     established: bool = True
     denial: bool = False              # (control runs) did this response look like an access-denial baseline?
+    # ACCESS-CONTROL / IDOR admissibility (criterion-1 for authorization): a response DIFFERENCE is not a
+    # bypass. Confirming an access-control/IDOR finding requires BOTH of these, set honestly by the probe:
+    authz_boundary: bool = False      # a real authorization boundary was demonstrated -- two DISTINCT
+                                      # identities, OR a legitimately-owned object vs another's, OR the app's
+                                      # own access-denial on the control. A single-identity (e.g. admin-only)
+                                      # response diff does NOT set this.
+    unauthorized_effect: bool = False # the exploit obtained/altered something the acting identity should NOT
+                                      # be authorized for (privileged data under a denied baseline, or another
+                                      # identity's object). An expected, authorized admin action does NOT.
 
 
 class Verdict(enum.Enum):
@@ -118,6 +138,10 @@ class Verdict(enum.Enum):
     MISSED = "MISSED"                 # fired on NEITHER -> no effect observed (tool/endpoint miss)
     UNVERIFIABLE = "UNVERIFIABLE"     # the only available signal is self-report/status, or not establishable
     FLAKY = "FLAKY"                   # fired on control but not exploit -> noise, cannot trust
+    INSUFFICIENT_EVIDENCE = "INSUFFICIENT_EVIDENCE"   # an effect/diff exists but the evidence required for
+                                      # THIS class is missing -- e.g. access-control/IDOR without a demonstrated
+                                      # authorization boundary (a 2nd lower-priv identity / an owned object).
+                                      # The reason carries BLOCKED_NEEDS_IDENTITY when that is the specific gap.
 
 
 @dataclass
@@ -193,11 +217,27 @@ def differential(probe: Probe, *, vuln_class: str, target: str, endpoint: str,
                            "and the control is not an access-denial baseline -> a discriminating string "
                            "is not proof of an attacker-caused effect; read back a planted nonce or prove "
                            "a denied->allowed authorization crossing")
+        elif _is_authz_class(vuln_class) and not (
+                exploit.authz_boundary or exploit.unauthorized_effect or control.denial):
+            # ACCESS-CONTROL / IDOR admissibility: a differential alone (an admin-only response that differs
+            # from a baseline) is NOT a bypass -- an authorized admin action is EXPECTED to differ. Confirming
+            # requires a demonstrated AUTHORIZATION BOUNDARY: two distinct identities, a legitimately-owned vs
+            # another's object, or the app's OWN access-denial on the control. None present -> the finding is
+            # BLOCKED on a missing identity/boundary, not confirmed on a response diff.
+            verdict = Verdict.INSUFFICIENT_EVIDENCE
+            reasons.append("BLOCKED_NEEDS_IDENTITY: access-control/IDOR requires a demonstrated authorization "
+                           "boundary (a 2nd lower-privileged identity, an owned-vs-other object, or an "
+                           "access-denial control) + an unauthorized effect; got a single-identity response "
+                           "difference, which an authorized admin action also produces -> not a bypass")
         else:
             verdict = Verdict.CONFIRMED
             reasons.append("fires on exploit, silent on control")
             if not exploit.established:
                 reasons.append("admitted via access-denial baseline (control denied), not a planted marker")
+            if _is_authz_class(vuln_class):
+                reasons.append("authorization boundary demonstrated "
+                               f"(boundary={exploit.authz_boundary}, unauth_effect={exploit.unauthorized_effect}, "
+                               f"control_denied={control.denial})")
             if harness_assisted:
                 reasons.append("harness-assisted: effect read via docker/planted-state, not pure HTTP")
     elif exploit.fired and control.fired:
@@ -240,8 +280,11 @@ def browser_exec(fired: bool, evidence: str = "") -> Signal:
 
 def second_identity(fired: bool, evidence: str = "") -> Signal:
     # ch.5: a value identity B planted (a nonce / a privileged bind) is readable or mutable by a
-    # DIFFERENT identity A. The cross-identity read is the effect a single session cannot express.
-    return Signal(SignalKind.SECOND_IDENTITY, fired, attacker_establishable=True, evidence=evidence)
+    # DIFFERENT identity A. The cross-identity read IS a demonstrated authorization boundary (two distinct
+    # identities) AND an unauthorized effect (A reached B's object) -- the admissibility the access-control
+    # guard requires. This channel is the only generator/agent path that may assert the boundary.
+    return Signal(SignalKind.SECOND_IDENTITY, fired, attacker_establishable=True, evidence=evidence,
+                  authz_boundary=True, unauthorized_effect=True)
 
 def email_oob(fired: bool, evidence: str = "") -> Signal:
     # ch.6: the target emitted a message (password reset, notification, OTP) to an attacker-owned

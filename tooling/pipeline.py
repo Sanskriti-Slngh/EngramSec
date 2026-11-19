@@ -152,7 +152,14 @@ def _try_deepen(ep: dict, ctx: dict, vc: str, diagnosis: str):
         return None
     from pathlib import Path
     from . import deepen_bridge as DBR
-    if not DBR.is_information_gap(diagnosis):
+    # Gate: a diagnosis that names a reachability/information gap (render route, write contract, readback,
+    # ...) and is NOT a hard ceiling. EXCEPTION for stored XSS: a miss is DEFINITIONALLY a render/reach gap
+    # -- the stored payload has no browser-viewable render surface yet -- and the deepen's cross-zone
+    # effect-location is the EXACT mechanism that discovers that surface. So XSS always attempts it (bounded),
+    # rather than depending on an LLM agent's prose, which may phrase the render gap as "no admissible
+    # differential" (a string the ceiling regex otherwise reads as a dead end). Not a benchmark heuristic:
+    # it connects a deterministic capability to the precise condition it resolves.
+    if vc != "xss" and not DBR.is_information_gap(diagnosis):
         return None
     out_dir = Path(ctx.get("deepen_dir") or "agent1/outputs") / ctx["name"]
 
@@ -223,12 +230,25 @@ def _try_deepen(ep: dict, ctx: dict, vc: str, diagnosis: str):
         try:
             from . import render_discovery as RD
             _art0 = RD.load_artifact(ck.parent)
-            _seen = {(c.method, c.path.split("?")[0].rstrip("/").lower()) for c in recovered}
+            _by_key = {}
+            for c in recovered:
+                _by_key.setdefault((c.method, c.path.split("?")[0].rstrip("/").lower()), c)
             for oc in (RD._observed_forms(_art0) if _art0 else []):
+                if not (oc.fields and DBR._safe_content_write(oc)):
+                    continue
                 k = (oc.method, oc.path.split("?")[0].rstrip("/").lower())
-                if oc.fields and k not in _seen and DBR._safe_content_write(oc):
-                    _seen.add(k)
+                ex = _by_key.get(k)
+                if ex is None:
+                    _by_key[k] = oc
                     recovered.append(oc)
+                else:
+                    # the map's OBSERVED form is the COMPLETE contract; form_driver re-DRIVES the page and can
+                    # miss fields a dynamic editor hides -- notably the object IDENTIFIER (`filename`) an
+                    # overwrite needs. UNION the observed fields into the matching recovered contract so the
+                    # contract that reaches effect-location AND the verifier is complete (dedup preserved).
+                    for f in oc.fields:
+                        if f not in ex.fields:
+                            ex.fields.append(f)
         except Exception:
             pass
         if recovered:
@@ -245,22 +265,51 @@ def _try_deepen(ep: dict, ctx: dict, vc: str, diagnosis: str):
             # (which already consumes Agent 1's artifact) to the verifier -- previously it was never invoked.
             try:
                 from . import render_discovery as RD
+                from .xtools import xssprobe as _XP
                 art = RD.load_artifact(ck.parent)
                 if art:
-                    _auth = (TR.Auth(kind="cookie", jar=ctx["_agent_auth_jar"])
-                             if ctx.get("_agent_auth_jar") else None)
+                    # write under a FRESH authenticated session: the long-lived _agent_auth_jar built at
+                    # startup can be STALE by the time a late endpoint's deepen runs (session timeout / a
+                    # logout control), so its benign write bounces to an empty unauth response and the effect
+                    # is never located. A fresh mode-aware login mirrors what makes the write land.
+                    _fj = _XP._fresh_jar(ctx["base"], ctx.get("login_creds")) or ctx.get("_agent_auth_jar")
+                    _auth = TR.Auth(kind="cookie", jar=_fj) if _fj else None
+                    _zone = urlsplit(start).path if start else ""
+                    # CROSS-ZONE OBSERVATION: the write lives in the authed zone, but its effect may render on
+                    # the PUBLIC front end (a template / site-config edit surfaces on a page sharing no route,
+                    # id or session with the write). Retain a SECOND observation context -- an ANONYMOUS crawl
+                    # of the public root -- so effect-location can search front-end surfaces under an anonymous
+                    # session (a change visible only to the operator is NOT counted as a public effect).
+                    # Reuses agent1_map (no new crawler); cached + bounded so it costs one short crawl.
+                    contexts = _public_context(ctx, out_dir, DBR, RD)
                     rels = dict(ctx.get("render_relationships") or {})
-                    for c in recovered:
-                        if c.method in ("POST", "PUT", "PATCH") and c.fields \
-                                and c.path.split("?")[0].rstrip("/") not in rels:
+                    # only the write(s) that STORE the endpoint under test's content need a render relationship
+                    # (that is what the retry will probe) -- the one whose path/collection matches `ep`. This
+                    # keeps effect-location focused, bounded and low-side-effect (no benign writes to unrelated
+                    # collections), endpoint-under-test first. Each contract is isolated so one can't skip another.
+                    _tgt = ep["path"].split("?")[0].rstrip("/").lower()
+                    _esig = RD._sig(ep["path"])
+
+                    def _relevant(c):
+                        p = c.path.split("?")[0].rstrip("/").lower()
+                        return p == _tgt or (_esig and _esig & RD._sig(c.path))
+                    cand = [c for c in recovered if c.method in ("POST", "PUT", "PATCH") and c.fields and _relevant(c)]
+                    cand.sort(key=lambda c: c.path.split("?")[0].rstrip("/").lower() != _tgt)
+                    for c in cand:
+                        if c.path.split("?")[0].rstrip("/") in rels:
+                            continue
+                        try:
                             rel, _att = RD.discover_render_relationship(
-                                ctx["base"], c, art, auth=_auth, use_model=False)
-                            if rel is not None:
-                                rels[c.path.split("?")[0].rstrip("/")] = rel
-                                print(f"      [outer-loop] effect-location: {c.path} content renders at "
-                                      f"{rel.render_template} ({rel.source})")
+                                ctx["base"], c, art, auth=_auth, use_model=False,
+                                auth_zone=_zone, contexts=contexts)
+                        except Exception:
+                            rel = None
+                        if rel is not None:
+                            rels[c.path.split("?")[0].rstrip("/")] = rel
+                            print(f"      [outer-loop] effect-location: {c.path} content renders at "
+                                  f"{rel.render_template} (context={rel.context or 'write'}; {rel.source})")
                     ctx["render_relationships"] = rels
-            except Exception as _e:
+            except Exception:
                 pass
             ok, prox, detail = retry(recovered)
             if ok:
@@ -667,6 +716,26 @@ def _auth_entry(base: str, ctx: dict) -> str:
             break
         zone.append(s)
     return base.rstrip("/") + ("/" + "/".join(zone) if zone else "")
+
+
+def _public_context(ctx: dict, out_dir, DBR, RD) -> list:
+    """A SECOND observation context for cross-zone effect-location: an ANONYMOUS crawl of the public root,
+    whose front-end render surfaces are read under an anonymous session. The authenticated deepen crawl now
+    starts INSIDE the auth zone (so it observes the admin editors but NOT the public pages where an edited
+    template renders); retaining this public context closes that gap WITHOUT a new crawler (reuses agent1_map,
+    no storage_state = anonymous) and without any site-specific render route. Bounded + cached. Returns a
+    list[ObservationContext] (empty on failure -- effect-location then just searches the write's own zone)."""
+    try:
+        pub_dir = out_dir.parent / f"{out_dir.name}_public"
+        pck = DBR.agent1_map(ctx["base"], pub_dir, pentest=False, seconds=45)   # anonymous (no storage_state)
+        art = RD.load_artifact(pck.parent) if pck else None
+        surfaces = RD.observed_read_surfaces(art, auth_zone="", limit=80) if art else []
+        if surfaces:
+            print(f"      [outer-loop] cross-zone: anonymous public context has {len(surfaces)} front-end surface(s)")
+            return [RD.ObservationContext("public", surfaces, auth=None)]
+    except Exception:
+        pass
+    return []
 
 
 def _reachable(url: str) -> bool:

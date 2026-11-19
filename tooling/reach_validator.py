@@ -28,9 +28,13 @@ from . import contract_discovery as CD
 from . import information as INFO
 from .xtools import transport as T
 
+# a server saying a field is empty/required -- in English, or a localized (CJK) label. The CJK "empty"
+# phrasing varies by app: 不能为空 / 不可以为空 / 不可为空 / 不能為空 / 不可為空 (simp+trad, 能/可以/可 variants),
+# plus 必填 ("required"). Captured once so both the ascii-name and localized-label branches use it.
+_EMPTY_CN = r"(?:不能|不可(?:以)?)[为為]空|必[填须須]"
 # the server naming a missing required input (ascii field name OR a localized label)
-_MISSING = re.compile(r"([A-Za-z_][\w]*)\s*(?:cannot be empty|can't be empty|is required|required|不能为空|必填)"
-                      r"|([^\s,.:：]+?)\s*(?:不能为空|必填|不能爲空)", re.I)
+_MISSING = re.compile(rf"([A-Za-z_][\w]*)\s*(?:cannot be empty|can't be empty|is required|required|{_EMPTY_CN})"
+                      rf"|([^\s,.:：]+?)\s*(?:{_EMPTY_CN})", re.I)
 _SUCCESS = re.compile(r'"code"\s*:\s*1\b|"success"\s*:\s*true|"status"\s*:\s*(?:true|1)\b|'
                       r'成功|保存成功|添加成功|注册成功|created|saved|added|ok\b', re.I)
 _FAILCODE = re.compile(r'"code"\s*:\s*(?:0|[45]\d\d)\b|"success"\s*:\s*false|error|失败|错误|无效', re.I)
@@ -53,7 +57,18 @@ def _benign(field_name: str) -> str:
         return "probe@example.com"
     if re.search(r"phone|tel|mobile", f):
         return "12345678901"
-    if re.search(r"url|link|img|image|cover|photo|icon|file|logo|avatar", f):
+    # a NAME / PATH / identifier TEXT field is REQUIRED input the server validates, not a binary upload:
+    # filename, file_name, filepath, path, slug, title, name, label, alias. Give it a plausible string --
+    # NEVER blank it. (A blanked required name field is rejected "<name> cannot be empty" and the whole
+    # write fails before it even runs -- a real, generic bug: "filename" matched the file-upload rule
+    # below and was blanked, so a template/file EDIT contract could never complete. The concrete existing
+    # value an EDIT needs comes from a discovered prerequisite via field_overrides, not from here.)
+    if re.search(r"name|path|slug|title|label|alias|ident|keyword|tag", f):
+        return "probe"
+    # a pure BINARY-UPLOAD / URL field (a real multipart file or a remote URL we won't synthesize) -> leave
+    # empty; these are typically optional. Reached only after the name/path case above has returned, so
+    # "filename"/"filepath" never land here.
+    if re.search(r"url|link|img|image|cover|photo|icon|file|logo|avatar|pic|attach|upload", f):
         return ""
     return "probe"
 
@@ -107,6 +122,12 @@ class ReachResult:
     contract: CD.Contract
     evidence: str = ""
     errors: list = field(default_factory=list)   # (iter, exact server feedback / action taken)
+    wrote: bool = False              # the benign op produced a server SUCCESS signal (the write landed);
+                                     # distinguishes WRITE_FAILED (contract still incomplete) from a write
+                                     # that SUCCEEDED but whose effect wasn't read back -- the caller must
+                                     # NOT assume "missing readback" when the write itself never succeeded.
+    nonce: str = ""                  # the benign marker planted (so a caller can search OTHER observation
+                                     # contexts/sessions for this exact value -- cross-zone effect location).
 
 
 def validate_reach(base: str, contract: CD.Contract, *, auth: Optional[T.Auth] = None,
@@ -160,15 +181,20 @@ def validate_reach(base: str, contract: CD.Contract, *, auth: Optional[T.Auth] =
             elif read_patterns:
                 where = generic_readback(base, read_patterns, nonce, auth=auth, create_body=r.body)
             else:
-                # no way to read back -> criterion (3) unmet -> PARTIAL, never VALIDATED.
+                # no way to read back -> criterion (3) unmet -> PARTIAL, never VALIDATED. But the WRITE
+                # SUCCEEDED (wrote=True): the caller may still locate the effect in another observation
+                # context/session (cross-zone effect location) using `nonce`.
                 errors.append((it, "op reported success but NO readback/read-endpoint available -> cannot prove the object exists"))
                 return ReachResult("PARTIAL", _mk(body), "op reported success but no readback configured; "
-                                   "cannot prove the server-side object -> investigate readback/rendering", errors)
+                                   "cannot prove the server-side object -> investigate readback/rendering",
+                                   errors, wrote=True, nonce=nonce)
             if where:
                 errors.append((it, f"benign op succeeded AND object readable back at {where}"))
-                return ReachResult("VALIDATED", _mk(body, where), f"succeeds + readable back ({where})", errors)
+                return ReachResult("VALIDATED", _mk(body, where), f"succeeds + readable back ({where})",
+                                   errors, wrote=True, nonce=nonce)
             errors.append((it, "success signal but object NOT found on readback -> readback/render unresolved"))
-            return ReachResult("PARTIAL", _mk(body), "created but not findable; investigate readback/rendering", errors)
+            return ReachResult("PARTIAL", _mk(body), "created but not findable; investigate readback/rendering",
+                               errors, wrote=True, nonce=nonce)
 
         # (failure) translate the error -> complete the contract
         m = _MISSING.search(r.body or "")

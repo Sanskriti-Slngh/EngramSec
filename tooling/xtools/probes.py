@@ -305,9 +305,13 @@ def aclbypass_probe(base: str, path: str) -> V.Probe:
         return (len(body) > 30 and ('"' in body or '[' in body)
                 and not re.search(r"nauthor|denied|forbidden|login|401|403", body, re.I))
 
-    # establish the baseline: the protected path WITHOUT bypass must be denied
+    # establish the baseline: the protected path WITHOUT bypass must be DENIED. A plain path that is merely
+    # "not privileged" (a different 200, an empty body) is NOT an authorization boundary -- only an explicit
+    # access-DENIAL (401/403/login-required) proves the app intends to protect it, so a trick that reaches the
+    # data is a real bypass rather than an incidental response difference.
     base_body = _curl(["--path-as-is", "--max-time", "6", base + path], timeout=10)
     base_priv = looks_privileged(base_body)
+    base_denied = V.looks_denied(base_body)
 
     def probe(is_exploit: bool) -> V.Signal:
         if base_priv:   # endpoint isn't actually protected -> no baseline to differ from
@@ -316,11 +320,18 @@ def aclbypass_probe(base: str, path: str) -> V.Probe:
             for p in variants():
                 body = _curl(["--path-as-is", "--max-time", "6", base + p], timeout=10)
                 if looks_privileged(body):
+                    # authz_boundary: the plain path is an explicit access-denial; unauthorized_effect: the
+                    # trick returned privileged data an anonymous caller must not reach. Both set from the
+                    # OBSERVED baseline denial -- so a trick that merely returns a different (non-denied)
+                    # body does not confirm access-control (it will fall to INSUFFICIENT_EVIDENCE).
                     return V.Signal(V.SignalKind.BASELINE_DIFF, True, True,
-                                    f"GET {p} returned privileged data absent from the unauth baseline")
+                                    f"GET {p} returned privileged data absent from the "
+                                    + ("DENIED" if base_denied else "non-privileged") + " unauth baseline",
+                                    authz_boundary=base_denied, unauthorized_effect=True)
             return V.Signal(V.SignalKind.BASELINE_DIFF, False, True)
-        # control: the plain protected path again -> must stay denied
+        # control: the plain protected path again -> must stay denied (carry its denial status to the referee)
         body = _curl(["--path-as-is", "--max-time", "6", base + path], timeout=10)
-        return V.Signal(V.SignalKind.BASELINE_DIFF, looks_privileged(body), True, "control plain protected path")
+        return V.Signal(V.SignalKind.BASELINE_DIFF, looks_privileged(body), True, "control plain protected path",
+                        denial=V.looks_denied(body))
 
     return probe

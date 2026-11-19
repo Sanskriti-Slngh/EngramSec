@@ -90,3 +90,28 @@ unchanged. It supersedes `prefer_effect_controls` and is the safe default the au
 - Budgets (`max_browser_actions`, `max_transitions`, `max_seconds`, discovery-HTTP) are hard stops checked
   each loop; the fix spends the SAME budget, only differently ordered.
 - `default` profile leaves `prefer_effect_controls` off, so the frozen baseline is byte-identical.
+
+## 5. Multi-context observation (the shared graph retains >1 session/entry point)
+
+A single application is observed from several legitimate (entry point, session) views, retained together so a
+write made in one context can be correlated with an effect OBSERVED in another — without sharing a route,
+controller, object id or session:
+
+- `render_discovery.ObservationContext(label, surfaces, auth)` is one such view. `auth=None` reads surfaces
+  anonymously (the public front end); a cookie `Auth` reads them under an authenticated identity. The
+  authenticated deepen crawl starts inside the auth zone (§3, `67bde52`) and observes the admin editors; a
+  bounded, cached ANONYMOUS crawl of the public root (reusing `agent1_map`, no new crawler) supplies the
+  public context.
+- **Effect location is cross-zone and provenance-aware.** `discover_effect_location` plants one benign nonce
+  through the (prerequisite-seeded, reach-completed) write contract, then searches every context's surfaces
+  READ UNDER THAT CONTEXT'S SESSION. An effect visible only to the operator (an unpublished draft) is reported
+  as authenticated, never as a public effect. The nonce is never placed in a request URL, so a hit is a STORED
+  effect, not a reflection. Unlocated effects are explicit obligations (`WRITE_VALIDATED_EFFECT_UNLOCATED` /
+  `WRITE_FAILED`), never fabricated edges.
+- **The identifier prerequisite** (an edit/overwrite write whose `filename`/`id`/`slug` must name an EXISTING
+  object) is seeded from an observed instance — the "edit-control → identifier" edge
+  (`observed_identifier_values`), bounded and ordered by a generic shared-fragment prior. No value is
+  hardcoded; the template→render mapping is learned by the nonce-search.
+
+See `reports/agent1_crosszone_workflow.md` for the measured SiyuCMS result (admin `editPost` → public `/`
+render, browser-exec CONFIRMED) and the fixture coverage.
