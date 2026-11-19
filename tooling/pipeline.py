@@ -21,8 +21,10 @@ Run live on one benchmark target:
 from __future__ import annotations
 
 import argparse
+import re
 import subprocess
 from dataclasses import dataclass, field
+from urllib.parse import urlsplit
 
 from .xtools import verifier as V
 from .xtools import probes as P
@@ -200,13 +202,35 @@ def _try_deepen(ep: dict, ctx: dict, vc: str, diagnosis: str):
     # ESCALATION per the status model: DETERMINISTIC recovery first -- map once, then DRIVE the
     # discovered form/editor pages and capture their write contracts (no LLM). Only if that still can't
     # verify do we fall to the AI-assisted deepen. A win here is an EXECUTED contract, not a guess.
-    ck = DBR.agent1_map(ctx["base"], out_dir, pentest=True, storage_state=str(ss) if ss else None)
+    # AUTH-ZONE ENTRY: when crawling authenticated, start INSIDE the authed zone (the public root has no
+    # link into it) so the admin editors are actually observed. Generic, derived from the login page.
+    start = _auth_entry(ctx["base"], ctx) if ss else None
+    if start and start != ctx["base"]:
+        print(f"      [outer-loop] auth-zone entry: authenticated crawl starts at {urlsplit(start).path or '/'}")
+    ck = DBR.agent1_map(ctx["base"], out_dir, pentest=True, storage_state=str(ss) if ss else None,
+                        start_url=start)
     if ck is not None:
         recovered = DBR.form_driver_recovery(ctx["base"], ck.parent / "graph_a.json",
                                              storage_state=str(ss) if ss else None,
                                              jar=ctx.get("_agent_auth_jar"),
                                              rewrite=([ctx["api_rewrite"]] if ctx.get("api_rewrite") else None),
                                              endpoint=ep["path"], login_page=ctx.get("login_page", ""))
+        # ALSO use the write contracts Agent 1 ALREADY OBSERVED in its map (forms it saw while crawling the
+        # admin editors). form_driver_recovery re-DRIVES pages and can miss these -- a case-variant controller
+        # name (/admin/Template vs the configured /admin/template), or a dynamic editor whose submit it can't
+        # replay -- yet the map already holds the complete POST contract (method+path+fields). This connects
+        # Agent 1's observed interactions to the verifier (an observed form must become a usable contract).
+        try:
+            from . import render_discovery as RD
+            _art0 = RD.load_artifact(ck.parent)
+            _seen = {(c.method, c.path.split("?")[0].rstrip("/").lower()) for c in recovered}
+            for oc in (RD._observed_forms(_art0) if _art0 else []):
+                k = (oc.method, oc.path.split("?")[0].rstrip("/").lower())
+                if oc.fields and k not in _seen and DBR._safe_content_write(oc):
+                    _seen.add(k)
+                    recovered.append(oc)
+        except Exception:
+            pass
         if recovered:
             print(f"      [outer-loop] form-driver recovered {len(recovered)} write contract(s): "
                   + ", ".join(f"{c.method} {c.path}" for c in recovered[:4]))
@@ -244,7 +268,8 @@ def _try_deepen(ep: dict, ctx: dict, vc: str, diagnosis: str):
                 return Outcome(vc, "form-driver+verify", "CONFIRMED", 1, detail)
     dr = DBR.deepen_loop(ctx["base"], ep["path"], vc, diagnosis, out_dir=out_dir, retry_fn=retry,
                          map_fn=lambda: DBR.agent1_map(ctx["base"], out_dir, pentest=True,
-                                                       storage_state=str(ss) if ss else None), verbose=True)
+                                                       storage_state=str(ss) if ss else None,
+                                                       start_url=start), verbose=True)
     if dr.confirmed:
         print(f"      [outer-loop] CONFIRMED after {dr.rounds} deepen round(s)")
         return Outcome(vc, "deepen+verify", "CONFIRMED", dr.rounds, dr.detail)
@@ -619,6 +644,29 @@ def _fresh_authed_jar(cfg, ctx) -> str | None:
         return _json_login(cfg.base, action, user, pw)
     # form (or unknown-with-a-login-page): token-aware form login
     return P.curl_login(cfg.base, page or "", action, user, pw)
+
+
+_LOGIN_SEG = re.compile(r"(?i)^(log[-_]?in|signin|sign[-_]?in|auth(?:enticate)?|session|account)$")
+
+
+def _auth_entry(base: str, ctx: dict) -> str:
+    """When Agent 1 is handed an authenticated session, the crawl must START inside the authenticated zone,
+    not the public root -- a public root typically has NO link into the admin area, so the authed crawl
+    explores the front end and never observes the authed editors (the earliest, provable handoff failure for
+    SiyuCMS editPost: start=public root -> 2 observations, 0 /admin pages). Derive the zone GENERICALLY from
+    the login PAGE path by dropping the login component and keeping its enclosing namespace (e.g.
+    /<zone>/login/index.html -> /<zone>); the server redirects that to its real landing. A client-routed SPA
+    (JSON login, no login page) keeps `base` (its authed area is the SPA root). No target-specific path is
+    hardcoded; no vuln label is used."""
+    page = (ctx.get("login_creds") or {}).get("page") or ctx.get("login_page") or ""
+    if not page:
+        return base
+    zone: list[str] = []
+    for s in [x for x in urlsplit(page).path.split("/") if x]:
+        if _LOGIN_SEG.match(s.split(".")[0]):          # match the stem, ignoring a .html/.php extension
+            break
+        zone.append(s)
+    return base.rstrip("/") + ("/" + "/".join(zone) if zone else "")
 
 
 def _reachable(url: str) -> bool:

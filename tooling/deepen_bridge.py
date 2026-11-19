@@ -120,15 +120,18 @@ def jar_to_storage_state(jar: str, base: str, out_path: Path) -> Optional[Path]:
 
 
 def agent1_map(base: str, out_dir: Path, *, seconds: int = 90, pentest: bool = False,
-               storage_state: Optional[str] = None,
+               storage_state: Optional[str] = None, start_url: Optional[str] = None,
                attestation: str = "disposable: authorized benchmark target") -> Optional[Path]:
     """Initial map -> a checkpoint `deepen` can resume. With `storage_state` the crawl is AUTHENTICATED
-    (the auth handoff), so the checkpoint -- and every deepen that resumes it -- acts as the admin."""
+    (the auth handoff), so the checkpoint -- and every deepen that resumes it -- acts as the admin.
+    `start_url` lets the caller point the AUTHENTICATED crawl at the authenticated ENTRY zone (e.g. the
+    admin landing) instead of the public root, which typically has no link into the authed area -- without
+    it the admin surface (and its editors) is never reached. Defaults to `base`."""
     out_dir = Path(out_dir)
     if (out_dir / "checkpoint.json").exists():
         return out_dir / "checkpoint.json"
     out_dir.mkdir(parents=True, exist_ok=True)
-    cmd = [sys.executable, "-m", "agent1.cli", "map", "--url", base, "--out", str(out_dir),
+    cmd = [sys.executable, "-m", "agent1.cli", "map", "--url", start_url or base, "--out", str(out_dir),
            "--seconds", str(seconds), "--profile", "pentest" if pentest else "general",
            "--ignore-https-errors", "--no-auth-gate", "--attestation", attestation]
     if storage_state:
