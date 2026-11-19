@@ -571,6 +571,31 @@ def _json_login(base: str, action: str, user: str, pw: str) -> str:
     return jar
 
 
+def _fresh_authed_jar(cfg, ctx) -> str | None:
+    """A FRESH, isolated, authenticated cookie-jar built with the target's OWN login MODE.
+
+    The isolated sessions the tooling hands to the information agent and the tier-3 agent must be
+    authenticated the SAME way the operator session is -- a form-login target that needs a CSRF token must
+    go through the token-aware form login, not a JSON POST that silently returns anonymous. Previously both
+    isolated jars were built unconditionally with `_json_login` whenever creds existed, so every form-login
+    target (ThinkPHP/AdminLTE-style) handed the agents an ANONYMOUS jar and the agent then (correctly)
+    diagnosed "no valid admin session" -- a disconnected component, not a missing capability: `curl_login`
+    already does a token-aware form login. Generic: the mode, login paths, field names and creds all come
+    from the target config / discovered `login_creds`; no target-specific flow is hardcoded here."""
+    lc = ctx.get("login_creds") or {}
+    mode = lc.get("mode") or (cfg.login or {}).get("mode")
+    action = lc.get("path") or (cfg.login or {}).get("action")
+    page = lc.get("page") or (cfg.login or {}).get("page")
+    user = lc.get("user") or (cfg.login or {}).get("user")
+    pw = lc.get("pw") or (cfg.login or {}).get("pw")
+    if not action or user is None:
+        return None
+    if mode == "json":
+        return _json_login(cfg.base, action, user, pw)
+    # form (or unknown-with-a-login-page): token-aware form login
+    return P.curl_login(cfg.base, page or "", action, user, pw)
+
+
 def _reachable(url: str) -> bool:
     try:
         code = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}",
@@ -648,20 +673,17 @@ def main():
             ctx["login_creds"] = {"path": cfg.login["action"], "user": cfg.login["user"],
                                   "pw": cfg.login["pw"], "mode": "form", "page": cfg.login.get("page", "")}
     # isolated authed session for the information agent's gate probes (so a gate POST can't clobber
-    # the operator jar); a fresh JSON login when we have creds, else the existing session.
-    if ctx.get("login_creds"):
-        lc = ctx["login_creds"]
-        ctx["_info_auth"] = TR.Auth(kind="cookie", jar=_json_login(cfg.base, lc["path"], lc["user"], lc["pw"]))
+    # the operator jar); a FRESH login via the target's own mode (not always JSON -- see _fresh_authed_jar),
+    # else the existing operator session.
+    _iso = _fresh_authed_jar(cfg, ctx) if ctx.get("login_creds") else None
+    if _iso:
+        ctx["_info_auth"] = TR.Auth(kind="cookie", jar=_iso)
     elif ctx.get("jar"):
         ctx["_info_auth"] = TR.Auth(kind="cookie", jar=ctx["jar"])
     # a FRESH authenticated jar handed to the tier-3 agent so it can ACT as the admin (the gap the agent
-    # itself diagnosed as "missing valid admin session") instead of re-deriving a token-aware login.
-    if ctx.get("login_creds"):
-        lc = ctx["login_creds"]
-        ctx["_agent_auth_jar"] = _json_login(cfg.base, lc["path"], lc["user"], lc["pw"])
-    elif cfg.login and cfg.login.get("page"):
-        ctx["_agent_auth_jar"] = P.curl_login(cfg.base, cfg.login["page"], cfg.login["action"],
-                                               cfg.login["user"], cfg.login["pw"])
+    # itself diagnosed as "missing valid admin session") -- built MODE-AWARE so a form-login target gets a
+    # real token-aware session, not an anonymous JSON-login jar.
+    ctx["_agent_auth_jar"] = _fresh_authed_jar(cfg, ctx)
     need_listener = any("ssrf" in (ep.get("classes") or classify(ep)) for ep in cfg.endpoints)
     lcm = OOBListener(advertise_host=cfg.advertise) if need_listener else None
     if lcm:
