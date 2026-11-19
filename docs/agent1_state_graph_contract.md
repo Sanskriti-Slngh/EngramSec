@@ -68,6 +68,21 @@ editors live behind in-page modals (the dev fixtures). A safe default needs a re
 / interleave so navigation is never starved — not this replacement ordering. See
 `docs/agent1_discovery_design.md` §4.
 
+### 3.3 The shipped default (`fair_frontier_scheduling`, ON in general/pentest)
+
+The reserved-service mechanism §3.2 called for. `_fair_local_pick` runs a **deficit round-robin** across two
+scheduling classes — `nav` (page-leaving links, ranked route-novel first) and `effect` (in-page modal/editor
+controls, ranked page-level before per-record). Among classes with an eligible candidate it serves the one
+owed the most service (highest deficit); ties break toward `effect` so a page's own distinct action is driven
+before navigating away. Served class deficit → 0; other eligible classes accrue +1. A class eligible but
+unserved waits at most (#eligible − 1) picks — **bounded starvation**, counted in `_sched_starvation_events`
+(0 in every run). Local-vs-global breadth stays under the burst cap, so no class escapes action accounting.
+
+This keeps the create-rescue of §3.2 WITHOUT its navigation starvation: primary fixture create 1→8 (edit
+held 8→8); siyucms editor reach 3→5, EXCEEDING baseline (pure-effect regressed it to 0); white-jotter
+unchanged. It supersedes `prefer_effect_controls` and is the safe default the audit called for. See
+`docs/agent1_discovery_design.md` §6 and `reports/agent1_sched_comparison.md`.
+
 ## 4. Safety & budget invariants (unchanged by the fix)
 
 - Read-only `general` profile issues no writes/POSTs; `pentest` adds authorized writes under the disposable

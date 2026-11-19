@@ -1,0 +1,156 @@
+{
+  "primary/baseline": [
+    {
+      "create": 1,
+      "edit": 8,
+      "visited": 8,
+      "nav_urls": 9,
+      "transitions": 43,
+      "actions": 80,
+      "stale": 0,
+      "alloc": {},
+      "starvation": 0
+    },
+    {
+      "create": 1,
+      "edit": 8,
+      "visited": 8,
+      "nav_urls": 9,
+      "transitions": 43,
+      "actions": 80,
+      "stale": 0,
+      "alloc": {},
+      "starvation": 0
+    }
+  ],
+  "primary/effect": [
+    {
+      "create": 8,
+      "edit": 8,
+      "visited": 8,
+      "nav_urls": 9,
+      "transitions": 37,
+      "actions": 80,
+      "stale": 0,
+      "alloc": {},
+      "starvation": 0
+    },
+    {
+      "create": 8,
+      "edit": 8,
+      "visited": 8,
+      "nav_urls": 9,
+      "transitions": 37,
+      "actions": 80,
+      "stale": 0,
+      "alloc": {},
+      "starvation": 0
+    }
+  ],
+  "primary/fair": [
+    {
+      "create": 8,
+      "edit": 8,
+      "visited": 8,
+      "nav_urls": 9,
+      "transitions": 37,
+      "actions": 80,
+      "stale": 0,
+      "alloc": {
+        "nav": 10,
+        "effect": 9
+      },
+      "starvation": 0
+    },
+    {
+      "create": 8,
+      "edit": 8,
+      "visited": 8,
+      "nav_urls": 9,
+      "transitions": 37,
+      "actions": 80,
+      "stale": 0,
+      "alloc": {
+        "nav": 10,
+        "effect": 9
+      },
+      "starvation": 0
+    }
+  ],
+  "heldout/baseline": [
+    {
+      "create": 7,
+      "edit": 7,
+      "visited": 0,
+      "nav_urls": 1,
+      "transitions": 60,
+      "actions": 77,
+      "stale": 0,
+      "alloc": {},
+      "starvation": 0
+    },
+    {
+      "create": 7,
+      "edit": 7,
+      "visited": 0,
+      "nav_urls": 1,
+      "transitions": 60,
+      "actions": 77,
+      "stale": 0,
+      "alloc": {},
+      "starvation": 0
+    }
+  ],
+  "heldout/effect": [
+    {
+      "create": 9,
+      "edit": 0,
+      "visited": 0,
+      "nav_urls": 1,
+      "transitions": 60,
+      "actions": 79,
+      "stale": 0,
+      "alloc": {},
+      "starvation": 0
+    },
+    {
+      "create": 9,
+      "edit": 0,
+      "visited": 0,
+      "nav_urls": 1,
+      "transitions": 60,
+      "actions": 79,
+      "stale": 0,
+      "alloc": {},
+      "starvation": 0
+    }
+  ],
+  "heldout/fair": [
+    {
+      "create": 9,
+      "edit": 0,
+      "visited": 0,
+      "nav_urls": 1,
+      "transitions": 60,
+      "actions": 79,
+      "stale": 0,
+      "alloc": {
+        "effect": 60
+      },
+      "starvation": 0
+    },
+    {
+      "create": 9,
+      "edit": 0,
+      "visited": 0,
+      "nav_urls": 1,
+      "transitions": 60,
+      "actions": 79,
+      "stale": 0,
+      "alloc": {
+        "effect": 60
+      },
+      "starvation": 0
+    }
+  ]
+}

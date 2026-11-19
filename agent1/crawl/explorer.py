@@ -1907,6 +1907,13 @@ class Explorer:
         self._seen_components: set[str] = set()
         self._seen_form_shapes: set[str] = set()
         self._scheduled_global_actions: set[str] = set()
+        # Fairness-aware scheduling (fair_frontier_scheduling): per-class deficit counters for the local-sweep
+        # deficit round-robin, cumulative per-class service counts, and a starvation counter (an eligible
+        # class that waited > #classes picks for service). All for measurement; no effect unless the flag is on.
+        self._class_deficit: dict[str, int] = {}
+        self._class_service: defaultdict[str, int] = defaultdict(int)
+        self._class_wait: defaultdict[str, int] = defaultdict(int)
+        self._sched_starvation_events: int = 0
         self._ineffective_actions: defaultdict[str, int] = defaultdict(int)
         # Session-loss guard (opt-in, authenticated runs): signatures of controls that dropped the session
         # by bouncing to a login route; never driven or enqueued again. Active only with storage_state_path.
@@ -2852,6 +2859,63 @@ class Explorer:
             "stagnant_roots": sorted(stagnant_roots)[:20],
         }
 
+    def _fair_local_pick(self, local_candidates: list[int], seen: set[str]) -> int:
+        """Deficit round-robin across scheduling CLASSES so neither navigation nor in-page functional
+        effects can be indefinitely starved; the existing novelty/structure ranking is kept WITHIN a class.
+
+        Classes (of the current page's local candidates):
+          - "nav":    a control with a page-leaving navigation target (a link). Ranked route-novel first.
+          - "effect": an in-page control with no navigation target (a button/onclick that opens a modal /
+                      editor in place). Ranked page-level before per-record (table-row/list-item) controls.
+
+        Fairness: among the classes with >=1 eligible candidate, serve the one owed the most service (the
+        highest deficit); ties go to navigation (often a prerequisite for reaching an editor). After serving,
+        every OTHER eligible class accrues +1 deficit; the served class resets to 0. A class eligible but not
+        served therefore waits at most (#eligible classes - 1) picks -> bounded, measurable starvation. The
+        local-vs-global breadth (recovery/restoration) class remains governed by the caller's burst cap, so
+        no class is excluded from action accounting. Returns the chosen frontier index."""
+        def target(i: int) -> str:
+            return (self.frontier[i].action.target or "").strip()
+
+        # Two scheduling classes (the spec's navigation vs functional-effect; recovery/restoration breadth
+        # stays governed by the caller's local burst cap). The deficit round-robin guarantees each class
+        # bounded service so neither is starved; the existing ranking is kept WITHIN each class:
+        #   nav    -- a control with a page-leaving target; ranked route-novel first.
+        #   effect -- an in-page control with no navigation target (opens a modal/editor in place); ranked
+        #             PAGE-LEVEL before per-record, i.e. the one genuinely-distinct action (a create/"new")
+        #             before the N near-DUPLICATE per-record actions (edit-this-row) that share one contract
+        #             shape -- "distinguish genuinely different pending actions from duplicated controls."
+        nav = [i for i in local_candidates if target(i)]
+        effect = [i for i in local_candidates if not target(i)]
+        nav.sort(key=lambda i: 0 if route_pattern(target(i)).split("?")[0] not in seen else 1)
+        effect.sort(key=lambda i: 0 if not _in_record_container(self.frontier[i].action.css_path) else 1)
+        classes: dict[str, list[int]] = {"nav": nav, "effect": effect}
+        # Tie-break toward EFFECT (equal deficits, e.g. first arrival at a page): drive the page-level
+        # functional control BEFORE navigating away, so a visit is never spent leaving a page without
+        # exercising its own distinct action. Navigation still gets bounded service via the deficit (the
+        # next pick after an effect goes to nav), so a link-driven app's navigation is not starved.
+        tiebreak = {"nav": 0, "effect": 1}
+        eligible = [c for c in classes if classes[c]]
+        if not eligible:
+            return local_candidates[0]
+        chosen = max(eligible, key=lambda c: (self._class_deficit.get(c, 0), tiebreak[c]))
+        for c in eligible:
+            if c != chosen:
+                self._class_deficit[c] = self._class_deficit.get(c, 0) + 1
+                self._class_wait[c] += 1
+                if self._class_wait[c] > len(eligible):
+                    self._sched_starvation_events += 1
+            else:
+                self._class_wait[c] = 0
+        self._class_deficit[chosen] = 0
+        self._class_service[chosen] += 1
+        import os as _os
+        if _os.environ.get("AGENT1_SCHED_DBG"):
+            import sys as _sys
+            _sys.stderr.write(f"[SCHED] classes={{nav:{len(nav)},effect:{len(effect)}}} "
+                              f"deficit={dict(self._class_deficit)} served={chosen}\n")
+        return classes[chosen][0]
+
     def _explore_persistent(self, browser: Browser) -> None:
         planner = (AreaTourPlanner(prefix_reuse=self.config.state_reuse == "prefix")
                    if self.config.policy == "hierarchical" else None)
@@ -2906,31 +2970,33 @@ class Explorer:
                             # breadth; prefer a local control that reaches a novel route (a page's effect-
                             # producing control) so the standing form/write deprioritization cannot strand it.
                             seen = {route_pattern(o.url).split("?")[0] for o in self.artifact.observations}
-                            novel = [i for i in local_candidates
-                                     if route_pattern(self.frontier[i].action.target or "").split("?")[0]
-                                     not in seen]
-                            effect = ([i for i in local_candidates
-                                       if not (self.frontier[i].action.target or "").strip()]
-                                      if self.config.prefer_effect_controls else [])
-                            if effect:
-                                # Exhaust the current page's in-page EFFECT controls (no navigation target:
-                                # a button/onclick/role=button that acts in place -- opens a modal, swaps an
-                                # iframe/object, reveals an editor form) BEFORE following a page-leaving link.
-                                # Such a control exposes a surface no enumerated link exposes; a route-novel
-                                # link only moves to the next page, which stays on the frontier and is still
-                                # reachable afterwards. Among effect controls, drive the PAGE-LEVEL ones
-                                # before per-record ones: a control inside a repeating record container (a
-                                # table row / list item) is one of N identical per-row actions that would
-                                # otherwise crowd out the single page-level action (e.g. a create/"new"
-                                # control) in frontier order and starve it. Keying on the record container is
-                                # structural -- never a label, route value, or framework name. The frontier
-                                # holds only un-attempted items and control_signature dedups per distinct
-                                # control, so each effect control (and each decoy) costs at most one action.
-                                page_level = [i for i in effect
-                                              if not _in_record_container(self.frontier[i].action.css_path)]
-                                local_index = (page_level or effect)[0]
+                            if self.config.fair_frontier_scheduling:
+                                # Fairness-aware pick: deficit round-robin across scheduling classes
+                                # (navigation vs in-page functional effect) so neither can be starved, with
+                                # the novelty/structure ranking kept WITHIN each class. Supersedes the static
+                                # effect/novel ordering.
+                                local_index = self._fair_local_pick(local_candidates, seen)
                             else:
-                                local_index = novel[0] if novel else local_candidates[0]
+                                novel = [i for i in local_candidates
+                                         if route_pattern(self.frontier[i].action.target or "").split("?")[0]
+                                         not in seen]
+                                effect = ([i for i in local_candidates
+                                           if not (self.frontier[i].action.target or "").strip()]
+                                          if self.config.prefer_effect_controls else [])
+                                if effect:
+                                    # Exhaust the current page's in-page EFFECT controls (no navigation
+                                    # target: a button/onclick/role=button that acts in place -- opens a
+                                    # modal, swaps an iframe/object, reveals an editor form) BEFORE following
+                                    # a page-leaving link. Among effect controls, drive the PAGE-LEVEL ones
+                                    # before per-record ones (a control inside a table row / list item is one
+                                    # of N identical per-row actions that would otherwise crowd out the single
+                                    # page-level create/"new" control). NOTE: static priority -- this starves
+                                    # navigation on link-driven apps (see fair_frontier_scheduling).
+                                    page_level = [i for i in effect
+                                                  if not _in_record_container(self.frontier[i].action.css_path)]
+                                    local_index = (page_level or effect)[0]
+                                else:
+                                    local_index = novel[0] if novel else local_candidates[0]
                         elif local_candidates:
                             local_index = local_candidates[0]
                 chosen_index = selected_index if selected_index is not None else (local_index if local_index is not None else 0)

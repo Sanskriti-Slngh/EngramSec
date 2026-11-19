@@ -209,6 +209,19 @@ class RunConfig(BaseModel):
     # modal editors; a safe default needs a reserved effect-budget/interleave. See
     # docs/agent1_discovery_design.md section 4.
     prefer_effect_controls: bool = False
+    # Opt-in (default off -> frozen baseline). Fairness-aware frontier scheduling. The two earlier static
+    # rules each starved one class of work: frontier order starves page-level CREATE behind per-record EDIT
+    # (dev fixture), and unconditional effect priority starves NAVIGATION links (real siyucms admin). This
+    # flag replaces the static local-sweep ordering with a DEFICIT ROUND-ROBIN across logical scheduling
+    # CLASSES -- navigation (page-leaving links) and functional-effect (in-page modal/editor controls) --
+    # so every eligible class gets bounded service and none is indefinitely starved (bound = #classes). The
+    # existing novelty/structure ranking is kept WITHIN each class: navigation prefers route-novel targets;
+    # effect prefers page-level over per-record (table-row/list-item) controls via _in_record_container.
+    # Local-vs-global breadth (the recovery/restoration class) stays governed by the local burst cap, which
+    # is itself a bounded-service guarantee, so no class is excluded from action accounting. Generic: it
+    # keys on nav-vs-in-place and page-level-vs-per-record, never a label, route value, %, or framework.
+    # When on, it supersedes prefer_effect_controls in the local sweep.
+    fair_frontier_scheduling: bool = False
     # Opt-in (default off -> frozen baseline). A history-mode SPA (Vue/React router) changes the route
     # CLIENT-SIDE on a click: the URL becomes e.g. /index -> /login but no page-load event fires, so the
     # post-click `wait_for_load_state("domcontentloaded")` returns immediately and the snapshot is taken

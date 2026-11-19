@@ -53,6 +53,9 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
                              "controls (modal/editor-opening buttons) over page-leaving links. Helps targets "
                              "whose editors are behind in-page modals; REGRESSES targets whose editors are "
                              "behind navigation links (see docs/agent1_discovery_design.md section 4).")
+    parser.add_argument("--fair-scheduling", action="store_true",
+                        help="fairness-aware frontier scheduling: deficit round-robin across navigation vs "
+                             "in-page effect classes so neither is starved. Supersedes --effect-controls.")
     parser.add_argument("--no-record-aware-graph", action="store_true",
                         help="omit experimental template and record-instance nodes")
     parser.add_argument("--context-label", default="anonymous")
@@ -207,6 +210,7 @@ def main(argv: list[str] | None = None) -> int:
                 auth_gate=not args.no_auth_gate,
                 prioritize_disclosure_controls=(False if args.no_disclosure_priority else None),
                 prefer_effect_controls=(True if args.effect_controls else None),
+                fair_frontier_scheduling=(True if args.fair_scheduling else None),
                 paid_calls_enabled=False,
             )
             try:

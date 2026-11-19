@@ -147,3 +147,50 @@ clean win on a purpose-built fixture, caught as a regression on the real applica
   until the downstream validator completes and reads it back.
 - Remaining miss at matched budget: 2/10 sections (the first/last menu groups) are not reached within 80
   actions — a menu-breadth budget limit, orthogonal to this fix and unchanged by it.
+
+## 6. The resolution — fairness-aware scheduling (`fair_frontier_scheduling`, the shipped default)
+
+§2–§4 left two OPPOSING single-rule failures: static frontier order starves the page-level CREATE behind
+per-record EDIT controls (dev fixture), while unconditional effect priority starves NAVIGATION links (real
+siyucms admin). No static ordering wins both. The resolution is one generic mechanism, not another static
+rule: a **deficit round-robin across scheduling classes** in the persistent local sweep
+(`Explorer._fair_local_pick`).
+
+**Mechanism.** Two classes of the current page's local candidates:
+- `nav` — a control with a page-leaving navigation target (a link); ranked route-novel first.
+- `effect` — an in-page control with no navigation target (opens a modal/editor in place); ranked
+  page-level before per-record (the one genuinely-distinct create above the N near-duplicate per-record
+  controls — "distinguish genuinely different pending actions from duplicated controls").
+
+Among the classes with an eligible candidate, serve the one owed the most service (highest deficit); ties
+break toward `effect` so a page's own distinct action is driven before navigating away. The served class
+resets its deficit to 0; every other eligible class accrues +1. A class eligible but unserved therefore
+waits at most (#eligible − 1) picks — **bounded, measurable starvation** (`_sched_starvation_events`, 0 in
+every run). Local-vs-global breadth (the recovery/restoration class) stays governed by the existing burst
+cap, so no class is excluded from action accounting. Keys on nav-vs-in-place and page-level-vs-per-record —
+never a label, route value, percentage, or framework. Enabled in `general`/`pentest`; `default` frozen.
+
+**Measured (matched budget; dev fixtures tuned the design, real targets used once for evaluation):**
+
+| scenario | baseline | unconditional effect | **fair (shipped)** |
+|---|---|---|---|
+| primary fixture — create / edit forms | 1 / 8 | 8 / 8 | **8 / 8** |
+| held-out fixture — create / edit forms | 7 / 7 | 9 / 0 | 9 / 0 |
+| **siyucms admin** — editor/create forms (URLs) | 3 (2) | **0 (1) — regression** | **5 (4)** |
+| **white-jotter** — form contracts / routes | 1 / 2 | 1 / 2 | **1 / 2** |
+
+Fair **recovers the create gain** (primary 1→8) with **edit held** (8→8), **reverses the siyucms
+regression AND exceeds baseline there** (effect 0 → fair 5 > baseline 3; it drives in-page modal editors
+*and* navigates), and is **neutral on white-jotter** (no transfer regression). Allocation is balanced
+(siyucms effect:24/nav:23; primary nav:10/effect:9) and starvation events are 0. Fixture runs are
+deterministic across repeats; the live admin shows minor run-to-run variation in the absolute count, but the
+ordering fair ≥ baseline > effect is robust. Raw fixture runs: `reports/agent1_sched_matrix.json`;
+per-application breakdown: `reports/agent1_sched_comparison.md`.
+
+**Residual, reported not hidden.** On the held-out single-page app (no navigation class; 30 near-duplicate
+per-record edit controls) fair matches unconditional effect: create 7→9 but per-record edit 7→0. The
+per-record controls share ONE `/update` contract shape, which is still captured; what drops is redundant
+per-instance coverage of that shape, consistent with the "duplicated controls" ranking. Splitting `effect`
+into page-level/per-record sub-classes (a 3-class round-robin) was measured and REJECTED: it restored
+held-out edit (7/7) but cut the primary create gain in half (8→5), losing the core objective. The 2-class
+design is kept because it best achieves the primary goal with no real-target regression.
