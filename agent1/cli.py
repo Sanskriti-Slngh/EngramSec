@@ -56,6 +56,9 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--fair-scheduling", action="store_true",
                         help="fairness-aware frontier scheduling: deficit round-robin across navigation vs "
                              "in-page effect classes so neither is starved. Supersedes --effect-controls.")
+    parser.add_argument("--no-fair-scheduling", action="store_true",
+                        help="force fairness-aware scheduling OFF even when the profile enables it "
+                             "(general/pentest default it ON) -- for before/after comparison.")
     parser.add_argument("--no-record-aware-graph", action="store_true",
                         help="omit experimental template and record-instance nodes")
     parser.add_argument("--context-label", default="anonymous")
@@ -210,7 +213,8 @@ def main(argv: list[str] | None = None) -> int:
                 auth_gate=not args.no_auth_gate,
                 prioritize_disclosure_controls=(False if args.no_disclosure_priority else None),
                 prefer_effect_controls=(True if args.effect_controls else None),
-                fair_frontier_scheduling=(True if args.fair_scheduling else None),
+                fair_frontier_scheduling=(False if args.no_fair_scheduling
+                                          else (True if args.fair_scheduling else None)),
                 paid_calls_enabled=False,
             )
             try:

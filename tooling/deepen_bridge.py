@@ -22,6 +22,7 @@ of deeper recon finds an effect that does not exist.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -132,6 +133,8 @@ def agent1_map(base: str, out_dir: Path, *, seconds: int = 90, pentest: bool = F
            "--ignore-https-errors", "--no-auth-gate", "--attestation", attestation]
     if storage_state:
         cmd += ["--storage-state", str(storage_state)]
+    if os.environ.get("AGENT1_NO_FAIR"):   # before/after comparison: force the fair scheduler OFF
+        cmd += ["--no-fair-scheduling"]
     ok, _out = _run(cmd, timeout=seconds + 90)
     ck = out_dir / "checkpoint.json"
     return ck if ck.exists() else None
@@ -140,6 +143,8 @@ def agent1_map(base: str, out_dir: Path, *, seconds: int = 90, pentest: bool = F
 def agent1_deepen(checkpoint: Path, query: str, *, seconds: int = 120) -> Optional[Path]:
     """Targeted deepen on a feature label. Returns the refreshed graph_a.json (or None)."""
     checkpoint = Path(checkpoint)
+    # deepen RESUMES the checkpoint's stored config, so the map's --no-fair-scheduling (AGENT1_NO_FAIR)
+    # is inherited here automatically; no flag needed on the deepen subcommand.
     cmd = [sys.executable, "-m", "agent1.cli", "deepen", "--checkpoint", str(checkpoint),
            "--query", query, "--seconds", str(seconds)]
     ok, _out = _run(cmd, timeout=seconds + 90)

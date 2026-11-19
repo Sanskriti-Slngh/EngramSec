@@ -187,10 +187,39 @@ deterministic across repeats; the live admin shows minor run-to-run variation in
 ordering fair ≥ baseline > effect is robust. Raw fixture runs: `reports/agent1_sched_matrix.json`;
 per-application breakdown: `reports/agent1_sched_comparison.md`.
 
-**Residual, reported not hidden.** On the held-out single-page app (no navigation class; 30 near-duplicate
-per-record edit controls) fair matches unconditional effect: create 7→9 but per-record edit 7→0. The
-per-record controls share ONE `/update` contract shape, which is still captured; what drops is redundant
-per-instance coverage of that shape, consistent with the "duplicated controls" ranking. Splitting `effect`
-into page-level/per-record sub-classes (a 3-class round-robin) was measured and REJECTED: it restored
-held-out edit (7/7) but cut the primary create gain in half (8→5), losing the core objective. The 2-class
-design is kept because it best achieves the primary goal with no real-target regression.
+**Residual — a genuine operation-family loss, reported not hidden.** On the held-out single-page app (no
+navigation class; 30 per-record edit controls on one URL) fair captures create 7→9 but per-record edit 7→0.
+Grouping captured forms by contract SHAPE (method + path template + field set) shows this is **not** merely
+redundant per-instance loss: baseline captures **2 unique shapes** — `create` (POST `/panel{N}/save`, fields
+{detail,kind,name,rank}) and `edit` (POST `/panel{N}/update`, fields {id,name}) — while fair captures **1**,
+losing the entire `/update` operation family (0 of that shape). The cause: the zero-starvation guarantee holds
+BETWEEN the nav and effect classes, but WITHIN the effect class page-level is ranked strictly above
+per-record, so on a single-page app whose only route to the edit family is per-record controls, that family
+can be starved before budget runs out. On the primary fixture fair keeps both families (create 8, edit 8)
+because its sections are separate pages the crawler revisits — the edit controls are re-reached there.
+Splitting `effect` into page-level/per-record sub-classes (a 3-class round-robin) was measured and REJECTED:
+it restored held-out edit to 7/7 but HALVED the primary create gain (8→5), losing the core objective. The
+2-class design is kept for the primary goal; the intra-effect operation-family fairness is tracked as
+follow-up work (§7).
+
+## 7. Follow-up — intra-effect operation-family fairness, and the end-to-end result
+
+Two open items from §6, both measured not assumed:
+
+1. **Intra-effect operation-family starvation (the held-out edit 7→0).** The deficit round-robin bounds
+   starvation BETWEEN the nav and effect classes, but WITHIN the effect class page-level is ranked strictly
+   above per-record, so a distinct operation family reachable only via per-record controls (the `/update`
+   family on a single-page app) can be starved. Contract-shape analysis confirmed this is a genuine
+   family loss (baseline 2 shapes → fair 1), not duplicate-instance loss. The naive fix (a 3-class split)
+   regressed the primary goal (create 8→5), so it is not shipped. A proper fix is a weighted/aged sub-rotation
+   inside the effect class that guarantees each distinct contract SHAPE bounded service without demoting the
+   genuinely-distinct page-level action — to be designed and validated on the dev fixtures before shipping.
+
+2. **End-to-end confirmed-vulnerability recall (the question that matters).** Running the full pipeline
+   (Agent 1 → contract recovery → vuln tooling) OFF vs ON at frozen `5303475`, fair did **not** raise
+   confirmed recall: siyucms 4=4, white-jotter 4=4 (identical), comfyui 0-vs-1 (a stochastic generator draw,
+   not a scheduler effect). Fair improves REACH (siyucms editor contracts 3→5) but the remaining vuln misses
+   are blocked upstream/downstream of the scheduler (auth transport, OOB verification, exploit-execution
+   precision). Full breakdown + earliest-blocking-layer table: `reports/agent1_e2e_eval.md`. Net: fair is a
+   validated reach/scheduling improvement, but reach is not the binding constraint on vulnerability recall
+   today.
