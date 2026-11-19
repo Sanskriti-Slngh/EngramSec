@@ -213,6 +213,31 @@ def _try_deepen(ep: dict, ctx: dict, vc: str, diagnosis: str):
             for c in recovered:
                 ctx["ledger"].record(method=c.method, path=c.path, status=Status.PARTIAL_CONTRACT,
                                      fields=c.fields, source="form-driver")
+            # EFFECT-LOCATION: from Agent 1's OWN observed surfaces, discover where each recovered write's
+            # content later becomes observable -- a same-collection id page (path pairing) OR a
+            # cross-namespace front-end page (the nonce-search, for a site-config/template write that renders
+            # on an unrelated page). Populate ctx["render_relationships"] so build_from_structure targets the
+            # real render surface instead of guessing from the write path. This connects render_discovery
+            # (which already consumes Agent 1's artifact) to the verifier -- previously it was never invoked.
+            try:
+                from . import render_discovery as RD
+                art = RD.load_artifact(ck.parent)
+                if art:
+                    _auth = (TR.Auth(kind="cookie", jar=ctx["_agent_auth_jar"])
+                             if ctx.get("_agent_auth_jar") else None)
+                    rels = dict(ctx.get("render_relationships") or {})
+                    for c in recovered:
+                        if c.method in ("POST", "PUT", "PATCH") and c.fields \
+                                and c.path.split("?")[0].rstrip("/") not in rels:
+                            rel, _att = RD.discover_render_relationship(
+                                ctx["base"], c, art, auth=_auth, use_model=False)
+                            if rel is not None:
+                                rels[c.path.split("?")[0].rstrip("/")] = rel
+                                print(f"      [outer-loop] effect-location: {c.path} content renders at "
+                                      f"{rel.render_template} ({rel.source})")
+                    ctx["render_relationships"] = rels
+            except Exception as _e:
+                pass
             ok, prox, detail = retry(recovered)
             if ok:
                 print(f"      [outer-loop] CONFIRMED after deterministic form-driver recovery")

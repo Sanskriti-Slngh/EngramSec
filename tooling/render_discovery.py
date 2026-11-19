@@ -173,6 +173,71 @@ def observed_render_surfaces(artifact: dict, auth_zone: str = "") -> list[Render
     return sorted(seen.values(), key=lambda s: (not s.public, not s.noun, len(s.prereq_params)))
 
 
+def observed_read_surfaces(artifact: dict, auth_zone: str = "", limit: int = 80) -> list[str]:
+    """EVERY GET surface Agent 1 observed, as candidate effect-OBSERVATION points for the nonce-search --
+    not only id-keyed item pages. The cross-namespace write->render edge (a site-config / template write
+    that surfaces on an unrelated front-end page, an upload that appears at a different path) lands on a
+    plain page that shares no segment or id with the write, so `observed_render_surfaces` (item-detail only)
+    and `candidates_for` (shared-segment only) cannot see it; this broad inventory can. Numeric path
+    segments and id-like query params are templated to {id} so one entry covers all instances. Ordered
+    public/front-end first (a real public sink beats an admin preview)."""
+    seen: dict[str, tuple[str, bool, str]] = {}
+
+    def add(u: Optional[str]) -> None:
+        if not u:
+            return
+        p = urlsplit(u)
+        if p.scheme and p.netloc and p.path.startswith("/") is False:
+            return
+        segs = [re.sub(r"^\d+(\.\w+)?$", "{id}", s) for s in p.path.split("/")]
+        path = "/".join(segs)
+        q = [(k, "{id}" if _IDPARAM.match(k) else v) for k, v in parse_qsl(p.query, keep_blank_values=True)]
+        qs = "&".join(f"{k}={v}" for k, v in q)
+        tmpl = path + (f"?{qs}" if qs else "")
+        if tmpl and tmpl not in seen:
+            public = not (auth_zone and p.path.startswith(auth_zone))
+            seen[tmpl] = (tmpl, public, p.path)
+
+    for o in artifact.get("observations", []) + artifact.get("replay_observations", []):
+        add(o.get("url"))
+        for c in o.get("controls", []):
+            if c.get("kind") == "link":
+                add(c.get("target") or c.get("href") or c.get("url"))
+    for u in _observed_urls(artifact):
+        add(u)
+    ordered = sorted(seen.values(), key=lambda t: (not t[1], t[2]))
+    return [t[0] for t in ordered][:limit]
+
+
+def discover_effect_location(base: str, contract: CD.Contract, artifact: dict, *,
+                             auth: Optional[T.Auth] = None, content_field: Optional[str] = None,
+                             auth_zone: str = "", field_overrides: Optional[dict] = None,
+                             max_reads: int = 80) -> tuple[Optional[RenderRelationship], list]:
+    """Generic CROSS-NAMESPACE effect-location discovery: PLANT a benign nonce through `contract` (reach-
+    completed from server feedback) and SEARCH every surface Agent 1 already observed for where the nonce
+    becomes observable -- regardless of path-segment overlap or id-keying. Reuses `validate_reach` +
+    `generic_readback` (no new crawler, no new write primitive). Label-free: it searches for a RANDOM benign
+    nonce, never a payload or a vuln hint. Returns (RenderRelationship|None, attempts); a None with a
+    non-empty attempts list is an UNRESOLVED graph obligation (the write landed but no effect was located)."""
+    from .xtools.xssprobe import pick_content_field
+    cf = content_field or pick_content_field(contract.fields)
+    reads = observed_read_surfaces(artifact, auth_zone=auth_zone, limit=max_reads)
+    if not reads:
+        return None, []
+    res = RV.validate_reach(base, contract, auth=auth, marker_field=cf, read_patterns=reads,
+                            field_overrides=field_overrides, vuln_class="xss", use_model=False)
+    where = getattr(res.contract, "readback", None)
+    attempts = [{"template": "nonce-search", "surfaces_scanned": len(reads),
+                 "status": res.status, "readback": where, "evidence": res.evidence}]
+    if res.status == "VALIDATED" and where:
+        rel = RenderRelationship(
+            endpoint=contract.path, render_template=where, create_overrides=dict(field_overrides or {}),
+            readback_locator=where, status="VALIDATED", noun=_noun(where),
+            evidence=res.evidence, source="agent1-effect-location")
+        return rel, attempts
+    return None, attempts
+
+
 # --- pair a write contract with its render surface + prerequisites ----------------
 
 @dataclass
@@ -230,7 +295,15 @@ def discover_render_relationship(base: str, contract: CD.Contract, artifact: dic
                 readback_locator=res.contract.readback, status="VALIDATED", noun=c.surface.noun,
                 evidence=res.evidence, source="agent1-observation")
             return rel, attempts
-    return None, attempts
+    # Path-segment pairing found no validated render surface (or there were no same-collection candidates at
+    # all -- a cross-namespace write like a site-config/template edit). Fall back to the generic nonce-search
+    # effect-location pass over EVERY observed read surface. The overrides from the best path candidate (if
+    # any) still help the write land in a renderable context.
+    ov = cands[0].overrides if cands else {}
+    rel, more = discover_effect_location(base, contract, artifact, auth=auth, content_field=cf,
+                                         auth_zone=auth_zone, field_overrides=ov)
+    attempts += more
+    return rel, attempts
 
 
 # --- persistence (next to Agent 1's map = part of its output) ---------------------
