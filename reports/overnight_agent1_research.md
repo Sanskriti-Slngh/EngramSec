@@ -80,7 +80,22 @@ Refined counts (semantic split): **14 BUDGET_STARVATION + 1 PREREQUISITE = 15 bu
 
 Root cause (proven, not guessed): on write-unlock fixtures the dedup suppressed section-nav links **to routes not yet visited**, so the frontier emptied early (`frontier_empty` at 31 actions vs 100), the write-sweep never ran (`promotable=0`), and the broad section surface was never visited — losing even always-reachable caps. The mechanism interfered with a different app structure exactly as the spec warns.
 
-*C1 v2 (fix):* suppress a chrome link **only when its target route is already observed** — never a link to unvisited surface (a section first seen deep, or one a write just unlocked is always kept). Principled correctness fix, not tuning. Sanity (1 trial, 50s): workflow back to **.857/.778** (write-sweep restored, dedup still firing dup_supp=125); gated_get **.93/.90** (win preserved). Full 3-trial A/B `b959xxmht` running to confirm no regression on workflow/branch/saturated fixtures.
+*C1 v2 (fix):* suppress a chrome link **only when its target route is already observed** — never a link to unvisited surface (a section first seen deep, or one a write just unlocked is always kept). Principled correctness fix, not tuning. **Confirmed (3 trials, `b959xxmht`):** gated_get .786→**1.00** (deep .70→1.00); breadth_starved .70→.72; workflow .857→.857; branch 1.0→1.0; asset_storm 1.0→1.0. **DECISION: KEEP (safe gated flag).** One clear win (gated_get-class: deep surface stranded behind nav-chrome re-enqueue), zero regression.
+
+### B / C2 — template-novelty priority (schema flag `template_novelty_priority`, default OFF)
+Hypothesis: boost a control whose target route-TEMPLATE is novel + cancel its depth penalty → descend deep distinct subtrees (breadth_starved hub children). Full arm matrix (recall, 3 trials, `bmxwkvu4r`):
+
+| Fixture | baseline | C1 | C2 | C1+C2 |
+|---|---|---|---|---|
+| gated_get | .786 | **1.00** | .786 | .929 |
+| breadth_starved | .70 | .72 | .68 | **.74** |
+| workflow | .857 | .857 | **.714** | **.571** |
+| branch | 1.0 | 1.0 | 1.0 | **.917** |
+| asset_storm | 1.0 | 1.0 | 1.0 | 1.0 |
+
+**DECISION: NO-GO.** C2 alone regresses the write-unlock workflow fixture and doesn't help gated_get; combined wins breadth_starved but regresses workflow/branch and *lowers* gated_get below C1-alone. Trace cause: the template boost + depth-penalty cancel pulls selection toward novel-template nav links and away from the write-sweep (workflow loses feedback_submit, task_create, project_members) — two mechanisms interfering, the exact failure mode the spec warns of. Flag kept OFF, documented; **C1 carried forward alone.**
+
+**Residual (honest):** breadth_starved's ~10 template-distinct deep caps (ops_*, reports_funnel_detail, reports_*_detail) are reachable by template-boosting only at the cost of write-fixture regressions. No safe mechanism found that cracks deep-hub descent *and* preserves write-unlock coverage. Reported as an open bottleneck, not chased with further heuristic tuning (spec §13).
 
 ---
 

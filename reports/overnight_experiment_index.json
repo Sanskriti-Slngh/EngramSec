@@ -47,7 +47,23 @@
       "hypothesis": "boosting controls whose target route-TEMPLATE is novel and cancelling their depth penalty lets the crawler descend deep distinct functional subtrees (breadth_starved hub children) that the flat depth penalty strands behind breadth",
       "flag": "template_novelty_priority=True",
       "command": ".venv/bin/python -m evaluation.coverage_ab --trials 3 --seconds 60 --arms template_novelty,chrome_dedup_template",
-      "status": "pending (after test suite)",
+      "status": "done",
+      "run_id": "bmxwkvu4r",
+      "result_matrix_recall": {
+        "workflow_lab": {"baseline": 0.857, "C1": 0.857, "C2": 0.714, "C1+C2": 0.571},
+        "branch_lab": {"baseline": 1.0, "C1": 1.0, "C2": 1.0, "C1+C2": 0.917},
+        "breadth_starved_lab": {"baseline": 0.70, "C1": 0.72, "C2": 0.68, "C1+C2": 0.74},
+        "gated_get_lab": {"baseline": 0.786, "C1": 1.0, "C2": 0.786, "C1+C2": 0.929},
+        "asset_storm_lab": {"baseline": 1.0, "C1": 1.0, "C2": 1.0, "C1+C2": 1.0}
+      },
+      "decision": "NO-GO. C2 alone regresses the write-unlock workflow fixture (.857->.714) and doesn't help gated_get; combined gets best breadth_starved (.74) but regresses workflow (.571), branch (.917) and lowers gated_get below C1-alone. The template-novelty boost pulls selection toward novel-template links and away from the write-sweep -> interference. Flag kept OFF, documented. C1 carried forward alone."
+    },
+    {
+      "id": "C1_transfer_spa_router",
+      "hypothesis": "C1 (chrome dedup) transfers to a structurally-different held-out app (client-routed SPA)",
+      "command": ".venv/bin/python -m evaluation.coverage_transfer --trials 3 --seconds 60 --arms baseline,chrome_dedup",
+      "run_id": "bhcvylp67",
+      "status": "running",
       "decision": "pending"
     }
   ]
