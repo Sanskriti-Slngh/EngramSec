@@ -59,6 +59,15 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--no-fair-scheduling", action="store_true",
                         help="force fairness-aware scheduling OFF even when the profile enables it "
                              "(general/pentest default it ON) -- for before/after comparison.")
+    parser.add_argument("--global-chrome-dedup", action="store_true",
+                        help="OPT-IN (off by default): under the coverage policy, suppress re-enqueueing the "
+                             "same already-visited site-chrome (nav/header/footer) link from every page. "
+                             "Context-scoped (per session) so cross-zone surfaces are preserved. Frees budget "
+                             "for deeper distinct surface on nav-chrome-heavy apps.")
+    parser.add_argument("--template-novelty", action="store_true",
+                        help="OPT-IN (off by default): under the coverage policy, prioritize a control whose "
+                             "target route-template is novel (a new operation family) and cancel its depth "
+                             "penalty, so a distinct deep functional subtree is not stranded behind breadth.")
     parser.add_argument("--no-record-aware-graph", action="store_true",
                         help="omit experimental template and record-instance nodes")
     parser.add_argument("--context-label", default="anonymous")
@@ -215,6 +224,8 @@ def main(argv: list[str] | None = None) -> int:
                 prefer_effect_controls=(True if args.effect_controls else None),
                 fair_frontier_scheduling=(False if args.no_fair_scheduling
                                           else (True if args.fair_scheduling else None)),
+                global_chrome_frontier_dedup=(True if args.global_chrome_dedup else None),
+                template_novelty_priority=(True if args.template_novelty else None),
                 paid_calls_enabled=False,
             )
             try:
