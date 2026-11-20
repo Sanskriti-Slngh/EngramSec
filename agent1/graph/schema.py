@@ -243,7 +243,27 @@ class RunConfig(BaseModel):
     # for being deep. A new INSTANCE of an already-seen template (the 2nd..Nth record in a list) gets nothing,
     # so breadth enumeration is naturally throttled. Structural (route template only), bounded (each template
     # boosted once), order-only; never a label, business name, %, or framework.
+    # EVALUATED NO-GO (overnight campaign): the boost + depth-penalty cancel pulls selection toward novel-
+    # template nav and away from the write-sweep, regressing write-unlock fixtures (workflow .857->.714 alone,
+    # .571 combined with chrome-dedup) while helping only breadth_starved. Kept OFF + isolated for ablation
+    # reproducibility; do not enable. See reports/overnight_agent1_research.md.
     template_novelty_priority: bool = False
+    # Opt-in (default off -> frozen baseline). Saturation-aware breadth-instance throttle under the `coverage`
+    # policy. A record list (one route template, many instances: /products/{instance}) contributes essentially
+    # one capability (an item view) no matter how many rows are visited; past the first few, each additional
+    # instance is redundant breadth that competes with -- and strands -- distinct deep functional surface at
+    # the budget deadline. This flag DEPRIORITIZES (never removes) the (K+1)-th and later enqueued instances of
+    # an already-sampled list template, so the first K are still explored (the honest value of a uniform list)
+    # but budget then flows to unvisited distinct templates/depth. SUPPRESSION-style (a penalty), not a boost,
+    # and it keys only on record-list templates (route_pattern yielding an {instance}/{id} segment), so forms,
+    # writes and non-list navigation are untouched -- avoiding the write-sweep interference that a novelty
+    # BOOST (template_novelty_priority) caused. Structural, bounded, order-only.
+    # EVALUATED NO-GO (overnight campaign): it safely avoids the write regression (workflow held at .857) but
+    # does NOT improve the target (breadth_starved .70->.68, alone and with chrome-dedup) -- throttling breadth
+    # frees budget but does not redirect it to the DEPTH where the stranded hub children live. Kept OFF +
+    # isolated for ablation reproducibility; do not enable. See reports/overnight_agent1_research.md.
+    breadth_instance_throttle: bool = False
+    breadth_instance_keep: int = Field(default=2, ge=1, le=20)  # K: instances of a list template kept at full priority
     # Opt-in (default off -> frozen baseline). A history-mode SPA (Vue/React router) changes the route
     # CLIENT-SIDE on a click: the URL becomes e.g. /index -> /login but no page-load event fires, so the
     # post-click `wait_for_load_state("domcontentloaded")` returns immediately and the snapshot is taken

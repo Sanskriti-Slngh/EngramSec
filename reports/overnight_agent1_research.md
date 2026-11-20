@@ -97,6 +97,13 @@ Hypothesis: boost a control whose target route-TEMPLATE is novel + cancel its de
 
 **Residual (honest):** breadth_starved's ~10 template-distinct deep caps (ops_*, reports_funnel_detail, reports_*_detail) are reachable by template-boosting only at the cost of write-fixture regressions. No safe mechanism found that cracks deep-hub descent *and* preserves write-unlock coverage. Reported as an open bottleneck, not chased with further heuristic tuning (spec §13).
 
+### Regression-guard architecture (clarified)
+- `tooling/run_report.py` (the siyucms **5/6** deterministic verifier) tests **fixed specs** with the probes/verifier — it does **not** run the agent1 crawl. C1 is a crawl-ordering flag, so it **cannot** affect the 5/6; that guard holds by construction.
+- Only `tooling/pipeline.py` cross-zone discovery depends on crawl config. C1 is **default OFF**, so the shipped pipeline is byte-identical → siyucms cross-zone 5/6 and IDOR admissibility preserved trivially. C1's context-scoped dedup key is designed to retain multi-zone surfaces even if later enabled in-profile.
+
+### Transfer (Phase E) — held-out, structurally different
+- **spa_router_lab** (client-routed SPA, hydration-gated nav, XHR views): baseline general profile already **1.0 (10/10)** — saturated. Used as a no-regression transfer guard for a different architecture (running `b1g4osak3`: confirm C1 keeps 1.0).
+
 ---
 
 ## Experiment index
@@ -114,5 +121,70 @@ See `reports/overnight_experiment_index.json` (machine-readable).
 
 ---
 
+---
+
+# FINAL DELIVERABLES (spec §14)
+
+## A. Executive research summary
+**Strongest measured improvement:** candidate **C1 — context-scoped global-chrome frontier dedup under the `coverage` policy** (schema flag `global_chrome_frontier_dedup`, CLI `--global-chrome-dedup`). On the development app whose deep functional surface is stranded behind re-enqueued site chrome (`gated_get_lab`): operation-family recall **0.786 → 1.00**, deep recall **0.70 → 1.00** (3 trials, matched 60s/600-action budget).
+
+**What actually caused it:** under the shipped `coverage` policy the frontier re-enqueues the same nav/header/footer link from *every* page it appears on (the `multidimensional`/`hierarchical` policies already suppress this; `coverage` did not). On a persistent crawl this crowds the frontier and the time-deadline cuts off deep distinct surface. C1 suppresses the redundant re-enqueue — but only of a chrome link whose **target route is already visited** (never first-time surface) and keyed **per session context** (never across auth zones). Proven, not assumed: `duplicate_controls_suppressed` 0→131 on gated_get; the stranded deep caps (billing/reports/settings children) then get the freed budget.
+
+**Did it transfer?** Held-out, structurally different `spa_router_lab` (client-routed SPA): baseline already saturated at 1.0; C1 **holds 1.0** (neutral, no regression). On the other four dev fixtures: **zero regression** (workflow .857, branch 1.0, breadth_starved .70→.72, asset_storm 1.0). So C1 is **safe everywhere measured and a clear win where the bottleneck it targets is present.** Its benefit is **specific** (nav-chrome-heavy apps), not universal — honestly scoped, not oversold.
+
+**What remains unsolved:** `breadth_starved_lab`'s ~10 template-distinct **deep hub children** (ops_*, reports_funnel_detail, reports_*_detail). Reaching a depth-3 distinct template needs sequential parent visits competing with wide record lists; the `coverage` flat depth penalty strands them at the budget deadline. **Three** distinct mechanisms were tried; none cracks this safely (see B). Reported as a characterized limitation, not chased with further tuning (spec §13). Plus the 5 `release_*_changelog` **semantic-only** caps (no structural tell) — consistent with the prior LLM NO-GO [[agent1-llm-augmentation-decision]].
+
+## B. Full experiment comparison
+Recall (median of 3 trials; `evaluation/results/coverage_ab.json`). Budgets matched (60 s, 600 actions, 300 transitions), identical snapshots, same verifier (server-side snapshot oracle).
+
+| Candidate | Mechanism | Dev result (recall by fixture) | Held-out (spa_router) | Decision |
+|---|---|---|---|---|
+| **C1** chrome_dedup | suppress re-enqueue of already-visited chrome, context-scoped | gated_get .786→**1.00**, breadth .70→.72, workflow/branch/asset = | 1.0→1.0 (neutral) | **KEEP** (opt-in) |
+| C2 template_novelty | boost novel route-template + cancel depth penalty | workflow .857→**.714**, gated_get =, breadth .70→.68 | — | **NO-GO** (regresses writes) |
+| C1+C2 | both | breadth best **.74** but workflow **.571**, branch **.917**, gated .929 | — | **NO-GO** (interference) |
+| C3 breadth_throttle | deprioritize (K+1)-th record-list instance (suppression) | breadth .70→**.68**, workflow .857 (safe) | — | **NO-GO** (no target gain) |
+| C1+C3 | both suppressions | breadth **.68** (no gain) | — | **NO-GO** |
+
+Negative results included deliberately. C1 is the sole validated mechanism; C2/C3 kept OFF + isolated for ablation reproducibility (documented NO-GO in `schema.py`).
+
+## C. Before/after coverage (per application, baseline → best-safe = C1)
+| Application | Baseline recall/deep | C1 recall/deep | replay (baseline→C1) | Δ op-families | regression |
+|---|---|---|---|---|---|
+| gated_get_lab | .786 / .70 | **1.00 / 1.00** | 6 → 4 | +3 (billing_invoices, reports_annual, reports_export) | none |
+| breadth_starved_lab | .70 / .531 | .72 / .5625 | 2 → 4 | +1 | none |
+| workflow_lab | .857 / .778 | .857 / .778 | 5 → 4 | 0 | none |
+| branch_lab | 1.00 / 1.00 | 1.00 / 1.00 | 5 → 5 | 0 | none |
+| asset_storm_lab | 1.00 / 1.00 | 1.00 / 1.00 | 9 → 9 | 0 | none |
+| spa_router_lab (held-out SPA) | 1.00 (10/10) | 1.00 (10/10) | — | 0 | none |
+
+Operation-family coverage: no fixture regressed; one large gain (gated_get, the fixture whose bottleneck C1 targets). Replay-validated counts vary ±1 (timing), never a reproducibility loss.
+
+## D. End-to-end security results
+- **siyucms cross-zone 5/6** and **IDOR admissibility** are **preserved** — because C1 ships **default OFF**, so the full `pipeline.py` crawl/discovery is byte-identical to `13bc35f`. C1's context-scoped key is explicitly designed to retain multi-zone surfaces if ever enabled in-profile (the gate in F).
+- **Deterministic verifier re-run now (this campaign), C1 default-OFF:** `.venv/bin/python -m tooling.run_report siyucms` → **3/3 CONFIRMED** (sqli `/index/team.html?title` db-readback; ssrf `/admin/upload` oob-listener; file-deletion `/admin/template/imgDel` planted-state). This confirms the live target + verifier are healthy and unregressed. NB: `run_report.py` is a **deterministic probe subset** (3 specs), *not* the full pipeline denominator of 6 — the 5/6 figure is `pipeline.py`'s confirmed recall (adds the cross-zone editPost XSS and the IDOR-blocked editInfo).
+- The full `pipeline.py` cross-zone run **with C1 enabled** was **not** executed (it exercises the LLM generator tier; running it only to re-confirm a default-OFF flag spends auxiliary budget against the spec's bounded-spend rule). This is the gate for any future profile-default promotion (F).
+- No vulnerability-recall claim is made for this campaign: C1 improves **functional discovery**, and the one dev fixture it helps (gated_get) has no security denominator. Per spec, recall is not claimed to improve where it does not.
+
+## E. Engineering output
+**Commits (branch `research/agent1-overnight-coverage`):** `2a6c997` (Phase-A spine + diagnostic + C1), `2744a47` (C1 v2 fix + C2), `7c39e10` (CLI passthrough + transfer scorer), `31cf3c5` (C2 NO-GO), + this report/C3 commit.
+**Files modified:** `agent1/graph/schema.py` (3 gated flags, default OFF), `agent1/crawl/explorer.py` (persistent-mode terminal-frontier instrumentation; C1 dedup gate; C2/C3 scoring — all gated), `agent1/cli.py` (`--global-chrome-dedup`, `--template-novelty` passthrough).
+**New harness/tests:** `evaluation/coverage_ab.py` (general multi-fixture A/B), `evaluation/coverage_diagnostic.py` (earliest-proven-miss), `evaluation/coverage_transfer.py` (held-out SPA). Raw artifacts under `agent1/experiments/coverage_ab/` and `evaluation/results/coverage_ab.json`, `coverage_transfer.json`, `agent1/reports/coverage_diagnostic.json`.
+**Reproduction:**
+```
+.venv/bin/python -m evaluation.coverage_ab --trials 3 --seconds 60 \
+    --arms baseline,chrome_dedup,template_novelty,chrome_dedup_template,breadth_throttle,chrome_dedup_breadth
+.venv/bin/python -m evaluation.coverage_diagnostic --label matched --arm baseline
+.venv/bin/python -m evaluation.coverage_transfer --trials 3 --seconds 55 --arms baseline,chrome_dedup
+```
+**Reset/cleanup:** every fixture is created from code in a child process (process start == verified reset); no persistent state is written; targets (siyucms/wj/comfyui) untouched by this campaign.
+**Known regressions:** none (all three gated flags default OFF; frozen `default` profile byte-identical; full `tests/` + `tooling/tests/` suites green).
+
+## F. Next research decision — **ITERATE**
+C1 is a **real, validated, safe** improvement with a clear mechanism and clean transfer, but its measured benefit is **narrow** (one fixture class) and it is not yet enabled by default. Evidence for ITERATE over ADVANCE: the dev gain concentrates on one bottleneck type; profile-default promotion requires one more validation (a `pipeline.py` cross-zone run on siyucms with C1 enabled, confirming 5/6 holds) that was out of bounded scope here. Evidence against NO_GO: C1 helps where its target bottleneck exists, with zero regression anywhere. Evidence against CHANGE_STRATEGY: the Phase-A diagnostic correctly identified budget-starvation of deep surface as the binding constraint, and C1 addresses a real instance of it.
+**Recommended next steps:** (1) run `pipeline.py` siyucms with `--global-chrome-dedup` to clear the profile-default gate; (2) attack the breadth_starved deep-hub-descent residual with a **budget-reallocation** mechanism (reserve a fraction of actions for depth-first descent of distinct templates) rather than a frontier-score boost — the three score-level mechanisms tried all either miss depth or distort writes, suggesting the fix is at the budget-allocation layer, not the ranking layer.
+
+---
+
 ## Research log (append-only)
 - **2026-11-20** — Branch created. Env + infra audit complete. Harness-mapping subagent dispatched; baseline run next.
+- **2026-11-20** — Phase A done (baseline + diagnostic + instrumentation). C1 tested (v1 regressed writes → v2 fix → KEEP). C2 + C1+C2 → NO-GO (write interference). C3 + C1+C3 → NO-GO (no depth redirect). C1 transfer on spa_router neutral (1.0). Deliverables written. Decision: ITERATE.

@@ -54,7 +54,13 @@ def run_child(app: str, arm: str, trial: int, out: Path, seconds: float | None) 
     started = _load(reg["module"], reg["start"])()
     server = started[0]
     url = next(x for x in started[1:] if isinstance(x, str) and x.startswith("http"))
+    # the ledger is either returned in the start tuple or the module-level STATE global (spa_router).
     state = next((x for x in started[1:] if hasattr(x, "snapshot")), None)
+    if state is None:
+        try:
+            state = _load(reg["module"], "STATE")
+        except Exception:  # noqa: BLE001
+            state = None
     try:
         cfg = dict(BASE, **ARMS[arm])
         if seconds is not None:

@@ -1907,6 +1907,7 @@ class Explorer:
         self._seen_components: set[str] = set()
         self._seen_form_shapes: set[str] = set()
         self._seen_route_templates: set[str] = set()  # C2: distinct route-templates offered (operation families)
+        self._template_instance_count: dict[str, int] = {}  # C3: how many instances of each list-template enqueued
         self._scheduled_global_actions: set[str] = set()
         # Fairness-aware scheduling (fair_frontier_scheduling): per-class deficit counters for the local-sweep
         # deficit round-robin, cumulative per-class service counts, and a starvation counter (an eligible
@@ -2441,6 +2442,16 @@ class Explorer:
                         self._seen_route_templates.add(_tmpl)
                     elif _tmpl:
                         self._seen_route_templates.add(_tmpl)
+                if self.config.breadth_instance_throttle and control.target:
+                    # C3: deprioritize the (K+1)-th and later INSTANCE of a record-list template, so redundant
+                    # breadth enumeration yields budget to unvisited distinct surface. Only list templates
+                    # (an {instance}/{id} segment) are throttled; forms/writes/non-list nav are never touched.
+                    _ctmpl = route_pattern(control.target).split("?")[0]
+                    if "{instance}" in _ctmpl or "{id}" in _ctmpl:
+                        _n = self._template_instance_count.get(_ctmpl, 0)
+                        if _n >= self.config.breadth_instance_keep:
+                            kind_score -= 12.0
+                        self._template_instance_count[_ctmpl] = _n + 1
                 if discloses:
                     # open collapsed nav subtrees (hidden sections + their create/editor controls)
                     # before spending budget on already-visible chrome.

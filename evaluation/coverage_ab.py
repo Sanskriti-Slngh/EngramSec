@@ -53,6 +53,10 @@ ARMS: dict[str, dict[str, Any]] = {
     "template_novelty": {"template_novelty_priority": True},
     # C1+C2 combined (interaction check).
     "chrome_dedup_template": {"global_chrome_frontier_dedup": True, "template_novelty_priority": True},
+    # C3: saturation-aware breadth-instance throttle (suppression, not boost).
+    "breadth_throttle": {"breadth_instance_throttle": True},
+    # C1+C3 combined (the two suppression mechanisms).
+    "chrome_dedup_breadth": {"global_chrome_frontier_dedup": True, "breadth_instance_throttle": True},
 }
 
 
