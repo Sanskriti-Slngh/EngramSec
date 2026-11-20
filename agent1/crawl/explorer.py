@@ -3050,7 +3050,21 @@ class Explorer:
                                     local_index = novel[0] if novel else local_candidates[0]
                         elif local_candidates:
                             local_index = local_candidates[0]
-                chosen_index = selected_index if selected_index is not None else (local_index if local_index is not None else 0)
+                # CYCLE-2 locality-aware descent: when no local candidate and no planner choice, prefer a
+                # queued item that EXTENDS the current live path (a descendant) so restoration is a cheap
+                # prefix-reuse / history-return instead of a full root reload. Order-only; falls back to
+                # index-0 when nothing descends. (adaptive: only descend toward an unobserved template.)
+                descent_index = None
+                if (selected_index is None and local_index is None
+                        and (self.config.locality_aware_descent or self.config.adaptive_region_allocation)):
+                    descent_index = self._descent_pick(
+                        live, live_path, novel_only=self.config.adaptive_region_allocation)
+                chosen_index = (
+                    selected_index if selected_index is not None
+                    else local_index if local_index is not None
+                    else descent_index if descent_index is not None
+                    else 0
+                )
                 local = local_index is not None
                 item = self.frontier.pop(chosen_index)
                 local_burst = local_burst + 1 if local else 0
@@ -3657,6 +3671,45 @@ class Explorer:
             }
 
         return shape(expected) == shape(actual)
+
+    def _descent_pick(
+        self,
+        live: Observation | None,
+        live_path: list[ActionDescriptor] | None,
+        *,
+        novel_only: bool,
+    ) -> int | None:
+        """CYCLE-2 locality-aware descent: index of the queued frontier item whose return path strictly
+        EXTENDS the current live path (a descendant of where we already are), so its restoration reuses the
+        live prefix (``_reusable_live_prefix`` / ``_history_return``) instead of a full root reload. Picks
+        the DEEPEST eligible descendant, keeping the frontier's score order as the tie-break (iteration is
+        already score-sorted, strict ``>`` keeps the highest-scored among equally-deep). With ``novel_only``
+        (adaptive region allocation) only a descendant reaching an UNOBSERVED route-template qualifies; when
+        the current subtree offers no novel descendant it returns ``None`` -> the caller jumps to the
+        globally-best item (reallocate to a fresh region). Order-only; realises no saving unless
+        ``state_reuse='prefix'`` lets the cheap rungs fire in ``_attempt_frontier``."""
+        if live is None or not live_path:     # at root / no live prefix -> nothing to reuse
+            return None
+        live_sigs = [step.signature for step in live_path]
+        n = len(live_sigs)
+        observed = ({route_pattern(o.url).split("?")[0] for o in self.artifact.observations}
+                    if novel_only else set())
+        best_idx: int | None = None
+        best_depth = n
+        for i, candidate in enumerate(self.frontier):
+            path = candidate.path
+            if len(path) <= n:
+                continue
+            if [step.signature for step in path[:n]] != live_sigs:
+                continue
+            if novel_only:
+                target = candidate.action.target or ""
+                if not target or route_pattern(target).split("?")[0] in observed:
+                    continue
+            if len(path) > best_depth:
+                best_depth = len(path)
+                best_idx = i
+        return best_idx
 
     def _reusable_live_prefix(
         self,

@@ -138,6 +138,8 @@ def agent1_map(base: str, out_dir: Path, *, seconds: int = 90, pentest: bool = F
         cmd += ["--storage-state", str(storage_state)]
     if os.environ.get("AGENT1_NO_FAIR"):   # before/after comparison: force the fair scheduler OFF
         cmd += ["--no-fair-scheduling"]
+    if os.environ.get("AGENT1_CHROME_DEDUP"):   # C1 regression gate: run the pipeline crawl with the
+        cmd += ["--global-chrome-dedup"]        # context-scoped global-chrome dedup ON (default stays OFF)
     ok, _out = _run(cmd, timeout=seconds + 90)
     ck = out_dir / "checkpoint.json"
     return ck if ck.exists() else None

@@ -1,15 +1,15 @@
 {
  "label": "matched",
- "arm": "baseline",
+ "arm": "chrome_dedup",
  "per_fixture": {
   "workflow_lab": {
    "trials": 3,
    "exit_reasons": {
     "exploration_time_deadline": 3
    },
-   "advertised_unexecuted_median": 1897,
+   "advertised_unexecuted_median": 2388,
    "persistent_missed": {
-    "task_create": "BUDGET_STARVATION:breadth_saturation",
+    "task_create": "BUDGET_STARVATION:deep_stranded",
     "task_detail": "PREREQUISITE_INCOMPLETE"
    }
   },
@@ -18,7 +18,7 @@
    "exit_reasons": {
     "exploration_time_deadline": 3
    },
-   "advertised_unexecuted_median": 1971,
+   "advertised_unexecuted_median": 2654,
    "persistent_missed": {}
   },
   "breadth_starved_lab": {
@@ -26,7 +26,7 @@
    "exit_reasons": {
     "exploration_time_deadline": 3
    },
-   "advertised_unexecuted_median": 1756,
+   "advertised_unexecuted_median": 1718,
    "persistent_missed": {
     "ops_audit": "BUDGET_STARVATION:deep_stranded",
     "ops_audit_log": "BUDGET_STARVATION:deep_stranded",
@@ -37,7 +37,6 @@
     "release_27_changelog": "SEMANTIC_RESIDUAL",
     "release_33_changelog": "SEMANTIC_RESIDUAL",
     "release_3_changelog": "SEMANTIC_RESIDUAL",
-    "reports_funnel": "BUDGET_STARVATION:deep_stranded",
     "reports_funnel_detail": "BUDGET_STARVATION:deep_stranded",
     "reports_funnel_summary": "BUDGET_STARVATION:deep_stranded",
     "reports_retention_detail": "BUDGET_STARVATION:deep_stranded",
@@ -50,28 +49,25 @@
    "exit_reasons": {
     "exploration_time_deadline": 3
    },
-   "advertised_unexecuted_median": 1991,
-   "persistent_missed": {
-    "billing_invoices": "BUDGET_STARVATION:breadth_saturation",
-    "reports_annual": "BUDGET_STARVATION:breadth_saturation",
-    "reports_export": "BUDGET_STARVATION:breadth_saturation"
-   }
+   "advertised_unexecuted_median": 2075,
+   "persistent_missed": {}
   },
   "asset_storm_lab": {
    "trials": 3,
    "exit_reasons": {
     "exploration_time_deadline": 3
    },
-   "advertised_unexecuted_median": 206,
+   "advertised_unexecuted_median": 228,
    "persistent_missed": {}
   }
  },
  "ranked_blockers": {
-  "BUDGET_STARVATION": 14,
+  "BUDGET_STARVATION": 10,
   "PREREQUISITE_INCOMPLETE": 1,
   "SEMANTIC_RESIDUAL": 5
  },
  "recoverable_by_ordering": {
-  "breadth_starved_lab": 10
+  "workflow_lab": 1,
+  "breadth_starved_lab": 9
  }
 }

@@ -264,6 +264,27 @@ class RunConfig(BaseModel):
     # isolated for ablation reproducibility; do not enable. See reports/overnight_agent1_research.md.
     breadth_instance_throttle: bool = False
     breadth_instance_keep: int = Field(default=2, ge=1, le=20)  # K: instances of a list template kept at full priority
+    # Opt-in (default off -> frozen baseline). CYCLE-2 restoration-cost mechanism. Phase-2 budget accounting
+    # showed the shipped persistent `coverage` profile exits on the TIME deadline with ~half the budget spent
+    # on readiness-wait behind 20-28 full root reloads (`root_reloads_avoided=0`), because `state_reuse="root"`
+    # keeps prefix-reuse/history-return dormant AND the persistent global pick takes the best-SCORED frontier
+    # item (index 0), which is rarely a descendant of the current live page, so the live prefix never matches.
+    # With this flag, when the current page's local controls are exhausted (no live candidate), before falling
+    # back to the globally-best item (a full root reload) Agent 1 prefers a queued frontier item whose return
+    # path EXTENDS the current live path -- a descendant of where we already are -- so restoration collapses to
+    # a cheap suffix (prefix_state_reuse) or one history step (history_return) instead of a reload + full walk.
+    # It changes only WHICH queued item is attempted next (order-only); the action executor, graph, write-cap,
+    # scope and replay are untouched, and it falls back to index-0 when no descendant is queued. Requires
+    # `state_reuse="prefix"` to realize the saving (the arm sets it); harmless otherwise. Deepest eligible
+    # descendant wins (maximizes distinct depth reached per restoration).
+    locality_aware_descent: bool = False
+    # Opt-in (default off -> frozen baseline). CYCLE-2 ADAPTIVE variant of locality_aware_descent. Same cheap-
+    # restoration descent, but a descendant is preferred ONLY while it reaches a route-template never yet
+    # observed (an unresolved operation family); when the current subtree's queued descendants are all already-
+    # observed templates (the region is saturated for distinct functionality), Agent 1 does NOT keep paying to
+    # re-walk it and instead falls back to the globally-best item -- reallocating effort to a fresh region by
+    # validated novelty + unresolved-template diversity + restoration cost. Implies locality_aware_descent.
+    adaptive_region_allocation: bool = False
     # Opt-in (default off -> frozen baseline). A history-mode SPA (Vue/React router) changes the route
     # CLIENT-SIDE on a click: the URL becomes e.g. /index -> /login but no page-load event fires, so the
     # post-click `wait_for_load_state("domcontentloaded")` returns immediately and the snapshot is taken

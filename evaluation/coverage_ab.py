@@ -57,6 +57,23 @@ ARMS: dict[str, dict[str, Any]] = {
     "breadth_throttle": {"breadth_instance_throttle": True},
     # C1+C3 combined (the two suppression mechanisms).
     "chrome_dedup_breadth": {"global_chrome_frontier_dedup": True, "breadth_instance_throttle": True},
+    # ---- CYCLE-2: restoration-cost / hierarchical allocation arms (same BASE budget; restore+replay counted).
+    # B0: enable the dormant prefix-reuse machinery only (scheduler unchanged) -- isolates how much the
+    # root-reload tax falls just from reusing a live prefix when the popped item happens to descend.
+    "prefix_reuse": {"state_reuse": "prefix"},
+    # B: locality-aware descent -- prefer a queued descendant of the live page so prefix/history reuse fires.
+    "locality_descent": {"state_reuse": "prefix", "locality_aware_descent": True},
+    # C: adaptive region allocation -- descend only toward unobserved templates; jump when the subtree saturates.
+    "adaptive_region": {"state_reuse": "prefix", "adaptive_region_allocation": True},
+    # B + C1 (the validated chrome dedup), to check the restoration fix composes with the kept win.
+    "locality_descent_chrome": {"state_reuse": "prefix", "locality_aware_descent": True,
+                                "global_chrome_frontier_dedup": True},
+    # D: direct-url restore -- reach a plain-GET deep page by ONE navigation instead of root reload + full
+    # path walk (attacks the cross-subtree jump cost that prefix-reuse cannot, since those are not descendants).
+    "direct_url": {"restoration_shortcut": "direct_url"},
+    # D+B: direct-url jumps + prefix-reuse descents -- both restoration savers together.
+    "direct_url_descent": {"state_reuse": "prefix", "restoration_shortcut": "direct_url",
+                           "locality_aware_descent": True},
 }
 
 
@@ -97,6 +114,10 @@ def run_child(fixture: str, arm: str, trial: int, out: Path, seconds: float | No
     server = started[0]
     url = next(x for x in started[1:] if isinstance(x, str) and x.startswith("http"))
     state = next((x for x in started[1:] if hasattr(x, "snapshot")), None)
+    # inventory for the live coverage sampler (AUC-over-actions, Phase-4 #5): read-only snapshot polling.
+    inv = set(_load(reg["module"], reg["inventory"]))
+    always = set(_load(reg["module"], reg["always"])) if reg.get("always") else set()
+    deep_inv = inv - always
     try:
         cfg = dict(BASE, **ARMS[arm])
         if seconds is not None:
@@ -104,7 +125,34 @@ def run_child(fixture: str, arm: str, trial: int, out: Path, seconds: float | No
         config = RunConfig(start_url=url, output_dir=out, context_label=f"cov-{arm}",
                            environment_attestation=f"disposable:{fixture}-inproc-reset:{arm}", **cfg)
         t0 = time.monotonic()
-        artifact = Explorer(config, ROOT).run()
+        # Coverage-vs-actions sampler: a daemon thread records (elapsed, browser_actions, covered, deep)
+        # ~1/s by reading the in-process server ledger + the live metrics counter. Read-only; never touches
+        # scheduling. The curve feeds coverage_auc.py. (counts only rise, so a torn read is harmless.)
+        import threading
+        explorer = Explorer(config, ROOT)
+        samples: list[dict[str, Any]] = []
+        stop = threading.Event()
+
+        def _sample() -> None:
+            while not stop.is_set():
+                try:
+                    served = set(state.snapshot().get("functions", {})) if state is not None else set()
+                    ba = getattr(getattr(explorer, "artifact", None), "metrics", None)
+                    ba = ba.browser_actions if ba is not None else 0
+                    samples.append({"t": round(time.monotonic() - t0, 2), "actions": ba,
+                                    "cov": len(served & inv), "deep": len(served & deep_inv)})
+                except Exception:
+                    pass
+                stop.wait(1.0)
+
+        sampler = threading.Thread(target=_sample, daemon=True)
+        sampler.start()
+        artifact = explorer.run()
+        stop.set()
+        sampler.join(timeout=2.0)
+        (out / "coverage_curve.json").write_text(json.dumps(
+            {"fixture": fixture, "arm": arm, "trial": trial, "inventory_size": len(inv),
+             "deep_inventory_size": len(deep_inv), "samples": samples}, default=str))
         write_outputs(artifact, out)
         snap = state.snapshot() if state is not None else {}
         (out / "server_state.json").write_text(json.dumps(snap, indent=1, default=str))

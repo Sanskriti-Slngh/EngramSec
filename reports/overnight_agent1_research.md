@@ -188,3 +188,42 @@ C1 is a **real, validated, safe** improvement with a clear mechanism and clean t
 ## Research log (append-only)
 - **2026-11-20** — Branch created. Env + infra audit complete. Harness-mapping subagent dispatched; baseline run next.
 - **2026-11-20** — Phase A done (baseline + diagnostic + instrumentation). C1 tested (v1 regressed writes → v2 fix → KEEP). C2 + C1+C2 → NO-GO (write interference). C3 + C1+C3 → NO-GO (no depth redirect). C1 transfer on spa_router neutral (1.0). Deliverables written. Decision: ITERATE.
+
+---
+
+# CYCLE 2 — Hierarchical, coverage-aware budget allocation (continuation)
+
+**Objective (user):** a general mechanism that helps Agent 1 discover deeper, distinct functionality *without sacrificing breadth, operation-family diversity or reproducibility*. Not another frontier-priority tuning round — attack the budget-allocation / restoration layer.
+
+## C2.Phase-1 — Validate the C1 checkpoint
+- **C1 audit:** `global_chrome_frontier_dedup` default **OFF**; context-scoped key (adds `session_context`); suppresses only chrome whose target route is already-visited; mutually exclusive with the multidim/hierarchical dedup path; disclosure controls exempt. `profiles.py` byte-identical to `13bc35f`. Clean.
+- **Full-pipeline regression gate, C1 ON** (`AGENT1_CHROME_DEDUP=1 python -m tooling.pipeline --target siyucms --deepen --validate-reach --live`): **5 CONFIRMED** (sqli `/index/team.html`, ssrf `/admin/upload`, file-deletion `/admin/template/imgDel`, access-control `/admin`, **editPost XSS** via cross-zone effect-location rendering at `/` public context) + editInfo IDOR correctly **BLOCKED** ("API requires explicit token; no token source / profile-readback endpoint discoverable → no admissible differential"). **0 fabricated, referee-gated.** → **siyucms 5/6 + IDOR admissibility PRESERVED with C1 enabled.** C1 profile-default promotion gate (deferred item #1) is **CLEARED**. Target restored from `siyucms.sql` seed after the run (27 tables).
+  - Added a bounded env toggle `AGENT1_CHROME_DEDUP` in `tooling/deepen_bridge.agent1_map` (mirrors `AGENT1_NO_FAIR`); default behavior unchanged.
+- **Deterministic subset** (`run_report siyucms`): **3/3 CONFIRMED** (unchanged).
+- **Miss-classification reconciliation (the "15/1/5=21" overlap):** the earliest-proven-miss ladder assigns each missed family to exactly ONE rung. True non-overlapping split over the 5 scoreable fixtures = **14 BUDGET_STARVATION + 1 PREREQUISITE + 5 SEMANTIC = 20**. The "15 breadth" double-counted `workflow:task_detail`, which is **PREREQUISITE** (its unlocking write `task_create` was itself missed), not breadth. Of the 14 budget-starvation: **10 `deep_stranded`** (recoverable by ordering/reuse at the same budget) + **4 `breadth_saturation`** (needs more budget). C1 ON recovers 4 families (misses 20→16), concentrated on `gated_get`.
+
+## C2.Phase-2 — Quantitative budget accounting (`evaluation/coverage_budget.py`, read-only)
+Attributes the action + wall-time budget from existing run artifacts (no behavior change). Key result **contradicts the original "breadth consumes the budget" story** and redirects the cycle:
+- **Action split (breadth_starved, baseline):** `new_family≈36, dup_instance≈1, revisit≈14`; **deep_share≈0.85** (85% of transitions are depth≥2). The agent already spends almost all actions on NEW families and DEEP states. **`reachable_earlier@same_budget = False` on every fixture** — there is essentially **no mis-allocated breadth budget to reclaim**. → Arms B/C (pure allocation) are *predicted not to help*; the binding constraint is elsewhere.
+- **Wall-time split (~60s budget):** transition execution ≈23–33s; **readiness-wait (passive+interactive) ≈24–31s — ~half the budget**; **root_reloads 19–28 per run with `root_reloads_avoided=0`**. Every global (non-local) frontier pick pays a full root reload + path re-walk + readiness tax.
+- **Why the cheap restoration never fires:** the shipped `pentest`/`coverage` profile uses `state_reuse="root"` (default) and `restoration_shortcut="none"`, so **prefix-reuse, history-return and direct-url restore are all disabled** (`prefix_state_reuses=0`). `eager_child_expansion` only runs in fresh `_explore` (line ~2565), never in the persistent loop the profile uses (`eager_children_expanded=0`). The persistent global pick takes the best-*scored* frontier item (index 0), which is rarely a descendant of the current live page, so the live prefix never matches → full reload.
+- **Competing-explanation verdict (spec Phase-2):** deep exploration is blocked by **state-restoration cost**, NOT by scheduling/allocation or missing prerequisites or per-action execution cost. This is the honest, measured redirection for Phase 3.
+
+## C2.Phase-3 — Allocation/restoration arms (in progress)
+Testing both explanations fairly (all gated, default OFF, same BASE budget, restoration+replay counted):
+- **A** baseline (`state_reuse="root"`). **B0** prefix-reuse-only (`state_reuse="prefix"`, scheduler unchanged) — isolates the dormant-machinery effect. **B** `locality_aware_descent` (prefix + prefer a queued item that extends the current live path, so prefix/history reuse fires — the hierarchical reservation, restoration-cost-mechanized). **C** `adaptive_region_allocation` (B + descend only toward unobserved templates; jump to a fresh region when the current subtree is saturated).
+
+### C2.Phase-3 direction + regression gate (3-trial, `label=c2deep`)
+Targets (recall, median of 3): **gated_get 0.786→1.00** (deep 0.70→1.00; fully recovers billing_invoices/reports_annual/reports_export — matches C1's win via a different, restoration-cost mechanism), **breadth_starved 0.70→0.74** (deep 0.531→0.594; recovers reports_retention_detail + reports_revenue_detail — the first movement on the deep-hub residual that C1/C2/C3 all failed to budge). Restoration metric: root_reloads 24.5→**11** (direct_url_descent, −55%); `incorrect_state_merges=0` for every arm (no false state equivalence).
+
+Regression gate (write-unlock + breadth + asset fixtures):
+| arm | workflow unlock | branch unlock | asset | verdict |
+|---|---|---|---|---|
+| baseline | 5/7 | 6/6 | 9/9 | — |
+| direct_url (D) | 5/7 | 6/6 | 9/9 | **clean** |
+| locality_descent (B) | 5/7 | 6/6 | 9/9 | **clean** |
+| direct_url_descent (B+D) | 5/7 | 6/6 | 9/9 | **clean** |
+| adaptive_region (C) | **4/7** | **5/6** | 9/9 | **NO-GO** |
+
+- **Arm C (`adaptive_region_allocation`) = NO-GO**: the "jump to a fresh region when the current subtree saturates" rule pulls selection off the write-sweep and leaves one breadth family — regresses workflow (5/7→4/7) and branch (6/6→5/6) in all 3 trials. Same failure family as Cycle-1 C2 (novelty-driven reallocation hurts writes). Kept OFF + isolated for ablation reproducibility; do not enable.
+- **Arms B / D / B+D survive the gate** (byte-equal to baseline on all three guards) AND win on both targets. Definitive 5-trial matrix (`label=c2final`, +AUC-over-actions via the live sampler) running to pick the shipping arm (simplicity vs stability vs the B/D ablation). `direct_url` is the simplest (one existing flag, no new code/scheduler); `locality_descent`/`direct_url_descent` add the prefix-reuse descent.
