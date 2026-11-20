@@ -30,7 +30,24 @@
       "hypothesis": "context-scoped global-chrome frontier dedup under coverage policy frees budget stranded on re-enqueued nav, raising deep recall without regressing cross-zone exploration",
       "flag": "global_chrome_frontier_dedup=True",
       "command": ".venv/bin/python -m evaluation.coverage_ab --trials 3 --seconds 60 --arms chrome_dedup",
-      "status": "running",
+      "status": "done",
+      "v1_result": "WIN gated_get .786->1.0, breadth .70->.78; REGRESS workflow .857->.50, branch 1.0->.833 (suppressed links to unvisited routes -> frontier emptied, write-sweep never ran)",
+      "fix": "v2: suppress a chrome link only when its target route is already observed",
+      "v2_result": {
+        "gated_get": {"recall": "0.786->1.00", "deep": "0.70->1.00"},
+        "breadth_starved": {"recall": "0.70->0.72", "deep": "0.531->0.5625"},
+        "workflow_lab": {"recall": "0.857->0.857", "note": "no regression"},
+        "branch_lab": {"recall": "1.0->1.0", "note": "no regression"},
+        "asset_storm_lab": {"recall": "1.0->1.0"}
+      },
+      "decision": "KEEP as gated flag (safe: big gated_get win, zero regression). Profile-default pending siyucms cross-zone guard + transfer."
+    },
+    {
+      "id": "C2_template_novelty",
+      "hypothesis": "boosting controls whose target route-TEMPLATE is novel and cancelling their depth penalty lets the crawler descend deep distinct functional subtrees (breadth_starved hub children) that the flat depth penalty strands behind breadth",
+      "flag": "template_novelty_priority=True",
+      "command": ".venv/bin/python -m evaluation.coverage_ab --trials 3 --seconds 60 --arms template_novelty,chrome_dedup_template",
+      "status": "pending (after test suite)",
       "decision": "pending"
     }
   ]

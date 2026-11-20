@@ -233,6 +233,17 @@ class RunConfig(BaseModel):
     # is preserved. Keys on nav/header/footer component + target + role + label + session, never a route value
     # or framework. A disclosure control (reveals a hidden subtree) is exempt, as in the existing path.
     global_chrome_frontier_dedup: bool = False
+    # Opt-in (default off -> frozen baseline). Template-novelty priority under the `coverage` policy. The
+    # coverage scorer rewards a novel control SHAPE and applies a flat depth penalty (-0.20*path_len). On an
+    # app with wide record lists AND deep distinct functional subtrees, that penalty strands the depth-2/3
+    # children of a functional hub (e.g. /reports/funnel/detail) behind shallow breadth. This flag adds an
+    # OPERATION-FAMILY signal: a control whose target ROUTE-TEMPLATE (route_pattern, record ids collapsed to
+    # {instance}) has never been offered before is a new functional family -- it gets a bounded novelty boost
+    # AND its depth penalty is neutralized, so descending a genuinely-new distinct subtree is not deprioritized
+    # for being deep. A new INSTANCE of an already-seen template (the 2nd..Nth record in a list) gets nothing,
+    # so breadth enumeration is naturally throttled. Structural (route template only), bounded (each template
+    # boosted once), order-only; never a label, business name, %, or framework.
+    template_novelty_priority: bool = False
     # Opt-in (default off -> frozen baseline). A history-mode SPA (Vue/React router) changes the route
     # CLIENT-SIDE on a click: the URL becomes e.g. /index -> /login but no page-load event fires, so the
     # post-click `wait_for_load_state("domcontentloaded")` returns immediately and the snapshot is taken

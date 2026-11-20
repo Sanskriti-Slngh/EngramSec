@@ -49,6 +49,10 @@ ARMS: dict[str, dict[str, Any]] = {
     "baseline": {},
     # C1: context-scoped global-chrome frontier dedup under the coverage policy (see schema flag).
     "chrome_dedup": {"global_chrome_frontier_dedup": True},
+    # C2: template-novelty priority (boost new route-templates, cancel their depth penalty).
+    "template_novelty": {"template_novelty_priority": True},
+    # C1+C2 combined (interaction check).
+    "chrome_dedup_template": {"global_chrome_frontier_dedup": True, "template_novelty_priority": True},
 }
 
 

@@ -1906,6 +1906,7 @@ class Explorer:
         self._seen_targets: set[str] = set()
         self._seen_components: set[str] = set()
         self._seen_form_shapes: set[str] = set()
+        self._seen_route_templates: set[str] = set()  # C2: distinct route-templates offered (operation families)
         self._scheduled_global_actions: set[str] = set()
         # Fairness-aware scheduling (fair_frontier_scheduling): per-class deficit counters for the local-sweep
         # deficit round-robin, cumulative per-class service counts, and a starvation counter (an eligible
@@ -2332,6 +2333,12 @@ class Explorer:
     def _enqueue(self, observation: Observation, path: list[ActionDescriptor]) -> None:
         controls = {control.id: control for control in observation.controls}
         order = self._decision_order(observation)
+        # For the opt-in coverage-policy global-chrome dedup only: the set of route keys already VISITED.
+        # The dedup suppresses a re-enqueue of site chrome only when its target leads somewhere we have
+        # already been -- never a link to unvisited surface -- so first-time section/nav discovery is kept
+        # and only the genuinely redundant per-page re-enqueue flood is removed. (Empty/ignored otherwise.)
+        _observed_routes = ({route_pattern(o.url).split("?")[0] for o in self.artifact.observations}
+                            if self.config.global_chrome_frontier_dedup else set())
         for rank, control_id in enumerate(order):
             control = controls.get(control_id)
             if not control or not control.safe:
@@ -2378,16 +2385,25 @@ class Explorer:
             # cross-zone 5/6 workflow). Mutually exclusive by construction; multidim wins if both set.
             _dedup_active = self.config.policy in {"multidimensional", "hierarchical"}
             _dedup_key = global_key
+            _target_already_seen = True  # multidim/hierarchical path: unchanged
             if not _dedup_active and self.config.global_chrome_frontier_dedup:
                 _dedup_active = True
                 _dedup_key = digest(
                     [control.interaction, control.target or "", control.role, control.label,
                      observation.session_context], 20
                 )
+                # Only suppress a chrome link whose destination we have already visited; a link to an
+                # unvisited route (e.g. a section first seen deep in the crawl, or one a write just unlocked)
+                # is always kept so discovery never loses first-time surface.
+                _target_already_seen = (
+                    bool(control.target)
+                    and route_pattern(control.target).split("?")[0] in _observed_routes
+                )
             if (
                 _dedup_active
                 and (global_component or repeated_view_action)
                 and _dedup_key in self._scheduled_global_actions
+                and _target_already_seen
                 and not discloses
             ):
                 self.artifact.metrics.duplicate_controls_suppressed += 1
@@ -2413,6 +2429,18 @@ class Explorer:
                 # browser actions required to restore an archived path.
                 kind_score += 12.0 if globally_novel else 0.0
                 kind_score -= 0.20 * len(path)
+                if self.config.template_novelty_priority and control.target:
+                    # C2: a control whose target ROUTE-TEMPLATE was never offered before is a new operation
+                    # family (a distinct functional subtree), not the Nth record of a seen list. Boost it and
+                    # cancel the depth penalty so descending a genuinely-new distinct subtree is not stranded
+                    # behind shallow breadth. A new instance of a seen template gets nothing.
+                    _tmpl = route_pattern(control.target).split("?")[0]
+                    if _tmpl and _tmpl not in self._seen_route_templates:
+                        kind_score += 14.0
+                        kind_score += 0.20 * len(path)  # neutralize the flat depth penalty above
+                        self._seen_route_templates.add(_tmpl)
+                    elif _tmpl:
+                        self._seen_route_templates.add(_tmpl)
                 if discloses:
                     # open collapsed nav subtrees (hidden sections + their create/editor controls)
                     # before spending budget on already-visible chrome.

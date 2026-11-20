@@ -67,7 +67,20 @@ Ranked lost-coverage sources, biggest first: **(1) global-chrome + breadth re-en
 Refined counts (semantic split): **14 BUDGET_STARVATION + 1 PREREQUISITE = 15 budget/reorder-recoverable** operation families; **5 SEMANTIC_RESIDUAL** (breadth_starved release changelogs — no structural tell; LLM NO-GO; reportable residual, not an optimization target). Conservative reorder-only estimate (never-observed deep templates stranded behind breadth): 10 in breadth_starved.
 
 ### B / Phase D — candidate experiments
-**C1 — context-scoped global-chrome frontier dedup under `coverage`** (schema flag `global_chrome_frontier_dedup`, default OFF). A/B `bnd1ovp9m` running (chrome_dedup arm vs stored baseline). Single-trial preview: gated_get exec 9→11, `duplicate_controls_suppressed` 0→131.
+**C1 — context-scoped global-chrome frontier dedup under `coverage`** (schema flag `global_chrome_frontier_dedup`, default OFF).
+
+*C1 v1 (A/B `bnd1ovp9m`, 3 trials):* **split result — wins on GET-depth fixtures, REGRESSES write-unlock fixtures.**
+| Fixture | baseline r/deep | C1v1 r/deep | |
+|---|---|---|---|
+| gated_get | .786/.70 | **1.00/1.00** | ✅ |
+| breadth_starved | .70/.531 | **.78/.719** | ✅ (deep +.19) |
+| asset_storm | 1.0/1.0 | 1.0/1.0 | = |
+| workflow | .857/.778 | **.50/.556** | ❌ |
+| branch | 1.0/1.0 | **.833/.75** | ❌ |
+
+Root cause (proven, not guessed): on write-unlock fixtures the dedup suppressed section-nav links **to routes not yet visited**, so the frontier emptied early (`frontier_empty` at 31 actions vs 100), the write-sweep never ran (`promotable=0`), and the broad section surface was never visited — losing even always-reachable caps. The mechanism interfered with a different app structure exactly as the spec warns.
+
+*C1 v2 (fix):* suppress a chrome link **only when its target route is already observed** — never a link to unvisited surface (a section first seen deep, or one a write just unlocked is always kept). Principled correctness fix, not tuning. Sanity (1 trial, 50s): workflow back to **.857/.778** (write-sweep restored, dedup still firing dup_supp=125); gated_get **.93/.90** (win preserved). Full 3-trial A/B `b959xxmht` running to confirm no regression on workflow/branch/saturated fixtures.
 
 ---
 
