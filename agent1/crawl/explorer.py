@@ -2372,10 +2372,22 @@ class Explorer:
                 global_key = digest(
                     [observation.route_pattern, control.interaction, control.component], 20
                 )
+            # Which dedup regime applies, and under which key. The existing multidimensional/hierarchical
+            # path is unchanged (global_key, cross-context). The opt-in coverage path uses a CONTEXT-SCOPED
+            # key so a nav link is still re-explored in a different identity/session zone (preserves the
+            # cross-zone 5/6 workflow). Mutually exclusive by construction; multidim wins if both set.
+            _dedup_active = self.config.policy in {"multidimensional", "hierarchical"}
+            _dedup_key = global_key
+            if not _dedup_active and self.config.global_chrome_frontier_dedup:
+                _dedup_active = True
+                _dedup_key = digest(
+                    [control.interaction, control.target or "", control.role, control.label,
+                     observation.session_context], 20
+                )
             if (
-                self.config.policy in {"multidimensional", "hierarchical"}
+                _dedup_active
                 and (global_component or repeated_view_action)
-                and global_key in self._scheduled_global_actions
+                and _dedup_key in self._scheduled_global_actions
                 and not discloses
             ):
                 self.artifact.metrics.duplicate_controls_suppressed += 1
@@ -2383,7 +2395,7 @@ class Explorer:
                 continue
             self.tried.add(tried_key)
             if global_component or repeated_view_action:
-                self._scheduled_global_actions.add(global_key)
+                self._scheduled_global_actions.add(_dedup_key)
             kind_score = {"form_submit": 3.0, "button": 2.0, "link": 1.0}[control.kind]
             if (self.config.state_aware_exploration and control.kind == "form_submit"
                     and not is_get_search_action(control)
@@ -3036,6 +3048,25 @@ class Explorer:
                         if followed is not None:
                             live, live_path = followed
                 self.save_checkpoint()
+            if self.config.record_unexecuted_frontier:
+                # Read-only diagnosis (parallels fresh mode's call at the end of _explore): snapshot the
+                # frontier discovery never executed and WHY it stopped. Recomputed from the same terminal
+                # conditions that break the loop above; they are monotonic (time/transitions/actions only
+                # rise) or terminal (empty frontier), so the post-hoc reason is faithful. Changes no
+                # scheduling decision.
+                if self._elapsed() >= self._exploration_deadline():
+                    reason = "exploration_time_deadline"
+                elif len(self.artifact.transitions) >= self.config.max_transitions:
+                    reason = "transition_cap"
+                elif self.artifact.metrics.browser_actions >= self.config.max_browser_actions:
+                    reason = "action_cap"
+                elif self._discovery_http_exhausted():
+                    reason = "http_discovery_exhausted"
+                elif not self.frontier:
+                    reason = "frontier_empty"
+                else:
+                    reason = "unknown"
+                self._record_terminal_frontier(reason)
 
     def _follow_client_navigation(
         self, session: BrowserSession, live: Observation, live_path: list[ActionDescriptor]

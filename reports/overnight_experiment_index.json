@@ -1,0 +1,37 @@
+{
+  "campaign": "agent1-overnight-coverage",
+  "branch": "research/agent1-overnight-coverage",
+  "base_commit": "13bc35f",
+  "started": "2026-11-20",
+  "regression_guards": {
+    "siyucms_xss_recall": "5/6",
+    "idor_admissibility": "INSUFFICIENT_EVIDENCE/BLOCKED_NEEDS_IDENTITY"
+  },
+  "experiments": [
+    {
+      "id": "baseline",
+      "run_id": "bi7d7e8v2",
+      "config": "pentest profile + matched budgets (60s, 600 actions, 300 transitions)",
+      "command": ".venv/bin/python -m evaluation.coverage_ab --trials 3 --seconds 60 --arms baseline",
+      "artifact": "evaluation/results/coverage_ab.json",
+      "result": {
+        "workflow_lab": {"recall": 0.857, "deep_recall": 0.778, "exec": "12/14", "replay": 5},
+        "branch_lab": {"recall": 1.0, "deep_recall": 1.0, "exec": "12/12", "replay": 5},
+        "breadth_starved_lab": {"recall": 0.70, "deep_recall": 0.531, "exec": "35/50", "replay": 2},
+        "gated_get_lab": {"recall": 0.786, "deep_recall": 0.70, "exec": "11/14", "replay": 6},
+        "asset_storm_lab": {"recall": 1.0, "deep_recall": 1.0, "exec": "9/9", "replay": 9}
+      },
+      "diagnostic": {"BUDGET_STARVATION": 19, "PREREQUISITE_INCOMPLETE": 1,
+                     "reorder_recoverable_est": 15, "semantic_residual": 5}
+    },
+    {
+      "id": "C1_chrome_dedup",
+      "run_id": "bnd1ovp9m",
+      "hypothesis": "context-scoped global-chrome frontier dedup under coverage policy frees budget stranded on re-enqueued nav, raising deep recall without regressing cross-zone exploration",
+      "flag": "global_chrome_frontier_dedup=True",
+      "command": ".venv/bin/python -m evaluation.coverage_ab --trials 3 --seconds 60 --arms chrome_dedup",
+      "status": "running",
+      "decision": "pending"
+    }
+  ]
+}

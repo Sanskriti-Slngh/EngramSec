@@ -222,6 +222,17 @@ class RunConfig(BaseModel):
     # keys on nav-vs-in-place and page-level-vs-per-record, never a label, route value, %, or framework.
     # When on, it supersedes prefer_effect_controls in the local sweep.
     fair_frontier_scheduling: bool = False
+    # Opt-in (default off -> frozen baseline). Global-chrome frontier dedup under the `coverage` policy.
+    # The `multidimensional`/`hierarchical` policies already suppress re-enqueueing the SAME site-chrome
+    # control (nav/header/footer/aside link) from every page it appears on; the shipped `coverage` policy
+    # (general/pentest) does not, so a persistent crawl re-queues each nav destination once per source page,
+    # crowding the frontier and starving deeper distinct surface at the time/action deadline. This flag
+    # applies that same bounded, structural, order-only suppression to `coverage`. KEY DIFFERENCE: the
+    # suppression key is CONTEXT-SCOPED (adds observation.session_context), so a nav link is still re-explored
+    # in a genuinely different identity/session zone -- the cross-zone multi-context observation (siyucms 5/6)
+    # is preserved. Keys on nav/header/footer component + target + role + label + session, never a route value
+    # or framework. A disclosure control (reveals a hidden subtree) is exempt, as in the existing path.
+    global_chrome_frontier_dedup: bool = False
     # Opt-in (default off -> frozen baseline). A history-mode SPA (Vue/React router) changes the route
     # CLIENT-SIDE on a click: the URL becomes e.g. /index -> /login but no page-load event fires, so the
     # post-click `wait_for_load_state("domcontentloaded")` returns immediately and the snapshot is taken
