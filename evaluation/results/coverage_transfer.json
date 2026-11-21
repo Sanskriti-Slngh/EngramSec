@@ -2,6 +2,13 @@
  "base": "general",
  "arms": {
   "baseline": {},
+  "direct_url": {
+   "restoration_shortcut": "direct_url"
+  },
+  "direct_url_chrome": {
+   "restoration_shortcut": "direct_url",
+   "global_chrome_frontier_dedup": true
+  },
   "chrome_dedup": {
    "global_chrome_frontier_dedup": true
   }
@@ -30,8 +37,8 @@
       "settings_apply"
      ],
      "missed": [],
-     "browser_actions": 71,
-     "wall_seconds": 55.74,
+     "browser_actions": 83,
+     "wall_seconds": 61.17,
      "duplicate_controls_suppressed": 0
     },
     {
@@ -55,8 +62,8 @@
       "settings_apply"
      ],
      "missed": [],
-     "browser_actions": 71,
-     "wall_seconds": 55.55,
+     "browser_actions": 83,
+     "wall_seconds": 60.25,
      "duplicate_controls_suppressed": 0
     },
     {
@@ -80,8 +87,312 @@
       "settings_apply"
      ],
      "missed": [],
-     "browser_actions": 71,
-     "wall_seconds": 55.53,
+     "browser_actions": 83,
+     "wall_seconds": 60.07,
+     "duplicate_controls_suppressed": 0
+    },
+    {
+     "app": "spa_router_lab",
+     "arm": "baseline",
+     "trial": 3,
+     "status": "ok",
+     "inventory_size": 10,
+     "executed_count": 10,
+     "recall": 1.0,
+     "executed": [
+      "dashboard_metric",
+      "nav_home",
+      "open_activity",
+      "open_dashboard",
+      "open_profile",
+      "open_reports",
+      "open_settings",
+      "profile_load",
+      "report_export",
+      "settings_apply"
+     ],
+     "missed": [],
+     "browser_actions": 83,
+     "wall_seconds": 60.28,
+     "duplicate_controls_suppressed": 0
+    },
+    {
+     "app": "spa_router_lab",
+     "arm": "baseline",
+     "trial": 4,
+     "status": "ok",
+     "inventory_size": 10,
+     "executed_count": 10,
+     "recall": 1.0,
+     "executed": [
+      "dashboard_metric",
+      "nav_home",
+      "open_activity",
+      "open_dashboard",
+      "open_profile",
+      "open_reports",
+      "open_settings",
+      "profile_load",
+      "report_export",
+      "settings_apply"
+     ],
+     "missed": [],
+     "browser_actions": 83,
+     "wall_seconds": 60.53,
+     "duplicate_controls_suppressed": 0
+    }
+   ],
+   "direct_url": [
+    {
+     "app": "spa_router_lab",
+     "arm": "direct_url",
+     "trial": 0,
+     "status": "ok",
+     "inventory_size": 10,
+     "executed_count": 10,
+     "recall": 1.0,
+     "executed": [
+      "dashboard_metric",
+      "nav_home",
+      "open_activity",
+      "open_dashboard",
+      "open_profile",
+      "open_reports",
+      "open_settings",
+      "profile_load",
+      "report_export",
+      "settings_apply"
+     ],
+     "missed": [],
+     "browser_actions": 79,
+     "wall_seconds": 60.12,
+     "duplicate_controls_suppressed": 0
+    },
+    {
+     "app": "spa_router_lab",
+     "arm": "direct_url",
+     "trial": 1,
+     "status": "ok",
+     "inventory_size": 10,
+     "executed_count": 10,
+     "recall": 1.0,
+     "executed": [
+      "dashboard_metric",
+      "nav_home",
+      "open_activity",
+      "open_dashboard",
+      "open_profile",
+      "open_reports",
+      "open_settings",
+      "profile_load",
+      "report_export",
+      "settings_apply"
+     ],
+     "missed": [],
+     "browser_actions": 79,
+     "wall_seconds": 60.26,
+     "duplicate_controls_suppressed": 0
+    },
+    {
+     "app": "spa_router_lab",
+     "arm": "direct_url",
+     "trial": 2,
+     "status": "ok",
+     "inventory_size": 10,
+     "executed_count": 10,
+     "recall": 1.0,
+     "executed": [
+      "dashboard_metric",
+      "nav_home",
+      "open_activity",
+      "open_dashboard",
+      "open_profile",
+      "open_reports",
+      "open_settings",
+      "profile_load",
+      "report_export",
+      "settings_apply"
+     ],
+     "missed": [],
+     "browser_actions": 83,
+     "wall_seconds": 61.83,
+     "duplicate_controls_suppressed": 0
+    },
+    {
+     "app": "spa_router_lab",
+     "arm": "direct_url",
+     "trial": 3,
+     "status": "ok",
+     "inventory_size": 10,
+     "executed_count": 10,
+     "recall": 1.0,
+     "executed": [
+      "dashboard_metric",
+      "nav_home",
+      "open_activity",
+      "open_dashboard",
+      "open_profile",
+      "open_reports",
+      "open_settings",
+      "profile_load",
+      "report_export",
+      "settings_apply"
+     ],
+     "missed": [],
+     "browser_actions": 83,
+     "wall_seconds": 60.59,
+     "duplicate_controls_suppressed": 0
+    },
+    {
+     "app": "spa_router_lab",
+     "arm": "direct_url",
+     "trial": 4,
+     "status": "ok",
+     "inventory_size": 10,
+     "executed_count": 10,
+     "recall": 1.0,
+     "executed": [
+      "dashboard_metric",
+      "nav_home",
+      "open_activity",
+      "open_dashboard",
+      "open_profile",
+      "open_reports",
+      "open_settings",
+      "profile_load",
+      "report_export",
+      "settings_apply"
+     ],
+     "missed": [],
+     "browser_actions": 83,
+     "wall_seconds": 60.47,
+     "duplicate_controls_suppressed": 0
+    }
+   ],
+   "direct_url_chrome": [
+    {
+     "app": "spa_router_lab",
+     "arm": "direct_url_chrome",
+     "trial": 0,
+     "status": "ok",
+     "inventory_size": 10,
+     "executed_count": 10,
+     "recall": 1.0,
+     "executed": [
+      "dashboard_metric",
+      "nav_home",
+      "open_activity",
+      "open_dashboard",
+      "open_profile",
+      "open_reports",
+      "open_settings",
+      "profile_load",
+      "report_export",
+      "settings_apply"
+     ],
+     "missed": [],
+     "browser_actions": 83,
+     "wall_seconds": 60.9,
+     "duplicate_controls_suppressed": 0
+    },
+    {
+     "app": "spa_router_lab",
+     "arm": "direct_url_chrome",
+     "trial": 1,
+     "status": "ok",
+     "inventory_size": 10,
+     "executed_count": 10,
+     "recall": 1.0,
+     "executed": [
+      "dashboard_metric",
+      "nav_home",
+      "open_activity",
+      "open_dashboard",
+      "open_profile",
+      "open_reports",
+      "open_settings",
+      "profile_load",
+      "report_export",
+      "settings_apply"
+     ],
+     "missed": [],
+     "browser_actions": 83,
+     "wall_seconds": 60.58,
+     "duplicate_controls_suppressed": 0
+    },
+    {
+     "app": "spa_router_lab",
+     "arm": "direct_url_chrome",
+     "trial": 2,
+     "status": "ok",
+     "inventory_size": 10,
+     "executed_count": 10,
+     "recall": 1.0,
+     "executed": [
+      "dashboard_metric",
+      "nav_home",
+      "open_activity",
+      "open_dashboard",
+      "open_profile",
+      "open_reports",
+      "open_settings",
+      "profile_load",
+      "report_export",
+      "settings_apply"
+     ],
+     "missed": [],
+     "browser_actions": 83,
+     "wall_seconds": 60.69,
+     "duplicate_controls_suppressed": 0
+    },
+    {
+     "app": "spa_router_lab",
+     "arm": "direct_url_chrome",
+     "trial": 3,
+     "status": "ok",
+     "inventory_size": 10,
+     "executed_count": 10,
+     "recall": 1.0,
+     "executed": [
+      "dashboard_metric",
+      "nav_home",
+      "open_activity",
+      "open_dashboard",
+      "open_profile",
+      "open_reports",
+      "open_settings",
+      "profile_load",
+      "report_export",
+      "settings_apply"
+     ],
+     "missed": [],
+     "browser_actions": 83,
+     "wall_seconds": 60.8,
+     "duplicate_controls_suppressed": 0
+    },
+    {
+     "app": "spa_router_lab",
+     "arm": "direct_url_chrome",
+     "trial": 4,
+     "status": "ok",
+     "inventory_size": 10,
+     "executed_count": 10,
+     "recall": 1.0,
+     "executed": [
+      "dashboard_metric",
+      "nav_home",
+      "open_activity",
+      "open_dashboard",
+      "open_profile",
+      "open_reports",
+      "open_settings",
+      "profile_load",
+      "report_export",
+      "settings_apply"
+     ],
+     "missed": [],
+     "browser_actions": 83,
+     "wall_seconds": 60.76,
      "duplicate_controls_suppressed": 0
     }
    ],
@@ -107,8 +418,8 @@
       "settings_apply"
      ],
      "missed": [],
-     "browser_actions": 71,
-     "wall_seconds": 55.5,
+     "browser_actions": 83,
+     "wall_seconds": 60.47,
      "duplicate_controls_suppressed": 0
     },
     {
@@ -132,8 +443,8 @@
       "settings_apply"
      ],
      "missed": [],
-     "browser_actions": 71,
-     "wall_seconds": 55.45,
+     "browser_actions": 83,
+     "wall_seconds": 60.49,
      "duplicate_controls_suppressed": 0
     },
     {
@@ -157,8 +468,58 @@
       "settings_apply"
      ],
      "missed": [],
-     "browser_actions": 71,
-     "wall_seconds": 55.48,
+     "browser_actions": 83,
+     "wall_seconds": 60.34,
+     "duplicate_controls_suppressed": 0
+    },
+    {
+     "app": "spa_router_lab",
+     "arm": "chrome_dedup",
+     "trial": 3,
+     "status": "ok",
+     "inventory_size": 10,
+     "executed_count": 10,
+     "recall": 1.0,
+     "executed": [
+      "dashboard_metric",
+      "nav_home",
+      "open_activity",
+      "open_dashboard",
+      "open_profile",
+      "open_reports",
+      "open_settings",
+      "profile_load",
+      "report_export",
+      "settings_apply"
+     ],
+     "missed": [],
+     "browser_actions": 83,
+     "wall_seconds": 61.32,
+     "duplicate_controls_suppressed": 0
+    },
+    {
+     "app": "spa_router_lab",
+     "arm": "chrome_dedup",
+     "trial": 4,
+     "status": "ok",
+     "inventory_size": 10,
+     "executed_count": 10,
+     "recall": 1.0,
+     "executed": [
+      "dashboard_metric",
+      "nav_home",
+      "open_activity",
+      "open_dashboard",
+      "open_profile",
+      "open_reports",
+      "open_settings",
+      "profile_load",
+      "report_export",
+      "settings_apply"
+     ],
+     "missed": [],
+     "browser_actions": 83,
+     "wall_seconds": 60.56,
      "duplicate_controls_suppressed": 0
     }
    ]

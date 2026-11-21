@@ -124,6 +124,9 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--replay-policy", choices=("shallow", "diverse", "structure"), default="shallow")
     parser.add_argument("--max-total-http-requests", type=int)
     parser.add_argument("--state-reuse", choices=("root", "prefix"), default="root")
+    parser.add_argument("--restoration-shortcut", choices=("none", "direct_url"), default="none",
+                        help="direct_url: restore a plain-GET deep page by one navigation instead of a full "
+                             "root reload + path walk (Cycle-2 validated coverage/restoration-cost win)")
     parser.add_argument("--resource-allocation", choices=("class_caps", "shared_http"), default="class_caps")
     parser.add_argument("--passive-document-http-reserve", type=int)
     parser.add_argument("--max-passive-document-fetches", type=int)
@@ -274,6 +277,7 @@ def main(argv: list[str] | None = None) -> int:
             replay_policy=args.replay_policy,
             max_total_http_requests=args.max_total_http_requests,
             state_reuse=args.state_reuse,
+            restoration_shortcut=args.restoration_shortcut,
             resource_allocation=args.resource_allocation,
             passive_document_http_reserve=args.passive_document_http_reserve,
             max_passive_document_fetches=args.max_passive_document_fetches,

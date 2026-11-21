@@ -1,0 +1,175 @@
+{
+ "label": "c2final",
+ "fixtures": {
+  "asset_storm_lab": {
+   "action_budget": 57.0,
+   "time_budget": 54.2,
+   "arms": {
+    "baseline": {
+     "trials": 5,
+     "auc_actions": 0.8986,
+     "auc_time": 0.9029,
+     "auc_actions_deep": 0.8986,
+     "final_cov": 1.0
+    },
+    "locality_descent": {
+     "trials": 5,
+     "auc_actions": 0.8947,
+     "auc_time": 0.9029,
+     "auc_actions_deep": 0.8947,
+     "final_cov": 1.0
+    },
+    "direct_url": {
+     "trials": 5,
+     "auc_actions": 0.8947,
+     "auc_time": 0.9029,
+     "auc_actions_deep": 0.8947,
+     "final_cov": 1.0
+    },
+    "direct_url_descent": {
+     "trials": 5,
+     "auc_actions": 0.8986,
+     "auc_time": 0.9029,
+     "auc_actions_deep": 0.8986,
+     "final_cov": 1.0
+    }
+   }
+  },
+  "branch_lab": {
+   "action_budget": 82.0,
+   "time_budget": 60.2,
+   "arms": {
+    "baseline": {
+     "trials": 5,
+     "auc_actions": 0.7276,
+     "auc_time": 0.6385,
+     "auc_actions_deep": 0.6113,
+     "final_cov": 1.0
+    },
+    "locality_descent": {
+     "trials": 5,
+     "auc_actions": 0.7063,
+     "auc_time": 0.6276,
+     "auc_actions_deep": 0.5808,
+     "final_cov": 1.0
+    },
+    "direct_url": {
+     "trials": 5,
+     "auc_actions": 0.7246,
+     "auc_time": 0.6401,
+     "auc_actions_deep": 0.6082,
+     "final_cov": 1.0
+    },
+    "direct_url_descent": {
+     "trials": 5,
+     "auc_actions": 0.7063,
+     "auc_time": 0.6222,
+     "auc_actions_deep": 0.5808,
+     "final_cov": 1.0
+    }
+   }
+  },
+  "breadth_starved_lab": {
+   "action_budget": 72.0,
+   "time_budget": 59.4,
+   "arms": {
+    "baseline": {
+     "trials": 5,
+     "auc_actions": 0.4536,
+     "auc_time": 0.3958,
+     "auc_actions_deep": 0.2865,
+     "final_cov": 0.7
+    },
+    "locality_descent": {
+     "trials": 5,
+     "auc_actions": 0.4628,
+     "auc_time": 0.4017,
+     "auc_actions_deep": 0.3008,
+     "final_cov": 0.74
+    },
+    "direct_url": {
+     "trials": 5,
+     "auc_actions": 0.4633,
+     "auc_time": 0.4022,
+     "auc_actions_deep": 0.3008,
+     "final_cov": 0.74
+    },
+    "direct_url_descent": {
+     "trials": 5,
+     "auc_actions": 0.4639,
+     "auc_time": 0.4027,
+     "auc_actions_deep": 0.3003,
+     "final_cov": 0.74
+    }
+   }
+  },
+  "gated_get_lab": {
+   "action_budget": 76.0,
+   "time_budget": 59.4,
+   "arms": {
+    "baseline": {
+     "trials": 5,
+     "auc_actions": 0.5122,
+     "auc_time": 0.4402,
+     "auc_actions_deep": 0.3461,
+     "final_cov": 0.7857
+    },
+    "locality_descent": {
+     "trials": 5,
+     "auc_actions": 0.578,
+     "auc_time": 0.4789,
+     "auc_actions_deep": 0.4382,
+     "final_cov": 1.0
+    },
+    "direct_url": {
+     "trials": 5,
+     "auc_actions": 0.5865,
+     "auc_time": 0.4805,
+     "auc_actions_deep": 0.45,
+     "final_cov": 1.0
+    },
+    "direct_url_descent": {
+     "trials": 5,
+     "auc_actions": 0.5883,
+     "auc_time": 0.4783,
+     "auc_actions_deep": 0.4526,
+     "final_cov": 1.0
+    }
+   }
+  },
+  "workflow_lab": {
+   "action_budget": 97.0,
+   "time_budget": 59.4,
+   "arms": {
+    "baseline": {
+     "trials": 5,
+     "auc_actions": 0.5972,
+     "auc_time": 0.5214,
+     "auc_actions_deep": 0.4044,
+     "final_cov": 0.8571
+    },
+    "locality_descent": {
+     "trials": 5,
+     "auc_actions": 0.6038,
+     "auc_time": 0.5251,
+     "auc_actions_deep": 0.4147,
+     "final_cov": 0.8571
+    },
+    "direct_url": {
+     "trials": 5,
+     "auc_actions": 0.6097,
+     "auc_time": 0.5324,
+     "auc_actions_deep": 0.4238,
+     "final_cov": 0.8571
+    },
+    "direct_url_descent": {
+     "trials": 5,
+     "auc_actions": 0.6016,
+     "auc_time": 0.5216,
+     "auc_actions_deep": 0.4112,
+     "final_cov": 0.8571
+    }
+   }
+  }
+ }
+}

@@ -227,3 +227,68 @@ Regression gate (write-unlock + breadth + asset fixtures):
 
 - **Arm C (`adaptive_region_allocation`) = NO-GO**: the "jump to a fresh region when the current subtree saturates" rule pulls selection off the write-sweep and leaves one breadth family — regresses workflow (5/7→4/7) and branch (6/6→5/6) in all 3 trials. Same failure family as Cycle-1 C2 (novelty-driven reallocation hurts writes). Kept OFF + isolated for ablation reproducibility; do not enable.
 - **Arms B / D / B+D survive the gate** (byte-equal to baseline on all three guards) AND win on both targets. Definitive 5-trial matrix (`label=c2final`, +AUC-over-actions via the live sampler) running to pick the shipping arm (simplicity vs stability vs the B/D ablation). `direct_url` is the simplest (one existing flag, no new code/scheduler); `locality_descent`/`direct_url_descent` add the prefix-reuse descent.
+
+## C2.Phase-4 — Definitive matrix (`label=c2final`, 5 fixtures × 4 arms × 5 trials × 60s, pentest profile)
+100-run matched-budget matrix (one overall budget: `max_seconds=60`, `max_browser_actions=600`, `max_transitions=300`; restoration+replay counted). Medians over 5 trials with spread `[min–max]±σ`. Arms: A `baseline`, D `direct_url`, B `locality_descent`, B+D `direct_url_descent`. (Aggregated via read-only `collect()`/`_agg()` over the trial dirs; see `evaluation/results/coverage_ab.json`, `agent1/experiments/coverage_ab/coverage_auc_c2final.json`.)
+
+| fixture | arm | recall | deep_recall | replay | write-unlock | Δrecall / Δdeep |
+|---|---|---|---|---|---|---|
+| breadth_starved | baseline | 0.700 ±0.000 | 0.531 ±0.000 | 3 | 0/0 | — |
+| breadth_starved | **direct_url** | **0.740 ±0.000** | **0.594 ±0.000** | 3 | 0/0 | **+0.040 / +0.063** |
+| breadth_starved | locality_descent | 0.740 [0.74–0.78]±0.016 | 0.594 ±0.025 | 2 | 0/0 | +0.040 / +0.063 |
+| breadth_starved | direct_url_descent | 0.740 ±0.016 | 0.594 ±0.025 | 2 [1–3] | 0/0 | +0.040 / +0.063 |
+| gated_get | baseline | 0.786 ±0.000 | 0.700 ±0.000 | 6 | 0/0 | — |
+| gated_get | **direct_url** | **1.000 ±0.000** | **1.000 ±0.000** | 6 | 0/0 | **+0.214 / +0.300** |
+| gated_get | locality_descent | 1.000 ±0.000 | 1.000 ±0.000 | 6 | 0/0 | +0.214 / +0.300 |
+| gated_get | direct_url_descent | 1.000 ±0.000 | 1.000 ±0.000 | 5 [3–6] | 0/0 | +0.214 / +0.300 |
+| workflow | all arms | 0.857 ±0.000 | 0.778 ±0.000 | 5 (D+B 4) | 5/7 | 0 / 0 |
+| branch | all arms | 1.000 ±0.000 | 1.000 ±0.000 | 5 | 6/6 | 0 / 0 |
+| asset_storm | all arms | 1.000 ±0.000 | 1.000 ±0.000 | 9 | 0/0 | 0 / 0 |
+
+**AUC-over-actions (equal-budget, median):** on the two improved fixtures `direct_url` leads or ties — gated_get auc_actions 0.512→**0.587** (+0.074), breadth_starved 0.454→**0.463** (+0.010); on the three flat fixtures it is ≈baseline (asset_storm/branch within −0.004, noise). Coverage is reached *faster* at equal spend, not by spending more (actions medians are equal-or-lower: gated_get 83→79, breadth_starved 80→78).
+
+**Shipping-arm selection = `direct_url` (D).** It captures the *entire* measured win — identical coverage deltas to B and B+D on both improved fixtures — with:
+- **lowest variance** (σ=0.000 on both improved fixtures' recall/deep; B and B+D are noisier: breadth_starved recall σ=0.016, replay dips to 1);
+- **simplest change** (one existing restoration-shortcut flag; no scheduler/ordering change, no new descent code on the hot path);
+- **no regression** anywhere (workflow/branch/asset_storm recall + write-unlock flat; `incorrect_state_merges=0` every arm → no false state equivalence, no unsafe state change).
+
+The **descent variants add replay variance without any extra coverage** → dropped. `adaptive_region` remains NO-GO (Phase-3). Frozen selected impl for transfer/e2e: `restoration_shortcut="direct_url"`, optionally composed with C1 `global_chrome_frontier_dedup`.
+
+## C2.Phase-5 — Held-out transfer (`spa_router_lab`, 4 arms × 5 trials × 60s, read-only GENERAL profile)
+Structurally unfamiliar client-routed SPA (hydration-gated nav, XHR views, request-key oracle), **not used to tune** the mechanism. Arms: baseline, `direct_url` (winner), `direct_url_chrome` (full shipping stack = winner + C1), `chrome_dedup` (C1 alone).
+
+**Result: every arm = recall 1.000 (10/10 eligible routes), all 5 trials, 0 missed, dup_supp=0.** The full shipping stack `direct_url_chrome` holds 1.000 with no missed capabilities and equal-or-fewer actions (79 vs 83 on 2 trials).
+
+- **Transfer-safety: CONFIRMED** — the shipping stack does not regress on a structurally different app (no coverage loss, no false equivalence, no action inflation).
+- **Transfer-of-benefit: NOT demonstrable here (honest limitation)** — baseline already saturates this SPA (recall 1.0), so there is *no budget-starvation condition* for the restoration-cost mechanism to relieve. The only available held-out fixture lacks the deep-hub / gated-GET structure where the gain appears. The measured benefit therefore remains established on `gated_get`/`breadth_starved` (dev fixtures with ground-truth inventory), and transfer evidence is limited to *non-regression* on one saturated held-out app. **No claim of universal coverage or complete exploration of an unknown state space.**
+
+## C2.Phase-6 — End-to-end consequence on the real pipeline (siyucms, `pipeline.py --live --deepen --validate-reach`)
+Frozen Agent-1 → contract recovery → security verification, shipping stack ON (`AGENT1_CHROME_DEDUP=1 AGENT1_DIRECT_URL=1`) vs a **matched baseline** (flags OFF), both from an identical freshly-restored pristine seed (`siyucms.sql`, 28 tables). Logs: `scratchpad/phase1/siyucms_e2e_ship.log`, `…_baseline.log`.
+
+| finding | baseline (OFF) | stack (C1+direct_url) | agree? |
+|---|---|---|---|
+| sqli `/index/team.html` | **CONFIRMED** | **CONFIRMED** | ✓ |
+| access-control `/admin` | **CONFIRMED** | **CONFIRMED** | ✓ |
+| ssrf `/admin/upload` | MISSED (missing channel) | MISSED (missing channel) | ✓ |
+| file-deletion `/admin/template/imgDel` | MISSED (missing channel) | MISSED (missing channel) | ✓ |
+| xss `/admin/template/editPost` | MISSED (no render/read-back) | MISSED (no render/read-back) | ✓ |
+| access-control `/api/user/editInfo` (IDOR) | **BLOCKED_NEEDS_IDENTITY** | **BLOCKED_NEEDS_IDENTITY** | ✓ |
+| **totals** | **2 CONFIRMED · 0 fabricated** | **2 CONFIRMED · 0 fabricated** | **identical** |
+
+- **Zero e2e regression from the shipping stack — verdict-for-verdict identical to baseline** (2 CONFIRMED, 0 fabricated, same 4 unverified, IDOR correctly blocked in both). Strict access-control evidence preserved: `editInfo` is `BLOCKED_NEEDS_IDENTITY` (not false-confirmed), nothing is reported "clean", generator/agent escalations are referee-gated.
+- **Why 2/6 here vs the historically-established 5/6:** a **current target-side identity-provisioning wall** — the authenticated write/read-back channels the three admin-session findings need (SSRF OOB, file plant/read, XSS render path) cannot be constructed in the present siyucms state. It affects **both arms equally** and is **independent of the coverage mechanism** (confirmed: direct admin login POST returns HTTP 500 for both; the pipeline reaches `/admin` but cannot build an admissible differential). This is the "remaining wall is identity provisioning, not reach" condition noted in prior work — a separate problem from exploration-budget allocation. **Validated-workflow coverage (crawl) is reported separately from confirmed security findings, per spec §6.**
+- Application state restored from pristine seed after both runs.
+
+# CYCLE-2 FINAL DECISION — **ITERATE** (keep the measured win as a validated opt-in; do not flip profile defaults yet)
+
+**Strongest improvement (measured, kept):** `restoration_shortcut="direct_url"` — a restoration-cost fix (reach a plain-GET deep page by one navigation instead of root-reload + full path walk). Matched-budget, 5-trial, deterministic: **gated_get recall 0.786→1.00 (deep 0.70→1.00), breadth_starved 0.70→0.74 (deep 0.531→0.594)**, σ=0.000 on both; AUC-over-actions up (coverage reached *faster* at equal spend, action medians equal-or-lower); **zero regression** on workflow/branch/asset_storm and in the siyucms e2e; composes with C1.
+
+**Causal explanation (overturned the inherited hypothesis):** the binding constraint on deep distinct functionality was **state-restoration cost**, not breadth consuming budget and not scheduling/prerequisites (Phase-2 accounting: `dup_instance≈0`, `deep_share≈0.85`, `reachable_earlier=False`; root_reloads 24.5→11 under the fix, −55%). Breadth-priority tuning (Cycle-1 C1/C2/C3) could not move the deep residual because it never addressed the reload tax that `state_reuse="root"` leaves dormant.
+
+**Held-out results:** transfer-**safety** confirmed (shipping stack holds 1.00 on the structurally-different SPA, no regression); transfer-**benefit** not demonstrable (the one held-out fixture is baseline-saturated — no starvation to relieve). No universal-coverage claim.
+
+**Costs:** no added browser actions or runtime (action medians equal-or-lower; the win is efficiency, not more spend). One new gated flag + CLI/bridge passthrough; executor/graph/contract-recovery/validators untouched.
+
+**Remaining failure modes:** breadth_starved plateaus at 0.74 — the restoration fix recovers only the *directly-URL-reachable* gated pages (reports_retention/revenue_detail); the **deep-hub descent residual persists** (15 always-missed: `ops_audit*`, `release_N_changelog`, `reports_funnel*`), which require multi-step descent through intermediate hubs and resisted **every** restoration/allocation arm (B/C/D). Per the spec's decision clause: this residual is **not** a ranking/allocation-tuning problem — it is a descent / prerequisite-chain problem, consistent with the prior learned-exploration-policy NO-GO. Flagged for a future cycle (semantic descent planning), not more frontier tuning.
+
+**Why ITERATE (not ADVANCE / NO_GO / CHANGE_STRATEGY):** ADVANCE-to-profile-default is unjustified while benefit-transfer to a structurally-different *starved* app is unproven and the e2e environment couldn't exercise it (saturated at 2/6 both arms); NO_GO is wrong because it is a real, deterministic, zero-regression win; CHANGE_STRATEGY is premature because arms B/D did **not** plateau (D is a genuine win) — only the deep-hub sub-residual did, and that is already routed to a different (descent-planning) investigation. The win is shipped as an **opt-in**: CLI `--restoration-shortcut direct_url`, bridge `AGENT1_DIRECT_URL`, arms `direct_url` / `direct_url_chrome`; **all profile defaults remain frozen OFF** (verified: default profile → `restoration_shortcut=none`, locality/adaptive/chrome_dedup `False`). Gate to ADVANCE: one held-out app that actually has a deep/gated starvation condition, confirming benefit-transfer.

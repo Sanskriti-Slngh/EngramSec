@@ -74,6 +74,9 @@ ARMS: dict[str, dict[str, Any]] = {
     # D+B: direct-url jumps + prefix-reuse descents -- both restoration savers together.
     "direct_url_descent": {"state_reuse": "prefix", "restoration_shortcut": "direct_url",
                            "locality_aware_descent": True},
+    # SHIP: the full proposed stack -- the Phase-4 winner (direct_url restore shortcut) composed with the
+    # Cycle-1 retained win C1 (global chrome dedup). Used for held-out transfer + e2e; no default change.
+    "direct_url_chrome": {"restoration_shortcut": "direct_url", "global_chrome_frontier_dedup": True},
 }
 
 
