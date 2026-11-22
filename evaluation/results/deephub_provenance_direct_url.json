@@ -1,0 +1,73 @@
+{
+ "label": "c2final",
+ "arm": "direct_url",
+ "n_trials": 5,
+ "category_counts_total": {
+  "2_observed_never_selected": 65
+ },
+ "category_per_trial_avg": {
+  "2_observed_never_selected": 13.0
+ },
+ "by_kind": {
+  "semantic::2_observed_never_selected": 25,
+  "template_distinct::2_observed_never_selected": 40
+ },
+ "semantic_signal_caps": {
+  "release_14_changelog": 5,
+  "release_21_changelog": 5,
+  "release_27_changelog": 5,
+  "release_33_changelog": 5,
+  "release_3_changelog": 5
+ },
+ "per_trial": [
+  {
+   "trial": "trial_0",
+   "deep_missed": 13,
+   "cats": {
+    "2_observed_never_selected": 13
+   }
+  },
+  {
+   "trial": "trial_1",
+   "deep_missed": 13,
+   "cats": {
+    "2_observed_never_selected": 13
+   }
+  },
+  {
+   "trial": "trial_2",
+   "deep_missed": 13,
+   "cats": {
+    "2_observed_never_selected": 13
+   }
+  },
+  {
+   "trial": "trial_3",
+   "deep_missed": 13,
+   "cats": {
+    "2_observed_never_selected": 13
+   }
+  },
+  {
+   "trial": "trial_4",
+   "deep_missed": 13,
+   "cats": {
+    "2_observed_never_selected": 13
+   }
+  }
+ ],
+ "examples": {
+  "2_observed_never_selected": {
+   "cap": "ops_audit",
+   "path": "/ops/audit",
+   "category": "2_observed_never_selected",
+   "earliest_block": "/ops -> /ops/audit",
+   "blocking_advertised": true,
+   "blocking_labels": [
+    "Audit"
+   ],
+   "semantic_signal": false,
+   "kind": "template_distinct"
+  }
+ }
+}

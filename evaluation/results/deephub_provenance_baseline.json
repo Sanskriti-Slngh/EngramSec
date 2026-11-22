@@ -1,0 +1,92 @@
+{
+ "label": "c2final",
+ "arm": "baseline",
+ "n_trials": 5,
+ "category_counts_total": {
+  "2_observed_never_selected": 65,
+  "5_restoration_failed": 10
+ },
+ "category_per_trial_avg": {
+  "2_observed_never_selected": 13.0,
+  "5_restoration_failed": 2.0
+ },
+ "by_kind": {
+  "semantic::2_observed_never_selected": 25,
+  "template_distinct::2_observed_never_selected": 40,
+  "template_distinct::5_restoration_failed": 10
+ },
+ "semantic_signal_caps": {
+  "release_14_changelog": 5,
+  "release_21_changelog": 5,
+  "release_27_changelog": 5,
+  "release_33_changelog": 5,
+  "release_3_changelog": 5
+ },
+ "per_trial": [
+  {
+   "trial": "trial_0",
+   "deep_missed": 15,
+   "cats": {
+    "2_observed_never_selected": 13,
+    "5_restoration_failed": 2
+   }
+  },
+  {
+   "trial": "trial_1",
+   "deep_missed": 15,
+   "cats": {
+    "2_observed_never_selected": 13,
+    "5_restoration_failed": 2
+   }
+  },
+  {
+   "trial": "trial_2",
+   "deep_missed": 15,
+   "cats": {
+    "2_observed_never_selected": 13,
+    "5_restoration_failed": 2
+   }
+  },
+  {
+   "trial": "trial_3",
+   "deep_missed": 15,
+   "cats": {
+    "2_observed_never_selected": 13,
+    "5_restoration_failed": 2
+   }
+  },
+  {
+   "trial": "trial_4",
+   "deep_missed": 15,
+   "cats": {
+    "2_observed_never_selected": 13,
+    "5_restoration_failed": 2
+   }
+  }
+ ],
+ "examples": {
+  "2_observed_never_selected": {
+   "cap": "ops_audit",
+   "path": "/ops/audit",
+   "category": "2_observed_never_selected",
+   "earliest_block": "/ops -> /ops/audit",
+   "blocking_advertised": true,
+   "blocking_labels": [
+    "Audit"
+   ],
+   "semantic_signal": false,
+   "kind": "template_distinct"
+  },
+  "5_restoration_failed": {
+   "cap": "reports_retention_detail",
+   "path": "/reports/retention/detail",
+   "category": "5_restoration_failed",
+   "earliest_block": "selected /reports/retention/detail -> restoration failed",
+   "blocking_advertised": true,
+   "blocking_labels": [],
+   "evidence": "RuntimeError: return-path control missing: 5752c258d3d0fcd1",
+   "semantic_signal": false,
+   "kind": "template_distinct"
+  }
+ }
+}

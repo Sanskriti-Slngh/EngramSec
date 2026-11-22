@@ -292,3 +292,83 @@ Frozen Agent-1 → contract recovery → security verification, shipping stack O
 **Remaining failure modes:** breadth_starved plateaus at 0.74 — the restoration fix recovers only the *directly-URL-reachable* gated pages (reports_retention/revenue_detail); the **deep-hub descent residual persists** (15 always-missed: `ops_audit*`, `release_N_changelog`, `reports_funnel*`), which require multi-step descent through intermediate hubs and resisted **every** restoration/allocation arm (B/C/D). Per the spec's decision clause: this residual is **not** a ranking/allocation-tuning problem — it is a descent / prerequisite-chain problem, consistent with the prior learned-exploration-policy NO-GO. Flagged for a future cycle (semantic descent planning), not more frontier tuning.
 
 **Why ITERATE (not ADVANCE / NO_GO / CHANGE_STRATEGY):** ADVANCE-to-profile-default is unjustified while benefit-transfer to a structurally-different *starved* app is unproven and the e2e environment couldn't exercise it (saturated at 2/6 both arms); NO_GO is wrong because it is a real, deterministic, zero-regression win; CHANGE_STRATEGY is premature because arms B/D did **not** plateau (D is a genuine win) — only the deep-hub sub-residual did, and that is already routed to a different (descent-planning) investigation. The win is shipped as an **opt-in**: CLI `--restoration-shortcut direct_url`, bridge `AGENT1_DIRECT_URL`, arms `direct_url` / `direct_url_chrome`; **all profile defaults remain frozen OFF** (verified: default profile → `restoration_shortcut=none`, locality/adaptive/chrome_dedup `False`). Gate to ADVANCE: one held-out app that actually has a deep/gated starvation condition, confirming benefit-transfer.
+
+---
+
+# CYCLE 3 — Causal value of restoration shortcuts + is the deep residual a planning problem? (continuation from d36a3d9)
+
+Two objectives: (1) establish the **independent** causal value and transfer of restoration shortcuts (C1 vs direct_url); (2) determine whether the remaining deep misses require **genuinely better multi-step planning** — without jumping to an LLM before the failure mechanism is established.
+
+## C3.Phase-1 — Restoration equivalence (transition-level proof)
+The Cycle-2 "ANOMALY" (2 deep caps whose transition target was executed but whose server capability was not served) is resolved: in **baseline** the `/reports/revenue/detail` and `/reports/retention/detail` transitions **fail** with `RuntimeError: return-path control missing …` — the full-reload restoration could not reconstruct the return path, so the GET never landed (`status=failed`). In **direct_url** the identical transitions **succeed** (`status=observed`, `error=None`) by navigating straight to the URL. The server ledger confirms direct_url actually **executes the capability**, not merely loads a page, and `incorrect_state_merges=0` / `unsafe_restorations_suppressed=0` confirm no false state-equivalence. So for these GET capabilities direct_url restoration is **equivalent-or-stronger** than the baseline return-path walk — it is the proven mechanism behind direct_url's breadth_starved deep gain.
+
+### C3.Phase-1b — 2×2 causal attribution: C1 ≠ direct_url (`label=c3_2x2`, `evaluation/coverage_ab.py`)
+Controlled 2×2 ablation (baseline / C1-only / direct_url-only / C1+direct_url) × 5 fixtures × 5 trials × 60s, **same snapshots, scheduler config, matched budget, validators and trial seeds** across all 100 runs. This resolves the Cycle-2 attribution ambiguity (both C1 and direct_url had reported the same gated_get .786→1.00 / deep .70→1.00 headline).
+
+**Deep-recall median per arm:**
+
+| fixture | baseline | C1 only | direct_url only | both | relation |
+|---|---|---|---|---|---|
+| gated_get | 0.70 | **1.00** | **1.00** | 1.00 | **redundant** — each alone saturates the single deep page |
+| breadth_starved | 0.531 | 0.594 | 0.594 | **0.656** | **additive** (+2 caps, +2 caps, +4 caps = sum; no interaction term) |
+| workflow | 0.778 | 0.778 | 0.778 | 0.778 | flat — no regression on the write fixture |
+| branch | 1.00 | 1.00 | 1.00 | 1.00 | saturated |
+| asset_storm | 1.00 | 1.00 | 1.00 | 1.00 | saturated |
+
+**The two are independent, non-overlapping levers — not one mechanism double-counted:**
+- **direct_url** deterministically recovers the *same* 2 caps every trial (`reports_retention_detail`, `reports_revenue_detail`) — exactly the **Category-5 restoration-failure** caps that C3.Phase-1/Phase-3 identified. A **restoration** lever.
+- **C1** recovers +2 deep caps on the median but a *different* pair each trial (freed frontier budget lands on whatever deep control is next) — it moves the median without reducing the always-missed intersection. A **budget/scheduling** lever, orthogonal to restoration.
+- **Combined = +4 (the sum)** → additive with no interaction, because they close disjoint failure modes. Where there is a single deep page (gated_get) either lever is independently sufficient, hence redundant there.
+
+**Safety / regression (all 100 runs):** `incorrect_state_merges` total = **0** (max 0 in any run); 53 unsafe restorations correctly **suppressed** (guard firing, not landing bad state); workflow/branch/asset_storm medians identical across all four arms → **zero regression**. `recall_per_100_actions` rises for both levers on the starved fixtures (faster at equal spend, not more spend). Artifacts: `evaluation/results/coverage_ab.json`.
+
+## C3.Phase-3 — Deep-hub failure provenance (`evaluation/deephub_provenance.py`)
+For every missed DEEP capability in breadth_starved_lab (deep inventory = 32: 26 template-distinct + 6 semantic), the earliest proven blocking step is reconstructed from the run artifacts (`advertisements` = the `record_unexecuted_frontier` witness; `transitions` = executed targets + restoration errors) and classified into the spec's 7 categories. The fixture is GET-only / plainly-linked / no auth-writes-JS-restoration gating **by construction**, so categories 3/6/7 are structurally impossible and their absence validates the instrument.
+
+**Result (median over 5 trials):**
+
+| category | baseline | direct_url |
+|---|---|---|
+| **2 — observed, never selected** (budget starvation) | **13** | **13** |
+| **5 — restoration failed** (return-path lost) | **2** | **0** (fixed) |
+| 1 — never observed | 0 | 0 |
+| 4 — lacked correct multi-step sequence | 0 | 0 |
+
+**This corrects the Cycle-2 framing.** The deep residual is **not** a "multi-step descent through intermediate hubs" problem and **not** a planning problem: **0 capabilities were never observed and 0 required a missing action sequence.** Every missed deep control (`reports_funnel*`, `reports_*_detail`, `ops_imports*`, `ops_audit*`, and the release changelogs) was **already parsed and enqueued in the frontier** (single hop from an already-reached hub index) — the budget simply expired before it was popped. The only "semantic" wrinkle: the 5 release changelogs sit behind a release-item page that carries a distinguishing **link label** ("Release" vs "Note") the deterministic ranker ignores — but those items are *also* observed (Category 2), so a semantic signal would only **re-prioritise** them, not **discover** them.
+
+**Implication for Phase 4 (hypothesis under test, not yet a conclusion):** because the residual is observed-but-unselected, a **deterministic** descent that re-prioritises already-observed deep-hub controls should close the gap, and an LLM planner is **not required to discover** the functionality. Phase 4 tests this directly: A (baseline) vs B (`template_novelty_priority` deterministic descent) vs D (direct_url) vs BD, on breadth_starved_lab **and** two held-out structural variants (atlas, orchard from `breadth_starved_variants`: different hub names/arity/depth, release positions, nav order, item counts; baseline does not saturate them). The bounded-LLM arm (C) stays gated on whether a residual survives B that no deterministic rule can touch. Harness: `evaluation/deep_descent.py`. *(The "budget simply expired" clause above holds for the template-distinct caps; C3.Phase-4b below proves it is **false** for the 5 release changelogs — they are budget-immune, a distinct mechanism.)*
+
+## C3.Phase-4/5 — Deterministic descent vs restoration, with held-out transfer (`evaluation/deep_descent.py`)
+Arms A/B/D/BD × {breadth_starved_lab (tuning), atlas, orchard (held-out structural variants)} × 5 trials × 60s, matched budget/executor/graph/validators. Held-out variants are **not** baseline-saturated (A at 0.67–0.69 deep), so transfer benefit is measurable. Deep-recall median:
+
+| fixture | A base | B descent | D direct_url | BD | reloads A→D | merges |
+|---|---|---|---|---|---|---|
+| breadth_starved | 0.594 | **0.5625** ↓ | 0.594 | 0.594 | 9→**3** | 0 |
+| atlas (held-out) | 0.692 | 0.731 | 0.769 | **0.808** | 8→**4** | 0 |
+| orchard (held-out) | 0.667 | 0.700 | 0.733 | 0.733 | 8→**4** | 0 |
+
+- **Restoration (D) transfers.** direct_url lifts deep recall on *both* held-out variants (atlas +0.077, orchard +0.067), halves root reloads (8→4), σ≈0, `incorrect_state_merges=0`. On atlas it drives **tdistinct_recall 0.81→0.90** and BD to **0.95**. This is the independent-transfer result Cycle-2 could not produce (its only held-out app was saturated). Caveat: atlas/orchard are structurally-varied instances of the *same generative family* as breadth_starved — genuine in-family generalization, not a wholly independent application.
+- **Deterministic descent (B) is NOT a reliable lever — NO-GO.** It *regresses* the tuning fixture (0.594→0.5625, σ0.036: it reshuffles *which* caps it misses rather than net-gaining) and helps the held-out variants only marginally (+0.03–0.04). `template_novelty_priority` is topology-sensitive. This empirically demonstrates the **zero-sum-under-fixed-budget** property of any re-ranking policy: moving some observed deep caps to the front only displaces others.
+- **Semantic recall is flat (0.167–0.2) across every arm on every fixture.** No deterministic arm recovers the release changelogs.
+
+## C3.Phase-4b — Budget sweep: the changelog residual is budget-IMMUNE (the precise mechanism)
+To distinguish *budget-bound* from *planning-bound* (per the spec's explicit caution against inferring a planning failure from a plateau), baseline A and D were re-run on breadth_starved at **60s / 120s / 240s** (`c3budget120`, `c3budget240`; actions 79→175→413, so time — not the 600-action / 300-transition caps — was the binding constraint throughout):
+
+| budget | A deep | A tdistinct | D deep | D tdistinct | changelogs missed |
+|---|---|---|---|---|---|
+| 60s | 0.594 | 0.923 | 0.594 | 0.923 | 5/6 |
+| 120s | 0.781 | 0.923 | **0.844** | **1.00** | 5/6 |
+| 240s (4×) | 0.781 | 0.923 | 0.844 | 1.00 | **5/6** |
+
+**Two mechanistically distinct residual classes, now separated by evidence:**
+1. **Template-distinct deep caps = budget-bound.** More budget recovers them (A deep 0.594→0.781; D reaches **tdistinct = 1.0** — every template-distinct deep cap). direct_url's reload savings convert directly into extra pops (D 1.0 vs A 0.923). No planner needed.
+2. **The 5 release changelogs = budget-IMMUNE.** Still 5/6 missed at **4× budget**. Transition trace at 240s: only **2 of the `/updates/<id>` item pages are ever visited** (`/updates/8`, `/updates/9`); the one Release among them (`/updates/9`) has its changelog recovered **in the same run with zero extra planning**; the other 5 release items (`/updates/3,14,21,27,33`) remain **advertised-but-never-selected at every budget**, their `"Release N"` labels parsed and idle in the frontier.
+
+**Precise failure mechanism (replaces the Cycle-2 "multi-step semantic descent" guess):** *template-redundancy suppression.* After two `/updates/<id>` pages are visited, the frontier ranks all structurally-identical siblings below every template-novel surface **permanently**, so no amount of budget pops them. It is **not** multi-step planning (proof: `/updates/9` → `/updates/9/changelog` is a trivial one-hop recovered automatically; 0 Category-4 at 4× budget) and **not** ordinary budget starvation (4× budget disproves it). The sole separating signal is the semantic label `"Release"` vs `"Note"`, which the scheduler is deliberately forbidden to key on (the no-hardcoding / cross-app generalization rule — correctly, since atlas/orchard use different label words).
+
+## C3.Phase-6 — Decision
+**LLM planner: NO-GO (not warranted).** No multi-step planning bottleneck exists, established by mechanism rather than plateau-inference: every missed deep cap is ≤1 hop from an observed control (0 Category-4 at 4× budget), and the one survivor class is a *ranking* suppression, not a *plan*. The spec's key test — a planner must **discover** functionality the deterministic explorer misses, "not merely explain how to reach something after the route is supplied" — fails here: the 5 release-item routes are **already advertised in the frontier**, so a model would be re-ranking observed links (zero-sum, as arm B showed), not discovering. Prioritising them generically would require inferring functional distinctness from label text — a *semantic-ranking signal*, not a planner — and that is a narrow, unproven, single-fixture question flagged for a future cycle, explicitly **not** an LLM planner and explicitly **not** by hardcoding the `"Release"` label.
+
+**Restoration shortcut (`direct_url`): ADVANCE (opt-in, now transfer-validated).** Phase-1 proved it is an independent lever from C1 (additive, disjoint failure modes). Phase-4/5 proved it transfers to structurally-varied held-out instances with validated coverage gains (deep +0.07, tdistinct→1.0 on atlas) and **zero regression** (merges=0 across all 160+ runs; write/branch/asset fixtures flat). It clears the Cycle-2 ITERATE gate ("a held-out app with a starvation condition confirms benefit-transfer") for the breadth-starved family. **Defaults remain frozen OFF**; promotion to default-on stays gated on one wholly-independent (non-synthetic, non-family) application with a deep/gated starvation condition — the remaining honest gap, since atlas/orchard share breadth_starved's generative family and the only real app (siyucms) is identity-wall-bound, not reach-bound.
+
+**Net Cycle-3 verdict: ADVANCE the restoration track (transfer-validated opt-in) + NO-GO on the planning track (no planning bottleneck; residual is budget — solved — plus a narrow, deferred semantic-ranking question).** Artifacts: `evaluation/results/deep_descent.json`, `c3budget{120,240}` trial dirs, `coverage_ab.json`.
