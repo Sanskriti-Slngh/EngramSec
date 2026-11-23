@@ -443,3 +443,131 @@ The label *word* is kept (Release ≠ Note), but the instance *identity* is eras
 
 ## C4.Phase-11 — Decision: **ITERATE** (representation fix is directionally right; not yet default-safe)
 H1/H4 **confirmed** — structural equivalence is too aggressive and functional distinctness needs stronger-than-structural evidence; the fix recovers the exact Cycle-3 residual and transfers to atlas, all deterministically (H2/Arm-B refuted, Arm-D never needed). But Arm C is **not ADVANCE-ready**: (a) it is gated on the first-probed representative happening to bear a child (twins = total miss), and (b) it cannibalises breadth under fixed budget (orchard/vocab net-regress; 29× redundancy on homonyms). The two deterministic follow-ups — **probe several instances before concluding homogeneity** (kill the lottery) and a **budget guard** so re-admission can't starve breadth — stay inside "fix the representation of equivalence itself" and still need **no LLM and no RL**. Defaults remain frozen OFF. Artifacts: `evaluation/results/{deep_descent,semantic_ab}.json`, `c4val`/`c4abc` trial dirs, `development_apps/semantic_fixtures.py`, `evaluation/semantic_ab.py`.
+
+---
+
+# CYCLE 4 — ITERATE: adaptive, budget-bounded equivalence exploration
+**Start:** checkpoint `3477228`, branch `research/agent1-overnight-coverage`, 2026-11-22/23.
+**Objective (from the ITERATE brief):** an adaptive, budget-bounded equivalence-exploration mechanism that
+discovers genuinely distinct functionality without indiscriminately visiting every instance — resolving the
+two failures the first cut established: (1) a single barren representative prevents sibling discovery
+(twins = 0; the *representative lottery*), (2) re-admitting too many siblings starves unrelated functionality.
+
+## C4i.Phase-1/2 — Mechanism (deterministic; no LLM/RL; all gated, defaults frozen OFF)
+Two composable refinements on the conservative-equivalence machinery, plus three correctness fixes found by
+smoke-testing. Config flags (schema.py), inert unless `conservative_instance_equivalence` is on:
+- **Budget guard** (`equiv_budget_guard`): re-admit siblings in bounded **batches** (`equiv_class_batch`), not
+  all-at-once; **pause** a class on diminishing returns — a run of `equiv_dry_limit` siblings bearing the SAME
+  child family (redundant), never merely barren ones; a global **sibling-budget share**
+  (`equiv_sibling_budget_share`) ceiling; and a scheduler **interleave-yield** so sentinel siblings cannot run
+  more than `equiv_class_batch` in a row while ordinary work waits (anti-starvation).
+- **Multi-probe** (`equiv_multiprobe`, `equiv_multiprobe_adaptive`): on a BARREN representative, re-admit a few
+  **diverse** sibling probes (low-discrepancy golden-ratio positions across the instance space) and test them;
+  expand fully on the first child found; conclude tentative homogeneity only after the probe budget is spent
+  (siblings stay stashed — unresolved, never deleted). Fixed-k probes `equiv_multiprobe_k`; adaptive probes
+  ~`0.3·N` (reliable at moderate needle density; fixed sqrt was too timid). A global **probe budget**
+  (`equiv_probe_budget`, default 16) caps SPECULATIVE barren-probing across all classes; JUSTIFIED expansion
+  after a child is proven is not probe-capped.
+- Correctness fixes: **barren≠redundant** (barren siblings must not trip the diminishing-returns pause, or
+  sparse-distinct classes stop before the distinct instances are found); **min-class gate** (`equiv_min_class`,
+  ~2·k: don't probe a group too small to be a genuine instance class — distinct labels → distinct signatures,
+  or a 2-3 member cycle — which only perturbs ordinary exploration; this removed a vocab regression); **stash
+  dedup** (the index is re-observed, so siblings were stashed repeatedly, inflating the pool and skewing the
+  diverse sampling).
+
+## C4i.Phase-3/4 — Causal ablation (A/B/C/D + reference R + adaptive E; matched C1+direct_url; merges=0 all)
+Arms: **A** baseline · **R** reference (conservative, single-probe, unmetered) · **B** multi-probe only ·
+**C** budget-guard only · **D** both (fixed-k) · **E** both (adaptive). Core = 5 trials; stress = 3 trials.
+
+**Core fixtures (operation-family recall / deep recall, medians):**
+
+| fixture | A | R | B | C | D | E |
+|---|---|---|---|---|---|---|
+| twins (sparse structural) | 0 | 0 | 0 | 0 | 0 | **0.333** |
+| homonyms (same label, diff child) fam | 0.33 | **1.0** | 1.0 | 1.0 | 1.0 | 1.0 |
+| synonyms / nested / vocab | — | — | — | — | — | no change (no regression) |
+
+**Stress fixtures (3 trials, medians) — the decisive evidence:**
+
+| fixture | A | R (no guard) | D (fixed-k) | E (adaptive) | reading |
+|---|---|---|---|---|---|
+| **equivflood** | 0.857 | **0.0** | 0.857 | 0.857 | **guard essential** — R floods, starves the unrelated /admin region to 0; guard restores it (paused=7) |
+| **clusters** fam | 0 | 0 | **1.0** | 1.0 | multi-probe recovers all 3 operation families |
+| barren_prefix | 0 | 0 | 0 | **0.333** | **adaptive-only** (fixed-k misses the tail cluster) |
+| mislabel | 0 | 0 | 0 | **0.25** | adaptive-only; beats a label-novelty heuristic (which chases the flashy equivalents) |
+| prereq (two-hop) | 0.25 | 0.25 | 0.375 | 0.375 | multi-hop per-instance subtrees recovered |
+| **needle** (1-in-60) | 0 | 0 | 0 | **0** | **hard limit** — even 18 probes/class cannot reliably find a 1-in-60 needle |
+
+Two levers, cleanly separated: the **budget guard is necessary** (without it, R regresses equivflood 0.857→0 by
+flooding), and **adaptive multi-probe is necessary** for the lottery (fixed-k fails every sparse-structural case).
+
+## C4i.Phase-4b — The original changelog residual, and the fundamental probe-cost tension
+breadth_starved_lab (5 trials): every mechanism arm **recovers the 5 release changelogs** the residual was
+about (semantic recall 0.167→**1.0**). BUT overall deep recall splits:
+
+| arm | deep | semantic | recall | note |
+|---|---|---|---|---|
+| A | 0.531 | 0.167 | 0.70 | misses changelogs |
+| R (single-probe) | **0.75** | 1.0 | 0.66 | representative bears a child → no wasteful probing |
+| C (guard only) | 0.625 | 1.0 | 0.64 | recovers changelogs; guard protects |
+| E (adaptive+guard) | 0.50–0.56 | 1.0 | 0.46–0.52 | **regresses** — probes the large genuinely-barren Note class |
+
+The `equiv_probe_budget=16` cap bounds but does NOT remove the regression (E still 0.50). The reason is
+**fundamental**: the probe budget needed to crack the twins lottery (~16) is the same budget wasted probing a
+genuinely-barren class (the 40 Notes). *You cannot know a class is barren without probing it.* Adaptive
+multi-probe therefore helps exactly where the representative is unfavorable (twins/clusters/barren/mislabel) and
+hurts exactly where it is favorable (breadth_starved/homonyms), with no single probe budget getting both.
+
+## C4i.Phase-5 — Independent transfer (frozen candidates on genuinely held-out apps)
+warehouse (two-level `/wh/<zone>/<bin>` template, 4 ledger-bins among 80 + 5 unrelated ops) and portal
+(`/u/<id>/profile`, 3 key-user subtrees among 40 + 5 settings) were NEVER used to tune the mechanism. Arms
+A / C (guard-only) / E (adaptive), 5 trials, matched C1+direct_url, merges=0:
+
+| app | A | C (guard) | E (adaptive) | reading |
+|---|---|---|---|---|
+| portal | 0.625 | 0.625 | **0.875** | E **transfers and helps** (+0.25): finds the per-user key subtrees (3-in-40, within probe reach) |
+| warehouse | 0.556 | 0.556 | 0.556 | E **neutral** (4-in-80 ≈ needle-sparse) but **no regression**; the unrelated ops stay covered |
+
+On genuinely unfamiliar apps the mechanism **helps where distinct-instance density is moderate and never
+regresses**; the guard-only arm (C) exactly matches baseline everywhere (safe). The breadth_starved regression
+is therefore not general — it is specific to an app with a LARGE genuinely-barren class competing with the
+distinct class under a tight budget.
+
+## C4i.Phase-6 — Decision: ITERATE (ship the guard opt-in; keep multi-probe opt-in; defer the learned prior)
+The ITERATE objective — *break the representative lottery without indiscriminately visiting every instance* — is
+**met in mechanism** and the two levers are cleanly attributed, but the combined mechanism does not clear the
+spec's bar for DEFAULT promotion (it fails "improve validated functionality at matched cost" on breadth_starved).
+Verdict by lever:
+
+1. **Budget guard — ADVANCE as opt-in (validated).** It is the clean, safe win: without it the naive mechanism
+   floods and starves unrelated functionality (equivflood 0.857→0); with it, breadth is protected (paused on
+   redundant families, interleave-yield) AND the original release changelogs are recovered (semantic 0.167→1.0,
+   deep 0.625) with no regression and merges=0. Same shipping posture as Cycle-3's direct_url: gated opt-in,
+   defaults frozen, promotion-to-default gated on an independent breadth-starved app confirming no regression.
+2. **Adaptive multi-probe — keep opt-in with a documented trade-off.** It is the ONLY arm that breaks the
+   lottery (twins/clusters/barren_prefix/mislabel; fixed-k fails them all) and it transfers positively to a
+   held-out app (portal +0.25). But it carries a **fundamental probe-cost tension**: the probe budget needed to
+   find a sparse distinct instance is the same budget wasted probing a genuinely-barren class, so it regresses
+   apps that pair a large barren class with a distinct one (breadth_starved deep 0.75→0.5). Recommend it only
+   where unfavorable representatives are expected; off by default.
+3. **The measurable residual that justifies a FUTURE learned prior (deferred; NOT this cycle).** The one thing
+   deterministic structure cannot resolve is *which* large classes are worth probing (distinct) vs barren —
+   forcing the over-probe (E) vs under-probe (R/C) choice. That is exactly the "measurable ambiguity a
+   deterministic mechanism cannot resolve" the brief names as the gate for learned semantic judgment. A bounded
+   learned prior over instance distinctness (over OBSERVED text only) would allocate probes to likely-distinct
+   classes; this is the single highest-value next step and is explicitly deferred (no LLM/RL this cycle).
+4. **Hard limit:** a 1-in-60 needle is not findable by bounded structural probing (needle = 0 at 18 probes).
+
+**Safety/constraints:** merges=0 and unsafe_restorations=0 across all ~360 runs; full regression suite green
+(295 tests); defaults frozen OFF; C1 and direct_url held identical across arms; no benchmark labels/routes used;
+no app vocabulary hardcoded (golden-ratio positions, 0.3·N, 2·k min-class are general heuristics). Raw artifacts:
+`evaluation/results/c4it_{core,stress,deep,deep2,transfer}.json`; fixtures `development_apps/{semantic_fixtures,
+equiv_stress,equiv_transfer}.py`; harnesses `evaluation/{semantic_ab,deep_descent}.py`.
+
+**Reproduction:**
+```
+.venv/bin/python -m evaluation.semantic_ab   --arms A,R,B,C,D,E --fixtures twins,synonyms,homonyms,nested,vocab --trials 5 --seconds 60 --label c4it_core
+.venv/bin/python -m evaluation.semantic_ab   --arms A,R,D,E     --fixtures needle,clusters,equivflood,barren_prefix,prereq,mislabel --trials 3 --seconds 60 --label c4it_stress
+.venv/bin/python -m evaluation.deep_descent  --arms A,Ad,CD,R,B2,C2,D2,E2 --fixtures breadth_starved_lab --trials 5 --seconds 60 --label c4it_deep
+.venv/bin/python -m evaluation.semantic_ab   --arms A,C,E       --fixtures warehouse,portal --trials 5 --seconds 60 --label c4it_transfer
+```

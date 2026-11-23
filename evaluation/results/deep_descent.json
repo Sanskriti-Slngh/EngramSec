@@ -1,19 +1,34 @@
 {
- "label": "c4val",
+ "label": "c4it_deep2",
  "arms": {
   "A": {},
-  "C": {
-   "conservative_instance_equivalence": true
-  },
-  "CD": {
+  "R": {
+   "restoration_shortcut": "direct_url",
+   "global_chrome_frontier_dedup": true,
    "conservative_instance_equivalence": true,
-   "restoration_shortcut": "direct_url"
+   "conservative_equiv_readmit_cap": 64
+  },
+  "C2": {
+   "restoration_shortcut": "direct_url",
+   "global_chrome_frontier_dedup": true,
+   "conservative_instance_equivalence": true,
+   "conservative_equiv_readmit_cap": 64,
+   "equiv_budget_guard": true
+  },
+  "E2": {
+   "restoration_shortcut": "direct_url",
+   "global_chrome_frontier_dedup": true,
+   "conservative_instance_equivalence": true,
+   "conservative_equiv_readmit_cap": 64,
+   "equiv_multiprobe": true,
+   "equiv_multiprobe_adaptive": true,
+   "equiv_budget_guard": true
   }
  },
  "fixtures": {
   "breadth_starved_lab": {
    "A": {
-    "n": 5,
+    "n": 3,
     "inventory_size": 50,
     "deep_size": 32,
     "recall": {
@@ -41,34 +56,119 @@
      "std": 0.0
     },
     "root_reloads": {
-     "min": 11,
-     "med": 11,
-     "max": 13,
-     "std": 0.8
+     "min": 7,
+     "med": 7,
+     "max": 7,
+     "std": 0.0
+    },
+    "replay_validated": {
+     "min": 1,
+     "med": 1,
+     "max": 2,
+     "std": 0.4714
+    },
+    "actions": {
+     "min": 67,
+     "med": 68,
+     "max": 69,
+     "std": 0.8165
+    },
+    "incorrect_state_merges": 0,
+    "unsafe_restorations_suppressed": 0,
+    "siblings_readmitted": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
+     "std": 0.0
+    },
+    "equiv_probes_total": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
+     "std": 0.0
+    },
+    "classes_paused": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
+     "std": 0.0
+    }
+   },
+   "R": {
+    "n": 3,
+    "inventory_size": 50,
+    "deep_size": 32,
+    "recall": {
+     "min": 0.66,
+     "med": 0.66,
+     "max": 0.66,
+     "std": 0.0
+    },
+    "deep_recall": {
+     "min": 0.71875,
+     "med": 0.7188,
+     "max": 0.71875,
+     "std": 0.0
+    },
+    "tdistinct_recall": {
+     "min": 0.6538461538461539,
+     "med": 0.6538,
+     "max": 0.6538461538461539,
+     "std": 0.0
+    },
+    "semantic_recall": {
+     "min": 1.0,
+     "med": 1.0,
+     "max": 1.0,
+     "std": 0.0
+    },
+    "root_reloads": {
+     "min": 4,
+     "med": 4,
+     "max": 4,
+     "std": 0.0
     },
     "replay_validated": {
      "min": 2,
      "med": 2,
      "max": 3,
-     "std": 0.4899
+     "std": 0.4714
     },
     "actions": {
-     "min": 76,
-     "med": 77,
-     "max": 78,
-     "std": 0.7483
+     "min": 75,
+     "med": 76,
+     "max": 77,
+     "std": 0.8165
     },
     "incorrect_state_merges": 0,
-    "unsafe_restorations_suppressed": 0
+    "unsafe_restorations_suppressed": 0,
+    "siblings_readmitted": {
+     "min": 6,
+     "med": 6,
+     "max": 6,
+     "std": 0.0
+    },
+    "equiv_probes_total": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
+     "std": 0.0
+    },
+    "classes_paused": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
+     "std": 0.0
+    }
    },
-   "C": {
-    "n": 5,
+   "C2": {
+    "n": 3,
     "inventory_size": 50,
     "deep_size": 32,
     "recall": {
-     "min": 0.5,
-     "med": 0.5,
-     "max": 0.5,
+     "min": 0.64,
+     "med": 0.64,
+     "max": 0.64,
      "std": 0.0
     },
     "deep_recall": {
@@ -90,207 +190,9 @@
      "std": 0.0
     },
     "root_reloads": {
-     "min": 21,
-     "med": 21,
-     "max": 21,
-     "std": 0.0
-    },
-    "replay_validated": {
-     "min": 3,
-     "med": 3,
-     "max": 3,
-     "std": 0.0
-    },
-    "actions": {
-     "min": 96,
-     "med": 97,
-     "max": 97,
-     "std": 0.4
-    },
-    "incorrect_state_merges": 0,
-    "unsafe_restorations_suppressed": 0
-   },
-   "CD": {
-    "n": 5,
-    "inventory_size": 50,
-    "deep_size": 32,
-    "recall": {
-     "min": 0.58,
-     "med": 0.58,
-     "max": 0.58,
-     "std": 0.0
-    },
-    "deep_recall": {
-     "min": 0.6875,
-     "med": 0.6875,
-     "max": 0.6875,
-     "std": 0.0
-    },
-    "tdistinct_recall": {
-     "min": 0.6153846153846154,
-     "med": 0.6154,
-     "max": 0.6153846153846154,
-     "std": 0.0
-    },
-    "semantic_recall": {
-     "min": 1.0,
-     "med": 1.0,
-     "max": 1.0,
-     "std": 0.0
-    },
-    "root_reloads": {
-     "min": 9,
-     "med": 9,
-     "max": 9,
-     "std": 0.0
-    },
-    "replay_validated": {
-     "min": 2,
-     "med": 3,
-     "max": 3,
-     "std": 0.4
-    },
-    "actions": {
-     "min": 91,
-     "med": 91,
-     "max": 92,
-     "std": 0.4899
-    },
-    "incorrect_state_merges": 0,
-    "unsafe_restorations_suppressed": 0
-   }
-  },
-  "atlas": {
-   "A": {
-    "n": 5,
-    "inventory_size": 44,
-    "deep_size": 26,
-    "recall": {
-     "min": 0.8181818181818182,
-     "med": 0.8182,
-     "max": 0.8409090909090909,
-     "std": 0.0111
-    },
-    "deep_recall": {
-     "min": 0.6923076923076923,
-     "med": 0.6923,
-     "max": 0.7307692307692307,
-     "std": 0.0188
-    },
-    "tdistinct_recall": {
-     "min": 0.8095238095238095,
-     "med": 0.8095,
-     "max": 0.8571428571428571,
-     "std": 0.0233
-    },
-    "semantic_recall": {
-     "min": 0.2,
-     "med": 0.2,
-     "max": 0.2,
-     "std": 0.0
-    },
-    "root_reloads": {
-     "min": 7,
-     "med": 7,
-     "max": 9,
-     "std": 0.8
-    },
-    "replay_validated": {
-     "min": 2,
-     "med": 2,
-     "max": 3,
-     "std": 0.4899
-    },
-    "actions": {
-     "min": 75,
-     "med": 76,
-     "max": 79,
-     "std": 1.3565
-    },
-    "incorrect_state_merges": 0,
-    "unsafe_restorations_suppressed": 0
-   },
-   "C": {
-    "n": 5,
-    "inventory_size": 44,
-    "deep_size": 26,
-    "recall": {
-     "min": 0.7272727272727273,
-     "med": 0.75,
-     "max": 0.75,
-     "std": 0.0091
-    },
-    "deep_recall": {
-     "min": 0.6153846153846154,
-     "med": 0.6538,
-     "max": 0.6538461538461539,
-     "std": 0.0154
-    },
-    "tdistinct_recall": {
-     "min": 0.7142857142857143,
-     "med": 0.7619,
-     "max": 0.7619047619047619,
-     "std": 0.019
-    },
-    "semantic_recall": {
-     "min": 0.2,
-     "med": 0.2,
-     "max": 0.2,
-     "std": 0.0
-    },
-    "root_reloads": {
-     "min": 8,
-     "med": 8,
-     "max": 8,
-     "std": 0.0
-    },
-    "replay_validated": {
-     "min": 1,
-     "med": 2,
-     "max": 3,
-     "std": 0.6325
-    },
-    "actions": {
-     "min": 84,
-     "med": 85,
-     "max": 88,
-     "std": 1.4697
-    },
-    "incorrect_state_merges": 0,
-    "unsafe_restorations_suppressed": 0
-   },
-   "CD": {
-    "n": 5,
-    "inventory_size": 44,
-    "deep_size": 26,
-    "recall": {
-     "min": 0.8409090909090909,
-     "med": 0.8636,
-     "max": 0.8636363636363636,
-     "std": 0.0091
-    },
-    "deep_recall": {
-     "min": 0.8076923076923077,
-     "med": 0.8462,
-     "max": 0.8461538461538461,
-     "std": 0.0154
-    },
-    "tdistinct_recall": {
-     "min": 0.8095238095238095,
-     "med": 0.8571,
-     "max": 0.8571428571428571,
-     "std": 0.019
-    },
-    "semantic_recall": {
-     "min": 0.8,
-     "med": 0.8,
-     "max": 0.8,
-     "std": 0.0
-    },
-    "root_reloads": {
-     "min": 3,
-     "med": 3,
-     "max": 3,
+     "min": 4,
+     "med": 4,
+     "max": 4,
      "std": 0.0
     },
     "replay_validated": {
@@ -298,137 +200,55 @@
      "med": 2,
      "max": 2,
      "std": 0.0
-    },
-    "actions": {
-     "min": 71,
-     "med": 73,
-     "max": 74,
-     "std": 1.1662
-    },
-    "incorrect_state_merges": 0,
-    "unsafe_restorations_suppressed": 0
-   }
-  },
-  "orchard": {
-   "A": {
-    "n": 5,
-    "inventory_size": 48,
-    "deep_size": 30,
-    "recall": {
-     "min": 0.75,
-     "med": 0.7917,
-     "max": 0.7916666666666666,
-     "std": 0.0167
-    },
-    "deep_recall": {
-     "min": 0.6,
-     "med": 0.6667,
-     "max": 0.6666666666666666,
-     "std": 0.0267
-    },
-    "tdistinct_recall": {
-     "min": 0.7083333333333334,
-     "med": 0.7917,
-     "max": 0.7916666666666666,
-     "std": 0.0333
-    },
-    "semantic_recall": {
-     "min": 0.16666666666666666,
-     "med": 0.1667,
-     "max": 0.16666666666666666,
-     "std": 0.0
-    },
-    "root_reloads": {
-     "min": 8,
-     "med": 8,
-     "max": 10,
-     "std": 0.8
-    },
-    "replay_validated": {
-     "min": 2,
-     "med": 2,
-     "max": 3,
-     "std": 0.4
     },
     "actions": {
      "min": 77,
      "med": 77,
      "max": 78,
-     "std": 0.4899
+     "std": 0.4714
     },
     "incorrect_state_merges": 0,
-    "unsafe_restorations_suppressed": 0
-   },
-   "C": {
-    "n": 5,
-    "inventory_size": 48,
-    "deep_size": 30,
-    "recall": {
-     "min": 0.4583333333333333,
-     "med": 0.4583,
-     "max": 0.4583333333333333,
+    "unsafe_restorations_suppressed": 0,
+    "siblings_readmitted": {
+     "min": 6,
+     "med": 6,
+     "max": 6,
      "std": 0.0
+    },
+    "equiv_probes_total": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
+     "std": 0.0
+    },
+    "classes_paused": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
+     "std": 0.0
+    }
+   },
+   "E2": {
+    "n": 3,
+    "inventory_size": 50,
+    "deep_size": 32,
+    "recall": {
+     "min": 0.46,
+     "med": 0.46,
+     "max": 0.48,
+     "std": 0.0094
     },
     "deep_recall": {
-     "min": 0.4666666666666667,
-     "med": 0.4667,
-     "max": 0.4666666666666667,
-     "std": 0.0
-    },
-    "tdistinct_recall": {
-     "min": 0.375,
-     "med": 0.375,
-     "max": 0.375,
-     "std": 0.0
-    },
-    "semantic_recall": {
-     "min": 0.8333333333333334,
-     "med": 0.8333,
-     "max": 0.8333333333333334,
-     "std": 0.0
-    },
-    "root_reloads": {
-     "min": 14,
-     "med": 14,
-     "max": 14,
-     "std": 0.0
-    },
-    "replay_validated": {
-     "min": 1,
-     "med": 1,
-     "max": 2,
-     "std": 0.4
-    },
-    "actions": {
-     "min": 96,
-     "med": 96,
-     "max": 99,
-     "std": 1.4697
-    },
-    "incorrect_state_merges": 0,
-    "unsafe_restorations_suppressed": 0
-   },
-   "CD": {
-    "n": 5,
-    "inventory_size": 48,
-    "deep_size": 30,
-    "recall": {
-     "min": 0.5416666666666666,
-     "med": 0.5417,
-     "max": 0.5416666666666666,
-     "std": 0.0
-    },
-    "deep_recall": {
-     "min": 0.6,
-     "med": 0.6,
-     "max": 0.6,
-     "std": 0.0
-    },
-    "tdistinct_recall": {
      "min": 0.5,
      "med": 0.5,
-     "max": 0.5,
-     "std": 0.0
+     "max": 0.53125,
+     "std": 0.0147
+    },
+    "tdistinct_recall": {
+     "min": 0.38461538461538464,
+     "med": 0.3846,
+     "max": 0.4230769230769231,
+     "std": 0.0181
     },
     "semantic_recall": {
      "min": 1.0,
@@ -437,25 +257,43 @@
      "std": 0.0
     },
     "root_reloads": {
-     "min": 6,
-     "med": 6,
-     "max": 6,
+     "min": 4,
+     "med": 4,
+     "max": 4,
      "std": 0.0
     },
     "replay_validated": {
-     "min": 1,
-     "med": 1,
-     "max": 1,
-     "std": 0.0
+     "min": 2,
+     "med": 3,
+     "max": 3,
+     "std": 0.4714
     },
     "actions": {
-     "min": 87,
-     "med": 89,
-     "max": 90,
-     "std": 1.2
+     "min": 73,
+     "med": 74,
+     "max": 74,
+     "std": 0.4714
     },
     "incorrect_state_merges": 0,
-    "unsafe_restorations_suppressed": 0
+    "unsafe_restorations_suppressed": 0,
+    "siblings_readmitted": {
+     "min": 22,
+     "med": 22,
+     "max": 22,
+     "std": 0.0
+    },
+    "equiv_probes_total": {
+     "min": 16,
+     "med": 16,
+     "max": 16,
+     "std": 0.0
+    },
+    "classes_paused": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
+     "std": 0.0
+    }
    }
   }
  }

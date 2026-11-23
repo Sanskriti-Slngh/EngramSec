@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import tempfile
@@ -1919,8 +1920,15 @@ class Explorer:
         # tried-set suppressed, re-admitted only once a visited representative proves the class bears per-instance
         # children. `_heterogeneous_classes` records classes already proven heterogeneous (and re-admitted once).
         self._deferred_siblings: dict[str, list[FrontierItem]] = {}
+        self._stashed_targets: dict[str, set[str]] = {}   # per-class concrete targets already stashed (dedup)
         self._heterogeneous_classes: set[str] = set()
         self._seen_label_tokens: set[str] = set()  # C4 arm B: generic observable-label token novelty
+        # C4-ITERATE: per-class adaptive-equivalence state (lottery defense + budget guard). Keyed by the
+        # instance-class signature. `status`: merged -> probing -> heterogeneous | homogeneous | paused.
+        self._equiv_class: dict[str, dict] = {}
+        self._equiv_readmitted_total: int = 0   # siblings re-admitted across all classes (budget accounting)
+        self._equiv_probes_spent: int = 0       # speculative probes spent across all classes (global probe budget)
+        self._hetero_burst: int = 0             # consecutive sentinel (sibling) picks, for interleave yield
         # Fairness-aware scheduling (fair_frontier_scheduling): per-class deficit counters for the local-sweep
         # deficit round-robin, cumulative per-class service counts, and a starvation counter (an eligible
         # class that waited > #classes picks for service). All for measurement; no effect unless the flag is on.
@@ -2384,7 +2392,13 @@ class Explorer:
                         and "{instance}" in route_pattern(control.target).split("?")[0]
                         and control.signature not in self._heterogeneous_classes):
                     pool = self._deferred_siblings.setdefault(control.signature, [])
-                    if len(pool) < self.config.conservative_equiv_readmit_cap:
+                    seen_tgt = self._stashed_targets.setdefault(control.signature, set())
+                    # Dedup by concrete target: the index is re-observed many times, so without this the same
+                    # sibling instance is stashed repeatedly -- inflating the pool with duplicates and skewing
+                    # the diverse (low-discrepancy) probe sampling toward over-represented instances.
+                    _tgt = control.target.split("?")[0]
+                    if _tgt not in seen_tgt and len(pool) < self.config.conservative_equiv_readmit_cap:
+                        seen_tgt.add(_tgt)
                         pool.append(FrontierItem(
                             source_observation_id=observation.id,
                             expected_source_signature=observation.state_signature,
@@ -2574,35 +2588,171 @@ class Explorer:
                     priority=_priority,
                 )
             )
-        # C4 conservative instance-equivalence trigger: if THIS page was reached by following an instance-class
-        # link and it exposes an outgoing control whose route-pattern strictly DESCENDS the page's own route (a
-        # nested per-instance child -- purely structural, no label/vocabulary), the class is proven functionally
-        # heterogeneous: re-admit its stashed siblings so their distinct children become reachable.
+        # C4 (ITERATE) conservative instance-equivalence trigger. If THIS page was reached by following an
+        # instance-class link, assess the class: a strictly-descending child route-pattern (a nested per-
+        # instance child -- purely structural, no label/vocabulary) is evidence the class is functionally
+        # heterogeneous. The decision (expand / probe more diverse representatives / pause) is delegated so the
+        # multi-probe (lottery defense) and budget-guard (anti-starvation) refinements compose cleanly.
         if self.config.conservative_instance_equivalence and path:
-            cls = path[-1].signature
-            pool = self._deferred_siblings.get(cls)
-            if pool and cls not in self._heterogeneous_classes:
-                my_route = route_pattern(observation.url).split("?")[0]
-                exposes_child = any(
-                    c.safe and c.target
-                    and route_pattern(c.target).split("?")[0].startswith(my_route + "/")
-                    for c in observation.controls
-                )
-                if exposes_child:
-                    self._heterogeneous_classes.add(cls)
-                    readmit = self._deferred_siblings.pop(cls)
-                    self.frontier.extend(readmit)
-                    self.artifact.metrics.conservative_siblings_readmitted += len(readmit)
-                    self.artifact.metrics.conservative_classes_expanded += 1
-                    # The representative's OWN distinct child was enqueued earlier in this pass at ordinary
-                    # priority (the class was not yet known heterogeneous); promote it too so it is collected
-                    # alongside the siblings' children rather than stranded behind the sentinel storm.
-                    for _fi in self.frontier:
-                        if (_fi.source_observation_id == observation.id and _fi.action.target
-                                and _fi.priority < _HETERO_SIBLING_PRIORITY
-                                and route_pattern(_fi.action.target).split("?")[0].startswith(my_route + "/")):
-                            _fi.priority = _HETERO_SIBLING_PRIORITY + 1.0
+            self._equiv_consider(observation, path)
         self._sort_frontier()
+
+    # ---- C4-ITERATE: adaptive, budget-bounded equivalence exploration ---------------------------------
+    def _equiv_k(self, st: dict) -> int:
+        """Target number of representatives to probe before concluding tentative homogeneity. Fixed small-k
+        by default; adaptive (~sqrt of the class size, clamped) samples proportionally more in large classes
+        where a distinct instance is sparser, and concludes faster in small ones -- still bounded (never
+        unbounded enumeration)."""
+        if self.config.equiv_multiprobe_adaptive:
+            # Probes only need to find ONE child-bearing instance -- expansion then visits every sibling -- so the
+            # payoff of a successful probe is the whole class, while a barren probe costs one cheap GET. Sample a
+            # bounded FRACTION of the class (reliable at moderate needle density) rather than sqrt (too timid for
+            # sparse distinct instances); the global sibling-budget share remains the hard ceiling, and a run of
+            # redundant-FAMILY probes still pauses the class early (so genuinely-homogeneous floods stop fast).
+            n = st["pool0"]
+            return max(4, min(20, math.ceil(0.3 * n), n - 1))
+        return self.config.equiv_multiprobe_k
+
+    @staticmethod
+    def _equiv_take_diverse(pool: list, n: int, offset: int = 0) -> list:
+        """Remove and return n items sampled by a LOW-DISCREPANCY (additive golden-ratio) sequence across the
+        pool. Labels may be identical, so diversity is positional across the instance space -- the only
+        observable structural axis when text is uniform or misleading. A quasi-random low-discrepancy sweep
+        avoids the blind spots of even spacing (which can systematically miss a periodic or tail-clustered
+        distinct set, e.g. every k-th instance); `offset` continues the sequence across successive probe waves."""
+        n = min(n, len(pool))
+        if n <= 0:
+            return []
+        phi = 0.6180339887498949  # fractional part of the golden ratio
+        m = len(pool)
+        idxs: list[int] = []
+        seen: set[int] = set()
+        i = offset
+        while len(idxs) < n and len(seen) < m:
+            idx = int(((i * phi) % 1.0) * m)
+            if idx not in seen:
+                seen.add(idx)
+                idxs.append(idx)
+            i += 1
+        idxs.sort()
+        picked = [pool[j] for j in idxs]
+        for j in sorted(idxs, reverse=True):
+            pool.pop(j)
+        return picked
+
+    def _equiv_sibling_budget_ok(self) -> bool:
+        """Budget guard: cap the TOTAL siblings re-admitted across all classes at a bounded share of the action
+        budget, so sibling expansion can never consume the budget reserved for unrelated functionality. Every
+        re-admitted sibling costs at least one restoration + one visit, so one action per sibling is a floor."""
+        if not self.config.equiv_budget_guard:
+            return True
+        cap = self.config.equiv_sibling_budget_share * float(self.config.max_browser_actions)
+        return self._equiv_readmitted_total < cap
+
+    def _equiv_readmit(self, items: list, *, probe: bool) -> None:
+        for fi in items:
+            self.frontier.append(fi)
+        self._equiv_readmitted_total += len(items)
+        self.artifact.metrics.conservative_siblings_readmitted += len(items)
+        if probe:
+            self.artifact.metrics.equiv_probes_total += len(items)
+
+    def _equiv_consider(self, observation, path) -> None:
+        cls = path[-1].signature
+        pool = self._deferred_siblings.get(cls)
+        st = self._equiv_class.get(cls)
+        if not pool and st is None:
+            return  # not a stashed instance-class
+        # Inert for groups too small to be a genuine instance class (distinct labels -> distinct signatures, or
+        # an incidental 2-3 member cycle): engaging them only perturbs ordinary exploration, so leave the
+        # siblings stashed (suppressed exactly as the baseline tried-set would) and return.
+        if st is None and (len(pool or []) + 1) < self.config.equiv_min_class:
+            return
+        if st is None:
+            st = self._equiv_class[cls] = {
+                "visited": 0, "children": 0, "redundant_streak": 0, "probed": 0, "probe_offset": 0,
+                "child_families": set(), "status": "merged", "pool0": len(pool or []) + 1,
+            }
+        st["visited"] += 1
+        my_route = route_pattern(observation.url).split("?")[0]
+        child_tmpls = {
+            route_pattern(c.target).split("?")[0]
+            for c in observation.controls
+            if c.safe and c.target
+            and route_pattern(c.target).split("?")[0].startswith(my_route + "/")
+        }
+        if child_tmpls:
+            st["children"] += 1
+            new_fam = bool(child_tmpls - st["child_families"])
+            st["child_families"] |= child_tmpls
+            # Promote this representative's OWN distinct child (enqueued earlier this pass at ordinary priority,
+            # before the class was known heterogeneous) so it is collected right after its parent.
+            for _fi in self.frontier:
+                if (_fi.source_observation_id == observation.id and _fi.action.target
+                        and _fi.priority < _HETERO_SIBLING_PRIORITY
+                        and route_pattern(_fi.action.target).split("?")[0].startswith(my_route + "/")):
+                    _fi.priority = _HETERO_SIBLING_PRIORITY + 1.0
+            if st["status"] != "heterogeneous":
+                st["status"] = "heterogeneous"
+                self._heterogeneous_classes.add(cls)
+                self.artifact.metrics.conservative_classes_expanded += 1
+            st["redundant_streak"] = 0 if new_fam else st["redundant_streak"] + 1
+            self._equiv_expand(cls, st)
+        else:
+            # Barren representative. Before children are found, this is the lottery case: multi-probe keeps
+            # sampling diverse representatives up to k; without it, the class is (wrongly) concluded merged.
+            if st["status"] in ("merged", "probing") and st["children"] == 0:
+                probe_budget_left = self._equiv_probes_spent < self.config.equiv_probe_budget
+                if (self.config.equiv_multiprobe and pool and probe_budget_left
+                        and st["probed"] < self._equiv_k(st) - 1 and self._equiv_sibling_budget_ok()):
+                    st["status"] = "probing"
+                    want = (self._equiv_k(st) - 1) - st["probed"]
+                    if self.config.equiv_budget_guard:
+                        want = min(want, self.config.equiv_class_batch)
+                    # Clamp to the GLOBAL speculative-probe budget so barren classes collectively cannot
+                    # outspend the budget reserved for unrelated functionality.
+                    want = min(want, self.config.equiv_probe_budget - self._equiv_probes_spent)
+                    picks = self._equiv_take_diverse(pool, want, offset=st["probe_offset"])
+                    st["probe_offset"] += want
+                    if picks:
+                        self._equiv_readmit(picks, probe=True)
+                        st["probed"] += len(picks)
+                        self._equiv_probes_spent += len(picks)
+                elif st["status"] != "homogeneous":
+                    st["status"] = "homogeneous"  # tentative; remaining siblings stay stashed (unresolved)
+                    self.artifact.metrics.equiv_classes_homogeneous += 1
+            elif st["status"] == "heterogeneous":
+                # A BARREN sibling of an already-heterogeneous class is a non-distinct instance, NOT evidence of
+                # functional redundancy (that is a sibling that bears the SAME child family, handled above). So
+                # it must not trip the diminishing-returns pause -- otherwise sparse-distinct classes (a few
+                # child-bearing instances among many barren ones) stop before the distinct ones are found.
+                # Keep draining the pool under the global sibling-budget share.
+                self._equiv_expand(cls, st)
+
+    def _equiv_expand(self, cls: str, st: dict) -> None:
+        """Re-admit stashed siblings of a proven-heterogeneous class. Budget-guarded: bounded batches, paused on
+        diminishing returns, capped by the global sibling budget share; unmetered (ref arm): all at once."""
+        pool = self._deferred_siblings.get(cls)
+        if not pool:
+            return
+        if self.config.equiv_budget_guard:
+            if st["redundant_streak"] >= self.config.equiv_dry_limit:
+                if st["status"] != "paused":
+                    st["status"] = "paused"            # keep remaining siblings stashed (unresolved)
+                    self.artifact.metrics.equiv_classes_paused += 1
+                return
+            if not self._equiv_sibling_budget_ok():
+                return
+            # Re-admit the batch in LOW-DISCREPANCY order (not ascending id), so distinct instances spread
+            # across the class are reached early instead of requiring a sequential sweep to the tail; `offset`
+            # continues the sequence across waves so successive batches keep covering fresh positions.
+            picks = self._equiv_take_diverse(pool, self.config.equiv_class_batch, offset=st["probe_offset"])
+            st["probe_offset"] += self.config.equiv_class_batch
+        else:
+            picks = list(pool)
+            pool.clear()
+        if picks:
+            self._equiv_readmit(picks, probe=False)
 
     def _sort_frontier(self) -> None:
         if self.config.policy in {"coverage", "multidimensional", "hierarchical"}:
@@ -3155,6 +3305,16 @@ class Explorer:
                 if (self.config.conservative_instance_equivalence and self.frontier
                         and self.frontier[0].priority >= _HETERO_SIBLING_PRIORITY):
                     hetero_index = 0
+                    # Budget guard (interleave): after a run of consecutive sibling picks, yield one round to
+                    # ordinary exploration IF any ordinary pick is available, so an equivalence class cannot
+                    # indefinitely starve unrelated regions. The sentinel items are not lost -- they stay in the
+                    # frontier and are served next round.
+                    if (self.config.equiv_budget_guard
+                            and self._hetero_burst >= max(1, self.config.equiv_class_batch)
+                            and (selected_index is not None or local_index is not None
+                                 or descent_index is not None)):
+                        hetero_index = None
+                        self._hetero_burst = 0
                 chosen_index = (
                     hetero_index if hetero_index is not None
                     else selected_index if selected_index is not None
@@ -3163,6 +3323,7 @@ class Explorer:
                     else 0
                 )
                 local = hetero_index is None and local_index is not None
+                self._hetero_burst = self._hetero_burst + 1 if hetero_index is not None else 0
                 item = self.frontier.pop(chosen_index)
                 local_burst = local_burst + 1 if local else 0
                 required_actions = self._descriptor_action_cost(item.action)

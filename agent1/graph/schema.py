@@ -354,6 +354,33 @@ class RunConfig(BaseModel):
     # Opt-in (default off). CYCLE-4 learned semantic assessment (bounded embedding/LLM over OBSERVED text only;
     # never routes/labels of hidden functionality). Gated behind the deterministic arms; reported with cost.
     learned_semantic_assessment: bool = False
+    # CYCLE-4 ITERATE: adaptive, budget-bounded equivalence exploration (all inert unless
+    # conservative_instance_equivalence is on; default off so the frozen profile is unchanged).
+    # Phase 2 -- multi-probe representative assessment: do NOT conclude a structural class is functionally
+    # homogeneous from a single (possibly barren) representative. When the first representative exposes no
+    # descending child, re-admit a few DIVERSE sibling probes (evenly spread across the instance space) and
+    # test them; expand fully on the first child found; conclude tentative homogeneity only after k probes
+    # stay barren (siblings remain stashed as unresolved, never deleted). Fixes the representative lottery.
+    equiv_multiprobe: bool = False
+    equiv_multiprobe_k: int = Field(default=3, ge=1, le=16)        # fixed probes/class before concluding
+    equiv_multiprobe_adaptive: bool = False                       # adaptive k ~ sqrt(class size), clamped 2..8
+    # Only engage the mechanism for genuine instance CLASSES (many structurally-identical siblings collapsed to
+    # one signature). A small incidental group (distinct labels -> distinct signatures, or a 2-3 member cycle)
+    # is not an equivalence problem; engaging it only perturbs ordinary exploration. Inert below this size.
+    equiv_min_class: int = Field(default=6, ge=1, le=64)  # ~2x the probe depth: below it, just visit normally
+    # Phase 1 -- budget guard: re-admit siblings in bounded BATCHES (not all-at-once), pause a class on
+    # diminishing returns (consecutive probes revealing no NEW child family), cap the total share of the
+    # action budget spent on sibling re-admission, and interleave sibling expansion with ordinary exploration
+    # so an equivalence class cannot indefinitely starve unrelated regions/operation families.
+    equiv_budget_guard: bool = False
+    equiv_class_batch: int = Field(default=4, ge=1, le=64)        # siblings re-admitted per wave / interleave quantum
+    equiv_dry_limit: int = Field(default=2, ge=1, le=16)          # consecutive redundant probes -> pause class
+    equiv_sibling_budget_share: float = Field(default=0.5, ge=0.0, le=1.0)  # max share of action budget on re-admission
+    # Global cap on SPECULATIVE probes (exploratory sibling visits BEFORE a class is proven heterogeneous),
+    # summed across all classes. Bounds the budget spent testing genuinely-barren classes (e.g. a large list
+    # whose instances bear no child) so probing cannot starve unrelated functionality. JUSTIFIED expansion
+    # (re-admission AFTER a child is found) is not probe-capped -- only speculation is. 0 disables probing.
+    equiv_probe_budget: int = Field(default=16, ge=0, le=256)
     # Opt-in: seed the resource spider with the origin's /robots.txt and /sitemap.xml (GET only,
     # same scope and budgets as any other resource reference).
     well_known_discovery: bool = False
@@ -950,6 +977,9 @@ class RunMetrics(BaseModel):
     conservative_siblings_stashed: int = 0     # C4: instance-class siblings held back by the tried-set
     conservative_siblings_readmitted: int = 0  # C4: siblings re-admitted after a class proved heterogeneous
     conservative_classes_expanded: int = 0     # C4: distinct instance-classes proven to bear per-instance children
+    equiv_probes_total: int = 0                # C4-ITERATE: diverse sibling probes re-admitted for lottery defense
+    equiv_classes_homogeneous: int = 0         # C4-ITERATE: classes concluded (tentatively) homogeneous after probing
+    equiv_classes_paused: int = 0              # C4-ITERATE: classes paused on diminishing returns (siblings left unresolved)
     repeat_write_actions_suppressed: int = 0
     unsafe_restorations_suppressed: int = 0
     static_navigation_actions: int = 0

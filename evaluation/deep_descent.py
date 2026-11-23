@@ -42,15 +42,27 @@ _BUDGET = {"max_seconds": 60.0, "max_browser_actions": 600, "max_transitions": 3
            "record_unexecuted_frontier": True}
 BASE: dict[str, Any] = {**PROFILES["pentest"], **_BUDGET}
 
+# C4-ITERATE: the equivalence-policy ablation holds C1 (global_chrome_frontier_dedup) + direct_url restoration
+# IDENTICAL across all policy arms, so the only difference is the sibling re-admission policy. `_D` = that
+# matched base; `_EQ` adds conservative equivalence at a constant stash cap.
+_D = {"restoration_shortcut": "direct_url", "global_chrome_frontier_dedup": True}
+_EQ = {**_D, "conservative_instance_equivalence": True, "conservative_equiv_readmit_cap": 64}
 ARMS: dict[str, dict[str, Any]] = {
-    "A": {},
+    "A": {},                                                         # frozen default
     "B": {"template_novelty_priority": True},
     "D": {"restoration_shortcut": "direct_url"},
     "BD": {"template_novelty_priority": True, "restoration_shortcut": "direct_url"},
-    # C4: conservative instance-equivalence (re-admit record-template siblings once a representative proves the
-    # class bears per-instance children). CD composes it with the shipped direct_url restoration win.
+    # legacy Cycle-4 conservative arms (single-probe, unmetered) kept for continuity:
     "C": {"conservative_instance_equivalence": True},
     "CD": {"conservative_instance_equivalence": True, "restoration_shortcut": "direct_url"},
+    # Cycle-4 ITERATE ablation (matched C1+direct_url): Ad baseline, R reference, B2 multi-probe, C2 budget
+    # guard, D2 both (fixed-k), E2 both (adaptive-k).
+    "Ad": {**_D},
+    "R": {**_EQ},
+    "B2": {**_EQ, "equiv_multiprobe": True},
+    "C2": {**_EQ, "equiv_budget_guard": True},
+    "D2": {**_EQ, "equiv_multiprobe": True, "equiv_budget_guard": True},
+    "E2": {**_EQ, "equiv_multiprobe": True, "equiv_multiprobe_adaptive": True, "equiv_budget_guard": True},
 }
 
 
@@ -123,6 +135,11 @@ def run_child(fixture: str, arm: str, trial: int, out: Path, seconds: float) -> 
             "incorrect_state_merges": getattr(m, "incorrect_state_merges", 0),
             "unsafe_restorations_suppressed": getattr(m, "unsafe_restorations_suppressed", 0),
             "browser_actions": m.browser_actions, "advertised_unexecuted": m.advertised_unexecuted,
+            "siblings_readmitted": getattr(m, "conservative_siblings_readmitted", 0),
+            "classes_expanded": getattr(m, "conservative_classes_expanded", 0),
+            "equiv_probes_total": getattr(m, "equiv_probes_total", 0),
+            "equiv_classes_homogeneous": getattr(m, "equiv_classes_homogeneous", 0),
+            "equiv_classes_paused": getattr(m, "equiv_classes_paused", 0),
         }, default=str))
     except Exception as e:  # noqa: BLE001
         import traceback
@@ -161,7 +178,10 @@ def collect(fixture: str, arm: str, trials: int, label: str) -> dict:
             "replay_validated": _spread([r.get("replay_validated") for r in ok]),
             "actions": _spread([r.get("browser_actions") for r in ok]),
             "incorrect_state_merges": max(r.get("incorrect_state_merges", 0) for r in ok),
-            "unsafe_restorations_suppressed": max(r.get("unsafe_restorations_suppressed", 0) for r in ok)}
+            "unsafe_restorations_suppressed": max(r.get("unsafe_restorations_suppressed", 0) for r in ok),
+            "siblings_readmitted": _spread([r.get("siblings_readmitted", 0) for r in ok]),
+            "equiv_probes_total": _spread([r.get("equiv_probes_total", 0) for r in ok]),
+            "classes_paused": _spread([r.get("equiv_classes_paused", 0) for r in ok])}
 
 
 def main() -> None:

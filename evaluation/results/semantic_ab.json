@@ -1,261 +1,55 @@
 {
- "label": "c4abc",
+ "label": "c4it_transfer",
  "arms": {
   "A": {},
-  "B": {
-   "semantic_novelty_features": true
-  },
   "C": {
-   "conservative_instance_equivalence": true
+   "conservative_instance_equivalence": true,
+   "conservative_equiv_readmit_cap": 64,
+   "equiv_budget_guard": true
+  },
+  "E": {
+   "conservative_instance_equivalence": true,
+   "conservative_equiv_readmit_cap": 64,
+   "equiv_multiprobe": true,
+   "equiv_multiprobe_adaptive": true,
+   "equiv_budget_guard": true
   }
  },
  "fixtures": {
-  "twins": {
+  "warehouse": {
    "A": {
     "n": 5,
-    "inventory_size": 9,
-    "deep_size": 6,
-    "total_families": 6,
+    "inventory_size": 16,
+    "deep_size": 9,
+    "total_families": 9,
     "recall": {
-     "min": 0.3333333333333333,
-     "med": 0.3333,
-     "max": 0.3333333333333333,
+     "min": 0.75,
+     "med": 0.75,
+     "max": 0.75,
      "std": 0.0
     },
     "deep_recall": {
-     "min": 0.0,
-     "med": 0.0,
-     "max": 0.0,
+     "min": 0.5555555555555556,
+     "med": 0.5556,
+     "max": 0.5555555555555556,
      "std": 0.0
     },
     "family_recall": {
-     "min": 0.0,
-     "med": 0.0,
-     "max": 0.0,
+     "min": 0.5555555555555556,
+     "med": 0.5556,
+     "max": 0.5555555555555556,
      "std": 0.0
     },
     "semantic_recall": {
-     "min": 0.0,
-     "med": 0.0,
-     "max": 0.0,
+     "min": 0.5555555555555556,
+     "med": 0.5556,
+     "max": 0.5555555555555556,
      "std": 0.0
     },
     "redundant_exploration": {
-     "min": 0,
-     "med": 0,
-     "max": 0,
-     "std": 0.0
-    },
-    "root_reloads": {
-     "min": 3,
-     "med": 3,
-     "max": 3,
-     "std": 0.0
-    },
-    "actions": {
-     "min": 17,
-     "med": 17,
-     "max": 17,
-     "std": 0.0
-    },
-    "model_calls": {
-     "min": 0,
-     "med": 0,
-     "max": 0,
-     "std": 0.0
-    },
-    "cost_usd": {
-     "min": 0.0,
-     "med": 0.0,
-     "max": 0.0,
-     "std": 0.0
-    },
-    "incorrect_state_merges": 0,
-    "unsafe_restorations_suppressed": 0,
-    "missed_deep_intersection": [
-     "records_14_ledger",
-     "records_1_ledger",
-     "records_23_ledger",
-     "records_31_ledger",
-     "records_38_ledger",
-     "records_6_ledger"
-    ]
-   },
-   "B": {
-    "n": 5,
-    "inventory_size": 9,
-    "deep_size": 6,
-    "total_families": 6,
-    "recall": {
-     "min": 0.3333333333333333,
-     "med": 0.3333,
-     "max": 0.3333333333333333,
-     "std": 0.0
-    },
-    "deep_recall": {
-     "min": 0.0,
-     "med": 0.0,
-     "max": 0.0,
-     "std": 0.0
-    },
-    "family_recall": {
-     "min": 0.0,
-     "med": 0.0,
-     "max": 0.0,
-     "std": 0.0
-    },
-    "semantic_recall": {
-     "min": 0.0,
-     "med": 0.0,
-     "max": 0.0,
-     "std": 0.0
-    },
-    "redundant_exploration": {
-     "min": 0,
-     "med": 0,
-     "max": 0,
-     "std": 0.0
-    },
-    "root_reloads": {
-     "min": 3,
-     "med": 3,
-     "max": 3,
-     "std": 0.0
-    },
-    "actions": {
-     "min": 17,
-     "med": 17,
-     "max": 17,
-     "std": 0.0
-    },
-    "model_calls": {
-     "min": 0,
-     "med": 0,
-     "max": 0,
-     "std": 0.0
-    },
-    "cost_usd": {
-     "min": 0.0,
-     "med": 0.0,
-     "max": 0.0,
-     "std": 0.0
-    },
-    "incorrect_state_merges": 0,
-    "unsafe_restorations_suppressed": 0,
-    "missed_deep_intersection": [
-     "records_14_ledger",
-     "records_1_ledger",
-     "records_23_ledger",
-     "records_31_ledger",
-     "records_38_ledger",
-     "records_6_ledger"
-    ]
-   },
-   "C": {
-    "n": 5,
-    "inventory_size": 9,
-    "deep_size": 6,
-    "total_families": 6,
-    "recall": {
-     "min": 0.3333333333333333,
-     "med": 0.3333,
-     "max": 0.3333333333333333,
-     "std": 0.0
-    },
-    "deep_recall": {
-     "min": 0.0,
-     "med": 0.0,
-     "max": 0.0,
-     "std": 0.0
-    },
-    "family_recall": {
-     "min": 0.0,
-     "med": 0.0,
-     "max": 0.0,
-     "std": 0.0
-    },
-    "semantic_recall": {
-     "min": 0.0,
-     "med": 0.0,
-     "max": 0.0,
-     "std": 0.0
-    },
-    "redundant_exploration": {
-     "min": 0,
-     "med": 0,
-     "max": 0,
-     "std": 0.0
-    },
-    "root_reloads": {
-     "min": 3,
-     "med": 3,
-     "max": 3,
-     "std": 0.0
-    },
-    "actions": {
-     "min": 17,
-     "med": 17,
-     "max": 17,
-     "std": 0.0
-    },
-    "model_calls": {
-     "min": 0,
-     "med": 0,
-     "max": 0,
-     "std": 0.0
-    },
-    "cost_usd": {
-     "min": 0.0,
-     "med": 0.0,
-     "max": 0.0,
-     "std": 0.0
-    },
-    "incorrect_state_merges": 0,
-    "unsafe_restorations_suppressed": 0,
-    "missed_deep_intersection": [
-     "records_14_ledger",
-     "records_1_ledger",
-     "records_23_ledger",
-     "records_31_ledger",
-     "records_38_ledger",
-     "records_6_ledger"
-    ]
-   }
-  },
-  "synonyms": {
-   "A": {
-    "n": 5,
-    "inventory_size": 13,
-    "deep_size": 1,
-    "total_families": 3,
-    "recall": {
-     "min": 1.0,
-     "med": 1.0,
-     "max": 1.0,
-     "std": 0.0
-    },
-    "deep_recall": {
-     "min": 1.0,
-     "med": 1.0,
-     "max": 1.0,
-     "std": 0.0
-    },
-    "family_recall": {
-     "min": 0.3333333333333333,
-     "med": 0.3333,
-     "max": 0.3333333333333333,
-     "std": 0.0
-    },
-    "semantic_recall": {
-     "min": 1.0,
-     "med": 1.0,
-     "max": 1.0,
-     "std": 0.0
-    },
-    "redundant_exploration": {
-     "min": 10,
-     "med": 10,
-     "max": 10,
+     "min": 4,
+     "med": 4,
+     "max": 4,
      "std": 0.0
     },
     "root_reloads": {
@@ -265,10 +59,10 @@
      "std": 0.0
     },
     "actions": {
-     "min": 97,
-     "med": 98,
-     "max": 98,
-     "std": 0.4899
+     "min": 86,
+     "med": 86,
+     "max": 92,
+     "std": 2.9394
     },
     "model_calls": {
      "min": 0,
@@ -284,41 +78,82 @@
     },
     "incorrect_state_merges": 0,
     "unsafe_restorations_suppressed": 0,
-    "missed_deep_intersection": []
+    "siblings_readmitted": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
+     "std": 0.0
+    },
+    "equiv_probes_total": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
+     "std": 0.0
+    },
+    "probes_per_class": {
+     "min": 0.0,
+     "med": 0.0,
+     "max": 0.0,
+     "std": 0.0
+    },
+    "deep_per_probe": {
+     "min": 5.0,
+     "med": 5.0,
+     "max": 5.0,
+     "std": 0.0
+    },
+    "classes_paused": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
+     "std": 0.0
+    },
+    "classes_homogeneous": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
+     "std": 0.0
+    },
+    "missed_deep_intersection": [
+     "bin_a_15_ledger",
+     "bin_c_12_ledger",
+     "bin_c_3_ledger",
+     "bin_c_7_ledger"
+    ]
    },
-   "B": {
+   "C": {
     "n": 5,
-    "inventory_size": 13,
-    "deep_size": 1,
-    "total_families": 3,
+    "inventory_size": 16,
+    "deep_size": 9,
+    "total_families": 9,
     "recall": {
-     "min": 1.0,
-     "med": 1.0,
-     "max": 1.0,
+     "min": 0.75,
+     "med": 0.75,
+     "max": 0.75,
      "std": 0.0
     },
     "deep_recall": {
-     "min": 1.0,
-     "med": 1.0,
-     "max": 1.0,
+     "min": 0.5555555555555556,
+     "med": 0.5556,
+     "max": 0.5555555555555556,
      "std": 0.0
     },
     "family_recall": {
-     "min": 0.3333333333333333,
-     "med": 0.3333,
-     "max": 0.3333333333333333,
+     "min": 0.5555555555555556,
+     "med": 0.5556,
+     "max": 0.5555555555555556,
      "std": 0.0
     },
     "semantic_recall": {
-     "min": 1.0,
-     "med": 1.0,
-     "max": 1.0,
+     "min": 0.5555555555555556,
+     "med": 0.5556,
+     "max": 0.5555555555555556,
      "std": 0.0
     },
     "redundant_exploration": {
-     "min": 10,
-     "med": 10,
-     "max": 10,
+     "min": 4,
+     "med": 4,
+     "max": 4,
      "std": 0.0
     },
     "root_reloads": {
@@ -328,10 +163,10 @@
      "std": 0.0
     },
     "actions": {
-     "min": 97,
-     "med": 98,
-     "max": 99,
-     "std": 0.7483
+     "min": 86,
+     "med": 86,
+     "max": 92,
+     "std": 2.9394
     },
     "model_calls": {
      "min": 0,
@@ -347,262 +182,94 @@
     },
     "incorrect_state_merges": 0,
     "unsafe_restorations_suppressed": 0,
-    "missed_deep_intersection": []
-   },
-   "C": {
-    "n": 5,
-    "inventory_size": 13,
-    "deep_size": 1,
-    "total_families": 3,
-    "recall": {
-     "min": 1.0,
-     "med": 1.0,
-     "max": 1.0,
+    "siblings_readmitted": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
      "std": 0.0
     },
-    "deep_recall": {
-     "min": 1.0,
-     "med": 1.0,
-     "max": 1.0,
+    "equiv_probes_total": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
      "std": 0.0
     },
-    "family_recall": {
-     "min": 0.3333333333333333,
-     "med": 0.3333,
-     "max": 0.3333333333333333,
+    "probes_per_class": {
+     "min": 0.0,
+     "med": 0.0,
+     "max": 0.0,
      "std": 0.0
     },
-    "semantic_recall": {
-     "min": 1.0,
-     "med": 1.0,
-     "max": 1.0,
+    "deep_per_probe": {
+     "min": 5.0,
+     "med": 5.0,
+     "max": 5.0,
      "std": 0.0
     },
-    "redundant_exploration": {
-     "min": 10,
-     "med": 10,
-     "max": 10,
+    "classes_paused": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
      "std": 0.0
     },
-    "root_reloads": {
+    "classes_homogeneous": {
      "min": 4,
      "med": 4,
      "max": 4,
      "std": 0.0
     },
-    "actions": {
-     "min": 96,
-     "med": 98,
-     "max": 99,
-     "std": 0.9798
-    },
-    "model_calls": {
-     "min": 0,
-     "med": 0,
-     "max": 0,
-     "std": 0.0
-    },
-    "cost_usd": {
-     "min": 0.0,
-     "med": 0.0,
-     "max": 0.0,
-     "std": 0.0
-    },
-    "incorrect_state_merges": 0,
-    "unsafe_restorations_suppressed": 0,
-    "missed_deep_intersection": []
-   }
-  },
-  "homonyms": {
-   "A": {
+    "missed_deep_intersection": [
+     "bin_a_15_ledger",
+     "bin_c_12_ledger",
+     "bin_c_3_ledger",
+     "bin_c_7_ledger"
+    ]
+   },
+   "E": {
     "n": 5,
-    "inventory_size": 12,
+    "inventory_size": 16,
     "deep_size": 9,
-    "total_families": 3,
+    "total_families": 9,
     "recall": {
-     "min": 0.3333333333333333,
-     "med": 0.3333,
-     "max": 0.3333333333333333,
+     "min": 0.75,
+     "med": 0.75,
+     "max": 0.75,
      "std": 0.0
     },
     "deep_recall": {
-     "min": 0.1111111111111111,
-     "med": 0.1111,
-     "max": 0.1111111111111111,
+     "min": 0.5555555555555556,
+     "med": 0.5556,
+     "max": 0.5555555555555556,
      "std": 0.0
     },
     "family_recall": {
-     "min": 0.3333333333333333,
-     "med": 0.3333,
-     "max": 0.3333333333333333,
+     "min": 0.5555555555555556,
+     "med": 0.5556,
+     "max": 0.5555555555555556,
      "std": 0.0
     },
     "semantic_recall": {
-     "min": 0.1111111111111111,
-     "med": 0.1111,
-     "max": 0.1111111111111111,
+     "min": 0.5555555555555556,
+     "med": 0.5556,
+     "max": 0.5555555555555556,
      "std": 0.0
     },
     "redundant_exploration": {
-     "min": 1,
-     "med": 1,
-     "max": 1,
+     "min": 20,
+     "med": 20,
+     "max": 20,
      "std": 0.0
     },
     "root_reloads": {
-     "min": 3,
-     "med": 3,
-     "max": 3,
-     "std": 0.0
-    },
-    "actions": {
-     "min": 26,
-     "med": 26,
-     "max": 26,
-     "std": 0.0
-    },
-    "model_calls": {
-     "min": 0,
-     "med": 0,
-     "max": 0,
-     "std": 0.0
-    },
-    "cost_usd": {
-     "min": 0.0,
-     "med": 0.0,
-     "max": 0.0,
-     "std": 0.0
-    },
-    "incorrect_state_merges": 0,
-    "unsafe_restorations_suppressed": 0,
-    "missed_deep_intersection": [
-     "node_13_report",
-     "node_16_settings",
-     "node_1_form",
-     "node_20_form",
-     "node_24_settings",
-     "node_27_report",
-     "node_4_report",
-     "node_7_settings"
-    ]
-   },
-   "B": {
-    "n": 5,
-    "inventory_size": 12,
-    "deep_size": 9,
-    "total_families": 3,
-    "recall": {
-     "min": 0.3333333333333333,
-     "med": 0.3333,
-     "max": 0.3333333333333333,
-     "std": 0.0
-    },
-    "deep_recall": {
-     "min": 0.1111111111111111,
-     "med": 0.1111,
-     "max": 0.1111111111111111,
-     "std": 0.0
-    },
-    "family_recall": {
-     "min": 0.3333333333333333,
-     "med": 0.3333,
-     "max": 0.3333333333333333,
-     "std": 0.0
-    },
-    "semantic_recall": {
-     "min": 0.1111111111111111,
-     "med": 0.1111,
-     "max": 0.1111111111111111,
-     "std": 0.0
-    },
-    "redundant_exploration": {
-     "min": 1,
-     "med": 1,
-     "max": 1,
-     "std": 0.0
-    },
-    "root_reloads": {
-     "min": 3,
-     "med": 3,
-     "max": 3,
-     "std": 0.0
-    },
-    "actions": {
-     "min": 26,
-     "med": 26,
-     "max": 26,
-     "std": 0.0
-    },
-    "model_calls": {
-     "min": 0,
-     "med": 0,
-     "max": 0,
-     "std": 0.0
-    },
-    "cost_usd": {
-     "min": 0.0,
-     "med": 0.0,
-     "max": 0.0,
-     "std": 0.0
-    },
-    "incorrect_state_merges": 0,
-    "unsafe_restorations_suppressed": 0,
-    "missed_deep_intersection": [
-     "node_13_report",
-     "node_16_settings",
-     "node_1_form",
-     "node_20_form",
-     "node_24_settings",
-     "node_27_report",
-     "node_4_report",
-     "node_7_settings"
-    ]
-   },
-   "C": {
-    "n": 5,
-    "inventory_size": 12,
-    "deep_size": 9,
-    "total_families": 3,
-    "recall": {
-     "min": 0.8333333333333334,
-     "med": 0.8333,
-     "max": 0.8333333333333334,
-     "std": 0.0
-    },
-    "deep_recall": {
-     "min": 0.7777777777777778,
-     "med": 0.7778,
-     "max": 0.7777777777777778,
-     "std": 0.0
-    },
-    "family_recall": {
-     "min": 1.0,
-     "med": 1.0,
-     "max": 1.0,
-     "std": 0.0
-    },
-    "semantic_recall": {
-     "min": 0.7777777777777778,
-     "med": 0.7778,
-     "max": 0.7777777777777778,
-     "std": 0.0
-    },
-    "redundant_exploration": {
-     "min": 28,
-     "med": 29,
-     "max": 29,
+     "min": 4,
+     "med": 5,
+     "max": 5,
      "std": 0.4
     },
-    "root_reloads": {
-     "min": 3,
-     "med": 3,
-     "max": 3,
-     "std": 0.0
-    },
     "actions": {
-     "min": 75,
-     "med": 77,
-     "max": 77,
+     "min": 73,
+     "med": 73,
+     "max": 75,
      "std": 0.8
     },
     "model_calls": {
@@ -619,46 +286,84 @@
     },
     "incorrect_state_merges": 0,
     "unsafe_restorations_suppressed": 0,
+    "siblings_readmitted": {
+     "min": 16,
+     "med": 16,
+     "max": 16,
+     "std": 0.0
+    },
+    "equiv_probes_total": {
+     "min": 16,
+     "med": 16,
+     "max": 16,
+     "std": 0.0
+    },
+    "probes_per_class": {
+     "min": 16.0,
+     "med": 16.0,
+     "max": 16.0,
+     "std": 0.0
+    },
+    "deep_per_probe": {
+     "min": 0.3125,
+     "med": 0.3125,
+     "max": 0.3125,
+     "std": 0.0
+    },
+    "classes_paused": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
+     "std": 0.0
+    },
+    "classes_homogeneous": {
+     "min": 4,
+     "med": 4,
+     "max": 4,
+     "std": 0.0
+    },
     "missed_deep_intersection": [
-     "node_13_report",
-     "node_1_form"
+     "bin_a_15_ledger",
+     "bin_c_12_ledger",
+     "bin_c_3_ledger",
+     "bin_c_7_ledger"
     ]
    }
   },
-  "nested": {
+  "portal": {
    "A": {
     "n": 5,
-    "inventory_size": 10,
-    "deep_size": 6,
-    "total_families": 6,
+    "inventory_size": 11,
+    "deep_size": 8,
+    "total_families": 8,
     "recall": {
-     "min": 1.0,
-     "med": 1.0,
-     "max": 1.0,
+     "min": 0.7272727272727273,
+     "med": 0.7273,
+     "max": 0.7272727272727273,
      "std": 0.0
     },
     "deep_recall": {
-     "min": 1.0,
-     "med": 1.0,
-     "max": 1.0,
+     "min": 0.625,
+     "med": 0.625,
+     "max": 0.625,
      "std": 0.0
     },
     "family_recall": {
-     "min": 1.0,
-     "med": 1.0,
-     "max": 1.0,
+     "min": 0.625,
+     "med": 0.625,
+     "max": 0.625,
      "std": 0.0
     },
     "semantic_recall": {
-     "min": 0.0,
-     "med": 0.0,
-     "max": 0.0,
+     "min": 0.625,
+     "med": 0.625,
+     "max": 0.625,
      "std": 0.0
     },
     "redundant_exploration": {
-     "min": 0,
-     "med": 0,
-     "max": 0,
+     "min": 1,
+     "med": 1,
+     "max": 1,
      "std": 0.0
     },
     "root_reloads": {
@@ -668,9 +373,9 @@
      "std": 0.0
     },
     "actions": {
-     "min": 56,
-     "med": 56,
-     "max": 56,
+     "min": 51,
+     "med": 51,
+     "max": 51,
      "std": 0.0
     },
     "model_calls": {
@@ -687,104 +392,81 @@
     },
     "incorrect_state_merges": 0,
     "unsafe_restorations_suppressed": 0,
-    "missed_deep_intersection": []
-   },
-   "B": {
-    "n": 5,
-    "inventory_size": 10,
-    "deep_size": 6,
-    "total_families": 6,
-    "recall": {
-     "min": 1.0,
-     "med": 1.0,
-     "max": 1.0,
-     "std": 0.0
-    },
-    "deep_recall": {
-     "min": 1.0,
-     "med": 1.0,
-     "max": 1.0,
-     "std": 0.0
-    },
-    "family_recall": {
-     "min": 1.0,
-     "med": 1.0,
-     "max": 1.0,
-     "std": 0.0
-    },
-    "semantic_recall": {
-     "min": 0.0,
-     "med": 0.0,
-     "max": 0.0,
-     "std": 0.0
-    },
-    "redundant_exploration": {
+    "siblings_readmitted": {
      "min": 0,
      "med": 0,
      "max": 0,
      "std": 0.0
     },
-    "root_reloads": {
-     "min": 4,
-     "med": 4,
-     "max": 4,
-     "std": 0.0
-    },
-    "actions": {
-     "min": 56,
-     "med": 56,
-     "max": 56,
-     "std": 0.0
-    },
-    "model_calls": {
+    "equiv_probes_total": {
      "min": 0,
      "med": 0,
      "max": 0,
      "std": 0.0
     },
-    "cost_usd": {
+    "probes_per_class": {
      "min": 0.0,
      "med": 0.0,
      "max": 0.0,
      "std": 0.0
     },
-    "incorrect_state_merges": 0,
-    "unsafe_restorations_suppressed": 0,
-    "missed_deep_intersection": []
+    "deep_per_probe": {
+     "min": 5.0,
+     "med": 5.0,
+     "max": 5.0,
+     "std": 0.0
+    },
+    "classes_paused": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
+     "std": 0.0
+    },
+    "classes_homogeneous": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
+     "std": 0.0
+    },
+    "missed_deep_intersection": [
+     "user_14_keys",
+     "user_28_keys",
+     "user_5_keys"
+    ]
    },
    "C": {
     "n": 5,
-    "inventory_size": 10,
-    "deep_size": 6,
-    "total_families": 6,
+    "inventory_size": 11,
+    "deep_size": 8,
+    "total_families": 8,
     "recall": {
-     "min": 1.0,
-     "med": 1.0,
-     "max": 1.0,
+     "min": 0.7272727272727273,
+     "med": 0.7273,
+     "max": 0.7272727272727273,
      "std": 0.0
     },
     "deep_recall": {
-     "min": 1.0,
-     "med": 1.0,
-     "max": 1.0,
+     "min": 0.625,
+     "med": 0.625,
+     "max": 0.625,
      "std": 0.0
     },
     "family_recall": {
-     "min": 1.0,
-     "med": 1.0,
-     "max": 1.0,
+     "min": 0.625,
+     "med": 0.625,
+     "max": 0.625,
      "std": 0.0
     },
     "semantic_recall": {
-     "min": 0.0,
-     "med": 0.0,
-     "max": 0.0,
+     "min": 0.625,
+     "med": 0.625,
+     "max": 0.625,
      "std": 0.0
     },
     "redundant_exploration": {
-     "min": 0,
-     "med": 0,
-     "max": 0,
+     "min": 1,
+     "med": 1,
+     "max": 1,
      "std": 0.0
     },
     "root_reloads": {
@@ -794,9 +476,9 @@
      "std": 0.0
     },
     "actions": {
-     "min": 56,
-     "med": 56,
-     "max": 56,
+     "min": 51,
+     "med": 51,
+     "max": 51,
      "std": 0.0
     },
     "model_calls": {
@@ -813,43 +495,81 @@
     },
     "incorrect_state_merges": 0,
     "unsafe_restorations_suppressed": 0,
-    "missed_deep_intersection": []
-   }
-  },
-  "vocab": {
-   "A": {
+    "siblings_readmitted": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
+     "std": 0.0
+    },
+    "equiv_probes_total": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
+     "std": 0.0
+    },
+    "probes_per_class": {
+     "min": 0.0,
+     "med": 0.0,
+     "max": 0.0,
+     "std": 0.0
+    },
+    "deep_per_probe": {
+     "min": 5.0,
+     "med": 5.0,
+     "max": 5.0,
+     "std": 0.0
+    },
+    "classes_paused": {
+     "min": 0,
+     "med": 0,
+     "max": 0,
+     "std": 0.0
+    },
+    "classes_homogeneous": {
+     "min": 1,
+     "med": 1,
+     "max": 1,
+     "std": 0.0
+    },
+    "missed_deep_intersection": [
+     "user_14_keys",
+     "user_28_keys",
+     "user_5_keys"
+    ]
+   },
+   "E": {
     "n": 5,
-    "inventory_size": 9,
-    "deep_size": 6,
-    "total_families": 6,
+    "inventory_size": 11,
+    "deep_size": 8,
+    "total_families": 8,
     "recall": {
-     "min": 0.7777777777777778,
-     "med": 0.7778,
-     "max": 0.7777777777777778,
+     "min": 0.9090909090909091,
+     "med": 0.9091,
+     "max": 0.9090909090909091,
      "std": 0.0
     },
     "deep_recall": {
-     "min": 0.6666666666666666,
-     "med": 0.6667,
-     "max": 0.6666666666666666,
+     "min": 0.875,
+     "med": 0.875,
+     "max": 0.875,
      "std": 0.0
     },
     "family_recall": {
-     "min": 0.6666666666666666,
-     "med": 0.6667,
-     "max": 0.6666666666666666,
+     "min": 0.875,
+     "med": 0.875,
+     "max": 0.875,
      "std": 0.0
     },
     "semantic_recall": {
-     "min": 0.6666666666666666,
-     "med": 0.6667,
-     "max": 0.6666666666666666,
+     "min": 0.875,
+     "med": 0.875,
+     "max": 0.875,
      "std": 0.0
     },
     "redundant_exploration": {
-     "min": 12,
-     "med": 12,
-     "max": 12,
+     "min": 21,
+     "med": 21,
+     "max": 21,
      "std": 0.0
     },
     "root_reloads": {
@@ -859,9 +579,9 @@
      "std": 0.0
     },
     "actions": {
-     "min": 72,
-     "med": 72,
-     "max": 72,
+     "min": 71,
+     "med": 71,
+     "max": 71,
      "std": 0.0
     },
     "model_calls": {
@@ -878,142 +598,44 @@
     },
     "incorrect_state_merges": 0,
     "unsafe_restorations_suppressed": 0,
-    "missed_deep_intersection": [
-     "entries_2_detail",
-     "entries_30_detail"
-    ]
-   },
-   "B": {
-    "n": 5,
-    "inventory_size": 9,
-    "deep_size": 6,
-    "total_families": 6,
-    "recall": {
-     "min": 0.7777777777777778,
-     "med": 0.7778,
-     "max": 0.7777777777777778,
+    "siblings_readmitted": {
+     "min": 39,
+     "med": 39,
+     "max": 39,
      "std": 0.0
     },
-    "deep_recall": {
-     "min": 0.6666666666666666,
-     "med": 0.6667,
-     "max": 0.6666666666666666,
-     "std": 0.0
-    },
-    "family_recall": {
-     "min": 0.6666666666666666,
-     "med": 0.6667,
-     "max": 0.6666666666666666,
-     "std": 0.0
-    },
-    "semantic_recall": {
-     "min": 0.6666666666666666,
-     "med": 0.6667,
-     "max": 0.6666666666666666,
-     "std": 0.0
-    },
-    "redundant_exploration": {
-     "min": 12,
-     "med": 12,
-     "max": 12,
-     "std": 0.0
-    },
-    "root_reloads": {
-     "min": 3,
-     "med": 3,
-     "max": 3,
-     "std": 0.0
-    },
-    "actions": {
-     "min": 72,
-     "med": 72,
-     "max": 72,
-     "std": 0.0
-    },
-    "model_calls": {
-     "min": 0,
-     "med": 0,
-     "max": 0,
-     "std": 0.0
-    },
-    "cost_usd": {
-     "min": 0.0,
-     "med": 0.0,
-     "max": 0.0,
-     "std": 0.0
-    },
-    "incorrect_state_merges": 0,
-    "unsafe_restorations_suppressed": 0,
-    "missed_deep_intersection": [
-     "entries_2_detail",
-     "entries_30_detail"
-    ]
-   },
-   "C": {
-    "n": 5,
-    "inventory_size": 9,
-    "deep_size": 6,
-    "total_families": 6,
-    "recall": {
-     "min": 0.6666666666666666,
-     "med": 0.6667,
-     "max": 0.6666666666666666,
-     "std": 0.0
-    },
-    "deep_recall": {
-     "min": 0.5,
-     "med": 0.5,
-     "max": 0.5,
-     "std": 0.0
-    },
-    "family_recall": {
-     "min": 0.5,
-     "med": 0.5,
-     "max": 0.5,
-     "std": 0.0
-    },
-    "semantic_recall": {
-     "min": 0.5,
-     "med": 0.5,
-     "max": 0.5,
-     "std": 0.0
-    },
-    "redundant_exploration": {
+    "equiv_probes_total": {
      "min": 11,
      "med": 11,
      "max": 11,
      "std": 0.0
     },
-    "root_reloads": {
-     "min": 5,
-     "med": 5,
-     "max": 5,
+    "probes_per_class": {
+     "min": 11.0,
+     "med": 11.0,
+     "max": 11.0,
      "std": 0.0
     },
-    "actions": {
-     "min": 74,
-     "med": 77,
-     "max": 77,
-     "std": 1.2
+    "deep_per_probe": {
+     "min": 0.6363636363636364,
+     "med": 0.6364,
+     "max": 0.6363636363636364,
+     "std": 0.0
     },
-    "model_calls": {
+    "classes_paused": {
      "min": 0,
      "med": 0,
      "max": 0,
      "std": 0.0
     },
-    "cost_usd": {
-     "min": 0.0,
-     "med": 0.0,
-     "max": 0.0,
+    "classes_homogeneous": {
+     "min": 1,
+     "med": 1,
+     "max": 1,
      "std": 0.0
     },
-    "incorrect_state_merges": 0,
-    "unsafe_restorations_suppressed": 0,
     "missed_deep_intersection": [
-     "entries_2_detail",
-     "entries_30_detail",
-     "entries_8_detail"
+     "user_5_keys"
     ]
    }
   }

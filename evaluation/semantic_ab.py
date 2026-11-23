@@ -44,19 +44,33 @@ _BUDGET = {"max_seconds": 60.0, "max_browser_actions": 600, "max_transitions": 3
 BASE: dict[str, Any] = {**PROFILES["pentest"], **_BUDGET,
                         "global_chrome_frontier_dedup": True, "restoration_shortcut": "direct_url"}
 
+# Constant stash cap across all equivalence arms so the ablation isolates the re-admission POLICY, not the
+# ceiling (64 > every fixture's class size, so no sibling is silently dropped -> "unresolved, not deleted").
+_EQ = {"conservative_instance_equivalence": True, "conservative_equiv_readmit_cap": 64}
 ARMS: dict[str, dict[str, Any]] = {
-    "A": {},
-    "B": {"semantic_novelty_features": True},
-    "C": {"conservative_instance_equivalence": True},
-    "D": {"semantic_novelty_features": True, "conservative_instance_equivalence": True,
-          "learned_semantic_assessment": True},
+    # Cycle-4 ITERATE ablation (A/B/C/D) + reference conservative arm (R) + adaptive-probe variant (E).
+    "A": {},                                                         # baseline (frozen)
+    "R": {**_EQ},                                                    # reference: conservative equivalence (unmetered)
+    "B": {**_EQ, "equiv_multiprobe": True},                          # multi-probe only
+    "C": {**_EQ, "equiv_budget_guard": True},                        # budget guard only
+    "D": {**_EQ, "equiv_multiprobe": True, "equiv_budget_guard": True},               # both (fixed-k)
+    "E": {**_EQ, "equiv_multiprobe": True, "equiv_multiprobe_adaptive": True,
+          "equiv_budget_guard": True},                              # both (adaptive-k probing)
+    # legacy single-feature arms retained for continuity
+    "semB": {"semantic_novelty_features": True},
 }
 
 
 def _start(fixture: str):
-    from development_apps.semantic_fixtures import start_fixture
-    server, url, state, truth = start_fixture(fixture)
-    return server, url, state, truth
+    # Dispatch across the three fixture families (all return (server, url, state, Truth)): development
+    # fixtures (semantic_fixtures + equiv_stress) and the frozen independent-transfer apps (equiv_transfer).
+    from development_apps import semantic_fixtures as _sem
+    from development_apps import equiv_stress as _stress
+    from development_apps import equiv_transfer as _xfer
+    for mod in (_sem, _stress, _xfer):
+        if fixture in mod._FIXTURES:
+            return mod.start_fixture(fixture)
+    raise SystemExit(f"unknown fixture {fixture}")
 
 
 def run_child(fixture: str, arm: str, trial: int, out: Path, seconds: float) -> None:
@@ -139,6 +153,12 @@ def run_child(fixture: str, arm: str, trial: int, out: Path, seconds: float) -> 
             "incorrect_state_merges": getattr(m, "incorrect_state_merges", 0),
             "unsafe_restorations_suppressed": getattr(m, "unsafe_restorations_suppressed", 0),
             "browser_actions": m.browser_actions, "advertised_unexecuted": m.advertised_unexecuted,
+            "siblings_stashed": getattr(m, "conservative_siblings_stashed", 0),
+            "siblings_readmitted": getattr(m, "conservative_siblings_readmitted", 0),
+            "classes_expanded": getattr(m, "conservative_classes_expanded", 0),
+            "equiv_probes_total": getattr(m, "equiv_probes_total", 0),
+            "equiv_classes_homogeneous": getattr(m, "equiv_classes_homogeneous", 0),
+            "equiv_classes_paused": getattr(m, "equiv_classes_paused", 0),
             "model_calls": getattr(m, "model_calls", 0),
             "model_input_tokens": getattr(m, "model_input_tokens", 0),
             "model_output_tokens": getattr(m, "model_output_tokens", 0),
@@ -184,6 +204,15 @@ def collect(fixture: str, arm: str, trials: int, label: str) -> dict:
             "cost_usd": _spread([r.get("monetary_cost_usd", 0.0) for r in ok]),
             "incorrect_state_merges": max(r.get("incorrect_state_merges", 0) for r in ok),
             "unsafe_restorations_suppressed": max(r.get("unsafe_restorations_suppressed", 0) for r in ok),
+            # C4-ITERATE equivalence-exploration cost/yield: probes/class, novel deep caps per sibling probe
+            "siblings_readmitted": _spread([r.get("siblings_readmitted", 0) for r in ok]),
+            "equiv_probes_total": _spread([r.get("equiv_probes_total", 0) for r in ok]),
+            "probes_per_class": _spread([r.get("equiv_probes_total", 0) / max(1, r.get("classes_expanded", 0) or 1)
+                                         for r in ok]),
+            "deep_per_probe": _spread([r.get("served_deep", 0) / max(1, r.get("equiv_probes_total", 0) or 1)
+                                       for r in ok]),
+            "classes_paused": _spread([r.get("equiv_classes_paused", 0) for r in ok]),
+            "classes_homogeneous": _spread([r.get("equiv_classes_homogeneous", 0) for r in ok]),
             "missed_deep_intersection": sorted(set.intersection(*[set(r["missed_deep"]) for r in ok]))}
 
 
@@ -218,10 +247,20 @@ def main() -> None:
                 out = BASE_DIR / args.label / fx / arm / f"trial_{trial}"
                 cmd = [sys.executable, "-m", "evaluation.semantic_ab", "child", "--fixture", fx,
                        "--arm", arm, "--trial", str(trial), "--out", str(out), "--seconds", str(args.seconds)]
-                proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=600,
-                                      env=dict(os.environ, PYTHONPATH=str(ROOT)))
-                tag = "ok" if proc.returncode == 0 else f"ERR {(proc.stderr.strip().splitlines() or ['?'])[-1][:160]}"
-                print(f"{fx}/{arm} t{trial}: {tag}")
+                # Hard wall at 4x the run budget: a child must self-stop at `seconds`; a longer wall means an
+                # environmental stall (e.g. a Playwright call blocked under host load). Kill it and record an
+                # error trial rather than letting one stall abort the whole sweep (collect() skips errors).
+                wall = max(180.0, args.seconds * 4.0)
+                try:
+                    proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=wall,
+                                          env=dict(os.environ, PYTHONPATH=str(ROOT)))
+                    tag = "ok" if proc.returncode == 0 else f"ERR {(proc.stderr.strip().splitlines() or ['?'])[-1][:160]}"
+                except subprocess.TimeoutExpired:
+                    out.mkdir(parents=True, exist_ok=True)
+                    (out / "trial.json").write_text(json.dumps({"fixture": fx, "arm": arm, "trial": trial,
+                        "status": "error", "error": "wall_timeout"}))
+                    tag = f"TIMEOUT>{wall:.0f}s (environmental stall)"
+                print(f"{fx}/{arm} t{trial}: {tag}", flush=True)
             agg = collect(fx, arm, args.trials, args.label)
             results["fixtures"][fx][arm] = agg
             d = agg.get("deep_recall") or {}
