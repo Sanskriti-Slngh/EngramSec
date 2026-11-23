@@ -108,6 +108,12 @@ CREATE_EDIT_SEMANTICS = re.compile(
 LOW_VALUE_REPORT = re.compile(
     r"^(?:view\s+)?(?:results?|score(?:board)?|reports?|status|exports?)(?:\s|$)", re.I
 )
+# C4 conservative instance-equivalence: sentinel priority stamped on a record-template sibling that was held
+# back by the tried-set and then re-admitted because its class was PROVEN to bear per-instance children. It is
+# large enough to be unmistakable (the ordinary coverage score never approaches it) so the persistent scheduler
+# can recognise and serve these proven-high-value siblings ahead of the connected walk instead of stranding
+# them in the global frontier. Inert unless conservative_instance_equivalence is on.
+_HETERO_SIBLING_PRIORITY = 1000.0
 # A control that lives inside a REPEATING RECORD CONTAINER -- a table row, or a list item under a list
 # container -- is one of N identical per-record actions (edit/delete this row). Keying on the record
 # container is purely structural (CSS ancestry), never a label, route value, or framework name. Used only
@@ -1909,6 +1915,12 @@ class Explorer:
         self._seen_route_templates: set[str] = set()  # C2: distinct route-templates offered (operation families)
         self._template_instance_count: dict[str, int] = {}  # C3: how many instances of each list-template enqueued
         self._scheduled_global_actions: set[str] = set()
+        # C4 conservative instance-equivalence: instance-class signature -> stashed sibling FrontierItems that the
+        # tried-set suppressed, re-admitted only once a visited representative proves the class bears per-instance
+        # children. `_heterogeneous_classes` records classes already proven heterogeneous (and re-admitted once).
+        self._deferred_siblings: dict[str, list[FrontierItem]] = {}
+        self._heterogeneous_classes: set[str] = set()
+        self._seen_label_tokens: set[str] = set()  # C4 arm B: generic observable-label token novelty
         # Fairness-aware scheduling (fair_frontier_scheduling): per-class deficit counters for the local-sweep
         # deficit round-robin, cumulative per-class service counts, and a starvation counter (an eligible
         # class that waited > #classes picks for service). All for measurement; no effect unless the flag is on.
@@ -2362,6 +2374,30 @@ class Explorer:
                 # is not a reason to suppress the new behavior.
                 tried_key += f"@{control.behavior_revision}"
             if tried_key in self.tried:
+                # C4 conservative instance-equivalence: a sibling instance of an already-represented record
+                # template is suppressed here. Rather than drop it, stash it per class so it can be re-admitted
+                # if a visited representative later proves the class bears per-instance children. Only genuine
+                # record-template instances (route_pattern with an {instance} segment) are stashed; the class is
+                # control.signature, which already sub-classes by label token (release vs note), so re-admission
+                # stays scoped to the matching sub-class and never floods unrelated instances.
+                if (self.config.conservative_instance_equivalence and control.kind == "link" and control.target
+                        and "{instance}" in route_pattern(control.target).split("?")[0]
+                        and control.signature not in self._heterogeneous_classes):
+                    pool = self._deferred_siblings.setdefault(control.signature, [])
+                    if len(pool) < self.config.conservative_equiv_readmit_cap:
+                        pool.append(FrontierItem(
+                            source_observation_id=observation.id,
+                            expected_source_signature=observation.state_signature,
+                            expected_source_group=observation.group_signature,
+                            path=list(path),
+                            action=BrowserSession.descriptor(control),
+                            # Sentinel priority: realised only if the class is later PROVEN heterogeneous, at which
+                            # point these siblings lead to distinct per-instance children and are scheduled ahead
+                            # of the ordinary connected walk (the persistent scheduler is otherwise local-only and
+                            # would strand a global frontier item). Inert while the class stays merged.
+                            priority=_HETERO_SIBLING_PRIORITY,
+                        ))
+                        self.artifact.metrics.conservative_siblings_stashed += 1
                 continue
             # A disclosure control reveals a DISTINCT hidden subtree, so it is never redundant nav chrome:
             # exempt it from the global-nav dedup + penalty below (gated; off -> frozen baseline).
@@ -2452,6 +2488,16 @@ class Explorer:
                         if _n >= self.config.breadth_instance_keep:
                             kind_score -= 12.0
                         self._template_instance_count[_ctmpl] = _n + 1
+                if self.config.semantic_novelty_features:
+                    # Arm B: deterministic SEMANTIC novelty, SEPARATE from structural novelty -- boost a control
+                    # whose observable label contributes an operation word (>=3 letters, instance-normalised)
+                    # never seen before. Generic token novelty only; no hardcoded vocabulary. This is an enqueue-
+                    # time RANKING signal and cannot re-admit a sibling the tried-set already suppressed, which is
+                    # exactly what the audit predicts; on differently-labelled equivalent pages it over-explores.
+                    _toks = {t for t in re.findall(r"[a-z]{3,}", normalize_instance_text(control.label))}
+                    if _toks - self._seen_label_tokens:
+                        kind_score += 6.0
+                    self._seen_label_tokens |= _toks
                 if discloses:
                     # open collapsed nav subtrees (hidden sections + their create/editor controls)
                     # before spending budget on already-visible chrome.
@@ -2507,6 +2553,17 @@ class Explorer:
                 haystack = f"{control.label} {control.target or ''}".lower()
                 if self.config.focus_query.lower() in haystack:
                     kind_score += 10.0
+            _priority = kind_score - rank / max(1, len(order))
+            # C4: a distinct child discovered ON a re-admitted instance of a proven-heterogeneous template (the
+            # live page was reached via a heterogeneous-class link and this control strictly descends its route)
+            # is the per-instance distinct functionality we re-expanded to collect -- it is local only to this
+            # page, so stamp it just above the sibling sentinel to collect it before moving to the next sibling,
+            # rather than leaving it to be stranded by the local-only walk.
+            if (self.config.conservative_instance_equivalence and path
+                    and path[-1].signature in self._heterogeneous_classes and control.target):
+                _my_route = route_pattern(observation.url).split("?")[0]
+                if "{instance}" in _my_route and route_pattern(control.target).split("?")[0].startswith(_my_route + "/"):
+                    _priority = _HETERO_SIBLING_PRIORITY + 1.0
             self.frontier.append(
                 FrontierItem(
                     source_observation_id=observation.id,
@@ -2514,9 +2571,37 @@ class Explorer:
                     expected_source_group=observation.group_signature,
                     path=list(path),
                     action=BrowserSession.descriptor(control),
-                    priority=kind_score - rank / max(1, len(order)),
+                    priority=_priority,
                 )
             )
+        # C4 conservative instance-equivalence trigger: if THIS page was reached by following an instance-class
+        # link and it exposes an outgoing control whose route-pattern strictly DESCENDS the page's own route (a
+        # nested per-instance child -- purely structural, no label/vocabulary), the class is proven functionally
+        # heterogeneous: re-admit its stashed siblings so their distinct children become reachable.
+        if self.config.conservative_instance_equivalence and path:
+            cls = path[-1].signature
+            pool = self._deferred_siblings.get(cls)
+            if pool and cls not in self._heterogeneous_classes:
+                my_route = route_pattern(observation.url).split("?")[0]
+                exposes_child = any(
+                    c.safe and c.target
+                    and route_pattern(c.target).split("?")[0].startswith(my_route + "/")
+                    for c in observation.controls
+                )
+                if exposes_child:
+                    self._heterogeneous_classes.add(cls)
+                    readmit = self._deferred_siblings.pop(cls)
+                    self.frontier.extend(readmit)
+                    self.artifact.metrics.conservative_siblings_readmitted += len(readmit)
+                    self.artifact.metrics.conservative_classes_expanded += 1
+                    # The representative's OWN distinct child was enqueued earlier in this pass at ordinary
+                    # priority (the class was not yet known heterogeneous); promote it too so it is collected
+                    # alongside the siblings' children rather than stranded behind the sentinel storm.
+                    for _fi in self.frontier:
+                        if (_fi.source_observation_id == observation.id and _fi.action.target
+                                and _fi.priority < _HETERO_SIBLING_PRIORITY
+                                and route_pattern(_fi.action.target).split("?")[0].startswith(my_route + "/")):
+                            _fi.priority = _HETERO_SIBLING_PRIORITY + 1.0
         self._sort_frontier()
 
     def _sort_frontier(self) -> None:
@@ -3059,13 +3144,25 @@ class Explorer:
                         and (self.config.locality_aware_descent or self.config.adaptive_region_allocation)):
                     descent_index = self._descent_pick(
                         live, live_path, novel_only=self.config.adaptive_region_allocation)
+                # C4: a re-admitted sibling of a PROVEN-heterogeneous record template is high-value distinct
+                # functionality the local-only walk would otherwise strand (it is anchored to the list page the
+                # walk rarely returns to). Serve it ahead of the ordinary walk; its target is a plain-GET URL
+                # reached in one navigation (via direct_url when enabled, else an ordinary restore).
+                # A re-admitted sibling of a proven-heterogeneous template, and any distinct child discovered on
+                # one (the child carries a strictly-higher sentinel so it is collected right after its parent,
+                # interleaving sibling -> its child -> next sibling), are served ahead of the ordinary walk.
+                hetero_index = None
+                if (self.config.conservative_instance_equivalence and self.frontier
+                        and self.frontier[0].priority >= _HETERO_SIBLING_PRIORITY):
+                    hetero_index = 0
                 chosen_index = (
-                    selected_index if selected_index is not None
+                    hetero_index if hetero_index is not None
+                    else selected_index if selected_index is not None
                     else local_index if local_index is not None
                     else descent_index if descent_index is not None
                     else 0
                 )
-                local = local_index is not None
+                local = hetero_index is None and local_index is not None
                 item = self.frontier.pop(chosen_index)
                 local_burst = local_burst + 1 if local else 0
                 required_actions = self._descriptor_action_cost(item.action)

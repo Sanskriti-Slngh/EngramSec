@@ -47,6 +47,10 @@ ARMS: dict[str, dict[str, Any]] = {
     "B": {"template_novelty_priority": True},
     "D": {"restoration_shortcut": "direct_url"},
     "BD": {"template_novelty_priority": True, "restoration_shortcut": "direct_url"},
+    # C4: conservative instance-equivalence (re-admit record-template siblings once a representative proves the
+    # class bears per-instance children). CD composes it with the shipped direct_url restoration win.
+    "C": {"conservative_instance_equivalence": True},
+    "CD": {"conservative_instance_equivalence": True, "restoration_shortcut": "direct_url"},
 }
 
 

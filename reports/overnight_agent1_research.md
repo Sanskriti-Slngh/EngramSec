@@ -372,3 +372,74 @@ To distinguish *budget-bound* from *planning-bound* (per the spec's explicit cau
 **Restoration shortcut (`direct_url`): ADVANCE (opt-in, now transfer-validated).** Phase-1 proved it is an independent lever from C1 (additive, disjoint failure modes). Phase-4/5 proved it transfers to structurally-varied held-out instances with validated coverage gains (deep +0.07, tdistinct→1.0 on atlas) and **zero regression** (merges=0 across all 160+ runs; write/branch/asset fixtures flat). It clears the Cycle-2 ITERATE gate ("a held-out app with a starvation condition confirms benefit-transfer") for the breadth-starved family. **Defaults remain frozen OFF**; promotion to default-on stays gated on one wholly-independent (non-synthetic, non-family) application with a deep/gated starvation condition — the remaining honest gap, since atlas/orchard share breadth_starved's generative family and the only real app (siyucms) is identity-wall-bound, not reach-bound.
 
 **Net Cycle-3 verdict: ADVANCE the restoration track (transfer-validated opt-in) + NO-GO on the planning track (no planning bottleneck; residual is budget — solved — plus a narrow, deferred semantic-ranking question).** Artifacts: `evaluation/results/deep_descent.json`, `c3budget{120,240}` trial dirs, `coverage_ab.json`.
+
+---
+
+# CYCLE 4 — Semantic-aware exploration: structural similarity ≠ functional equivalence
+**Start:** checkpoint `26dd54a`, branch `research/agent1-overnight-coverage`, 2026-11-22.
+**Objective:** recognise that two structurally-similar pages may expose different functionality, without app-specific rules or benchmark labels.
+
+## C4.Phase-0 — Implementation audit (no code changed)
+Traced the candidate lifecycle in the actual source (`agent1/crawl/explorer.py`, `agent1/graph/state.py`): observe → `control_signature` → `_enqueue` (tried-set dedup) → priority score → `_sort_frontier` → pop.
+
+**The equivalence identity.** `control_signature(kind, role, label, target, method, interaction, component)` (`state.py:88`) normalises the label via `normalize_instance_text` (digits/UUIDs → `{instance}`) and the target via `route_pattern` (numeric path segments → `{instance}`). So for the `/updates` index links:
+
+| link label | normalised label | route pattern | signature |
+|---|---|---|---|
+| `Release 3/9/14/21/27/33` | `release {instance}` | `/updates/{instance}` | **`62990b6a…` (one, shared by all 6)** |
+| `Note 1/2/…/40` | `note {instance}` | `/updates/{instance}` | **`89b44964…` (one, shared by all notes)** |
+
+The label *word* is kept (Release ≠ Note), but the instance *identity* is erased. All six Release links collapse to a single signature; all Notes to another.
+
+**The suppression point.** `_enqueue` (`explorer.py:2334`) builds `tried_key = f"{identity}:{control.signature}"` where `identity = observation.group_signature` (policy `coverage`), then `if tried_key in self.tried: continue` (`explorer.py:2364`). All six Release links sit on the same index page (same `group_signature`) and share one `control.signature`, so after the **first** Release link is enqueued and its `tried_key` recorded, the other five are **silently suppressed at enqueue** — no metric, before any priority score, before the frontier, before budget.
+
+**Provenance trace for every missed sibling (artifacts: `c3budget240/A/trial_0`, 4× budget).** The `/updates/<id>` links are in-content (`component='main'`, `role=link`), **not** nav/header/footer, so they bypass the C1 chrome-dedup path entirely — confirmed by `duplicate_controls_suppressed = 0`. At 4× budget exactly **2 of 40** instances execute: `/updates/8` (one Note representative) and `/updates/9` (one Release representative). The other 38 — including the 5 missed Release items `3,14,21,27,33` — are in `advertisements` (observed) but never enqueued. `/updates/9` yields `/updates/9/changelog` in-run; the 5 sibling changelogs are unreachable because their parent links never enter the frontier.
+
+**Mechanism classification (spec §2): A — merged into one equivalence class.** *Not* B (well-formed, not discarded at insertion), *not* C (never in the frontier to rank — 4× budget disproves a ranking/priority cause), *not* D (the class, not the instance, is treated as explored), *not* E (never reached). Cycle-3's "budget-immune" and "template-dedup suppression" descriptions are correct in effect; the audit now pins the exact line and identity: `tried`-set collapse via `control_signature`'s instance-normalisation.
+
+**Why this is usually correct, and precisely when it is wrong.** Collapsing `/items/1..80` into one exploration target is the right behaviour for interchangeable records (the fixture's 80-item lists exist to test exactly that). It is wrong only when an instance hides a *distinct child subtree* (the per-release changelog). The system cannot tell "80 interchangeable records → visit one" from "6 records each with a unique deep child" **at enqueue time**, because the distinguishing evidence (the child subtree) is observable only *after* visiting a representative. This frames the mechanism under test (Phase 3): a *conservative-equivalence* policy that treats instances as functionally equivalent only once evidence shows a representative exposes no distinct child — and otherwise retains bounded siblings — implementing H1 (structural equivalence too aggressive) + H4 (functional equivalence needs stronger evidence than structural similarity). Decisive point for the LLM question: the separating signal here is **structural (a child route-template appears), not lexical**, so it needs no label vocabulary and no model.
+
+## C4.Phase-1/2 — Fixtures and mechanism (built; no benchmark labels, no app vocabulary)
+**Fixtures** (`development_apps/semantic_fixtures.py`, GET-only, stdlib, ground truth independent of Agent 1; the explorer never receives the hidden functionality graph, miss labels, or routes):
+- **twins** — 40 records all labelled `Record i` (no lexical tell); 6 of them (`1,6,14,23,31,38`) expose a `/records/<id>/ledger` child. Tests structural-only recovery under *uniform* labels.
+- **synonyms** — 10 differently-labelled sections (directory/roster/registry/…) all functionally identical (one lookup form) + 1 distinct `approvals/queue`. Tests redundant over-exploration of label-diverse equivalents.
+- **homonyms** — 30 `Node i`/`Open` links; 9 expose *different child kinds* (form/report/settings). Tests same-label / different-function.
+- **nested** — 3 disclosure groups hiding distinct deep pages behind `aria-controls`. (Baseline already saturates — control.)
+- **vocab** — 40 entries; 6 bear multilingual accounting terms (`grand-livre`/`hauptbuch`/`libro mayor`/…) exposing `/entries/<id>/detail`; the rest use filler. Tests whether multilingual labels *require* an embedding (Arm D) or structure suffices.
+
+**Mechanism (Arm C, `conservative_instance_equivalence`, deterministic, no model):** at the `tried`-set suppression point, stash (bounded, cap 24) the instance-template siblings that mechanism-A would drop. When a *visited* representative of that class exposes an outgoing control whose route strictly **descends its own route** (`/x/{instance}` → `/x/{instance}/child` — purely structural, no label words), mark the class heterogeneous, re-admit the stashed siblings at a sentinel priority, and interleave each sibling with its own descendant child. Realising this against the persistent scheduler (which does ~100% local page-to-page picks) required a sentinel-priority branch so re-admitted siblings aren't stranded on the index. **Arm B** (`semantic_novelty_features`): deterministic label-token-novelty priority boost (negative control for H2). **Arm D** (learned): gated OFF, never run.
+
+## C4.Phase-3 — Results (5 trials/arm, medians; `evaluation/results/{deep_descent,semantic_ab}.json`)
+
+**deep_descent — A / C / CD on the tuning fixture + two held-out variants:**
+
+| fixture | arm | deep | semantic-only | overall recall | reloads | merges |
+|---|---|---|---|---|---|---|
+| breadth_starved_lab | A | 0.531 | 0.167 | **0.70** | 11 | 0 |
+| | CD | **0.688** | **1.00** | 0.58 | 9 | 0 |
+| atlas (held-out) | A | 0.692 | 0.20 | 0.818 | 7 | 0 |
+| | CD | **0.846** | **0.80** | **0.864** | 3 | 0 |
+| orchard (held-out) | A | **0.667** | 0.167 | **0.792** | 8 | 0 |
+| | CD | 0.600 | 1.00 | 0.542 | 6 | 0 |
+
+**semantic_ab — A / B / C on the 5 fixtures:**
+
+| fixture | arm | deep | family | redundant | actions |
+|---|---|---|---|---|---|
+| twins | A/B/C | **0.0 / 0.0 / 0.0** | 0.0 | 0 | 17 (all) |
+| homonyms | A | 0.111 | 0.333 | 1 | 26 |
+| | C | **0.778** | **1.00** | 29 | 77 |
+| vocab | A | **0.667** | 0.667 | 12 | 72 |
+| | C | 0.50 | 0.50 | 11 | 77 |
+| synonyms | all | 1.0 deep / 0.333 fam | — | 10 | ~98 |
+| nested | all | 1.0 | 1.0 | 0 | 56 |
+
+**Findings:**
+1. **The Cycle-3 residual is real and recovered.** CD takes the budget-immune release changelogs from 0.167→**1.0** on the tuning fixture (deep 0.531→0.688), reproducibly (σ=0), and **transfers cleanly to atlas** (improves every metric, reloads 7→3). The mechanism-A diagnosis is confirmed by construction.
+2. **But it is representative-lottery-dependent.** twins stays at **0.0 with actions unchanged (17)** — the re-admit never fired because the first-probed representative (6/40 bear a child) was barren. homonyms fires hard only because its first probe happens to be distinct.
+3. **It trades breadth for sibling-depth under fixed budget.** orchard and vocab **net-regress** (orchard deep 0.667→0.600, overall 0.792→0.542; vocab 0.667→0.50) — recovering semantic siblings cannibalises other coverage. homonyms' 29× redundancy is the "visit more pages indiscriminately" failure the spec warns against.
+4. **Arm B is a dead negative control** — byte-identical to baseline on all 5 fixtures. Label-token novelty as a priority signal does nothing (clean NO-GO on H2-as-priority).
+5. **Safety preserved everywhere:** `incorrect_state_merges = 0`, `unsafe_restorations_suppressed = 0`, `model_calls = 0`, `cost = 0` across every arm/fixture. **Full regression suite green (295 tests, exit 0).** No equivalence/replay weakening; no LLM; no RL.
+
+## C4.Phase-11 — Decision: **ITERATE** (representation fix is directionally right; not yet default-safe)
+H1/H4 **confirmed** — structural equivalence is too aggressive and functional distinctness needs stronger-than-structural evidence; the fix recovers the exact Cycle-3 residual and transfers to atlas, all deterministically (H2/Arm-B refuted, Arm-D never needed). But Arm C is **not ADVANCE-ready**: (a) it is gated on the first-probed representative happening to bear a child (twins = total miss), and (b) it cannibalises breadth under fixed budget (orchard/vocab net-regress; 29× redundancy on homonyms). The two deterministic follow-ups — **probe several instances before concluding homogeneity** (kill the lottery) and a **budget guard** so re-admission can't starve breadth — stay inside "fix the representation of equivalence itself" and still need **no LLM and no RL**. Defaults remain frozen OFF. Artifacts: `evaluation/results/{deep_descent,semantic_ab}.json`, `c4val`/`c4abc` trial dirs, `development_apps/semantic_fixtures.py`, `evaluation/semantic_ab.py`.

@@ -331,6 +331,29 @@ class RunConfig(BaseModel):
     # Opt-in: restore a state reached only through plain same-origin GET links by one direct
     # navigation to its exact URL (verified like any restoration; falls back to path replay).
     restoration_shortcut: Literal["none", "direct_url"] = "none"
+    # Opt-in (default off -> frozen baseline). CYCLE-4 conservative instance-equivalence. The tried-set dedup
+    # (`identity:control.signature`) collapses every instance of a record template into ONE exploration target,
+    # because control_signature normalises the instance id out of both label and route. That is correct for
+    # interchangeable records but WRONG when an instance hides a distinct child subtree (a per-record page):
+    # only one representative is ever enqueued, so the siblings' distinct children are unreachable (the Cycle-3
+    # Release/changelog miss). This flag makes equivalence EVIDENCE-DRIVEN: siblings suppressed by the tried-set
+    # are not dropped but stashed per class; when a VISITED instance of a class exposes an outgoing control whose
+    # route-pattern is a STRICT DESCENDANT of the instance's own route (a nested per-instance child -- a purely
+    # structural signal, never a label/vocabulary), the class is proven functionally heterogeneous and its
+    # stashed siblings are re-admitted (bounded by `conservative_equiv_readmit_cap`) to collect their distinct
+    # children. A class whose representative exposes no such child stays merged (notes never re-expand), so the
+    # cost is paid only where heterogeneity is proven. Order-only; executor/graph/write-cap/replay untouched.
+    conservative_instance_equivalence: bool = False
+    conservative_equiv_readmit_cap: int = Field(default=24, ge=1, le=200)  # max siblings re-admitted per class
+    # Opt-in (default off). CYCLE-4 deterministic semantic ranking feature: boost a candidate whose observable
+    # text (link label/aria-name, instance-normalised) is a token-novel operation word not seen before, SEPARATE
+    # from structural novelty. Generic token novelty only -- never a hardcoded vocabulary. Negative-control arm:
+    # tests whether enqueue-time semantics can recover suppressed siblings (they cannot -- the distinguishing
+    # evidence is on the child page, not the link), isolating why the conservative mechanism is needed.
+    semantic_novelty_features: bool = False
+    # Opt-in (default off). CYCLE-4 learned semantic assessment (bounded embedding/LLM over OBSERVED text only;
+    # never routes/labels of hidden functionality). Gated behind the deterministic arms; reported with cost.
+    learned_semantic_assessment: bool = False
     # Opt-in: seed the resource spider with the origin's /robots.txt and /sitemap.xml (GET only,
     # same scope and budgets as any other resource reference).
     well_known_discovery: bool = False
@@ -924,6 +947,9 @@ class RunMetrics(BaseModel):
     session_guard_restorations: int = 0       # operator-session re-applications after a login-route bounce
     session_guard_reenqueue_skipped: int = 0  # later discoveries of a blocklisted control, not re-enqueued
     duplicate_controls_suppressed: int = 0
+    conservative_siblings_stashed: int = 0     # C4: instance-class siblings held back by the tried-set
+    conservative_siblings_readmitted: int = 0  # C4: siblings re-admitted after a class proved heterogeneous
+    conservative_classes_expanded: int = 0     # C4: distinct instance-classes proven to bear per-instance children
     repeat_write_actions_suppressed: int = 0
     unsafe_restorations_suppressed: int = 0
     static_navigation_actions: int = 0
