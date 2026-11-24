@@ -571,3 +571,95 @@ equiv_stress,equiv_transfer}.py`; harnesses `evaluation/{semantic_ab,deep_descen
 .venv/bin/python -m evaluation.deep_descent  --arms A,Ad,CD,R,B2,C2,D2,E2 --fixtures breadth_starved_lab --trials 5 --seconds 60 --label c4it_deep
 .venv/bin/python -m evaluation.semantic_ab   --arms A,C,E       --fixtures warehouse,portal --trials 5 --seconds 60 --label c4it_transfer
 ```
+
+---
+
+# CYCLE 5 — Can LEARNING allocate the probe budget better than deterministic adaptive probing?
+**Start:** checkpoint `3dbaba1`, branch `research/agent1-overnight-coverage`, 2026-11-23.
+**Research question:** Can learning identify which structurally-similar regions are worth exploring, better than
+the strongest deterministic adaptive-probing baseline, using ONLY evidence available before exploration? No RL
+up front; a hard GO/NO-GO gate on held-out prospective improvement before any RL.
+
+## C5.Phase-1 — Controlled replication (load as a recorded covariate; action-budgeted = load-invariant)
+Cycle-4 ran under external host load (a VM + BTLEServer + Docker, not Agent 1). To separate the policy effect
+from contention, the decisive A/C/E comparison is re-run action-budgeted (coverage-per-fixed-browser-action is
+load-invariant by construction; `evaluation/phase1_replicate.py`), with the 1-min load average recorded per
+trial. **The Cycle-4 effects replicate and are NOT load artifacts** — and at equal action budget (~100 actions)
+on a quiet machine (load 2–6) they are sharper than the load-contended Cycle-4 wall-clock run (which had
+*masked* them by compressing every arm's action count). Medians, A / C(guard) / E(adaptive), merges=0 all:
+
+| fixture | A | C | E |
+|---|---|---|---|
+| breadth_starved | 0.844 | 0.719 | **0.438** — E regresses (barren-class probe waste; larger than Cycle-4 showed) |
+| equivflood | 0.857 | 0.857 | 0.857 — guard protects the unrelated region |
+| twins | 0 | 0 | **1.000** — E fully solves the lottery once the budget suffices |
+| portal (held-out) | 0.625 | 0.625 | **0.750** — E transfers (+0.125) |
+
+The decisive new fact is **twins 0 → 1.0**: adaptive probing *can* recover the entire sparse class when given
+enough actions, so the breadth_starved regression is not a failure to find distinct functionality — it is purely
+MIS-ALLOCATED budget (actions spent probing a genuinely-barren class). That is exactly the quantity a predictor
+would need to fix, which Phases 2–6 show it cannot.
+
+## C5.Phase-2/3 — Is pre-decision prediction even possible? Dataset + impossibility controls
+Built a per-class dataset (`evaluation/phase2_dataset.py`, 33 classes across 4 app families) recording the
+features Agent 1 observes BEFORE probing (instance-normalised class/context label, sibling count, route depth,
+label shape, label-variance) and the INDEPENDENTLY MEASURED marginal functionality from exhaustively GET-probing
+the class (never a benchmark label). `rep_bore_child` (did the first representative expose a child) is recorded
+but is NOT a pure pre-decision feature: it is a probe OUTCOME and is itself lottery-dependent (the offline
+document-order representative of twins bears a child; the explorer's actual representative — record 9 — is
+barren).
+
+**Impossibility proof (structural, not statistical).** A collapse class EXISTS precisely because its sibling
+links are identical after instance-normalisation — so `label_variance == 1.0` for every collapse class (it is
+the collapse condition). Therefore within any class with `0 < bearing < total`, a child-bearing and a barren
+instance are observationally identical pre-probe: a matched pair with identical features and different hidden
+outcome exists by construction. **29/33 classes are impossibility controls** (identical sibling links, barren
+representative). Per-instance distinctness is provably not a function of pre-decision features.
+
+## C5.Phase-4 — Baselines vs learned prediction (leave-one-FAMILY-out; `evaluation/phase4_predict.py`)
+Class-level worth-probing prediction from PURE pre-decision features, held out by application FAMILY (not page):
+
+| method | mean held-out AUC |
+|---|---|
+| B — random/majority | 0.52 |
+| C — deterministic label heuristic | 0.75 (circular — overlaps the hand-picked worth tokens; **0.5 on the breadth family**) |
+| D — learned logistic (label/ctx tokens + structure) | **0.50 (chance)** |
+
+The decisive cell is **D on the breadth family = AUC 0.0**: the model memorised that tokens like `record/node`
+mean worth, but a genuinely novel worth-label (`release`) is unpredictable, and breadth_starved's richly-named
+decoys (`products/articles/media/people`) are BARREN while generic `item/node` BEAR children — so label
+semantics is actively misleading, not merely weak. Any within-family success is token memorisation that does
+not transfer. (Caveat: 33 classes is underpowered for ML and some families degenerate to undefined AUC; but the
+impossibility proof is structural and cannot be overturned by more data.) Adding `rep_bore` does not raise
+held-out AUC — and it is post-decision + lottery-dependent regardless.
+
+**Arm E (LLM) — NOT warranted by the spec's gate.** E is permitted only if D leaves "an evidence-supported
+ambiguity that richer semantic reasoning could resolve." D's failure is information ABSENCE (feature-identical
+instances), not a reasoning gap, so no amount of semantic reasoning can recover a per-instance signal that does
+not exist. At the class level an LLM would substitute world-knowledge priors ("a release has a changelog") that
+the adversarial fixtures deliberately violate ("products" is barren here) — unreliable and non-transferable.
+
+## C5.Phase-5 — Oracle upper bound (what PERFECT pre-decision prediction could capture)
+From the measured graph: recovering all 37 distinct worth operation-families needs only ~55 bearing-instance
+visits with perfect knowledge, versus 939 visits for blind exhaustive probing — a **~17x** probe-efficiency
+ceiling (548 barren-class visits + 336 barren-instance visits are pure waste an oracle avoids). So the headroom
+is LARGE: prediction would help enormously **if the information existed**. The impossibility proof shows it does
+not: that 17x is information-theoretically unrealizable from pre-decision evidence. No offline predictor cleared
+the gate, so no prospective held-out run of a learned policy is warranted (there is no signal to deploy).
+
+## C5.Phase-6 — Decision: **NO-GO on online RL** (observations lack the information)
+Answer to the research question: **No.** Learning cannot identify which structurally-similar regions are worth
+exploring better than the deterministic adaptive baseline, because — in exactly the collapse regime where the
+Cycle-4 probe-cost trade-off occurs — the discriminating information is absent from pre-decision features by the
+very condition that creates the regime (instances collapse because they are observationally identical). Of the
+spec's three failure categories, this is unambiguously **"the observations lack information"** — not model
+weakness (D at chance, impossibility controls), not inference cost (no candidate reached the cost question —
+and the potential value is large, ~17x, making cost irrelevant). An online coverage-reward RL pilot is therefore
+**NOT recommended**: RL optimises a policy over features, and no feature carries the needed signal; thousands of
+rollouts would at best rediscover the deterministic baseline at far higher cost.
+
+**What this leaves standing (unchanged):** the Cycle-4 budget guard remains the validated opt-in win; adaptive
+multi-probe remains opt-in with its documented, now-explained trade-off (the probe waste is not an engineering
+defect to be learned away — it is the information-theoretic price of a label-free collapse regime). The only way
+to beat it is to change the OBSERVATIONS, not the policy: richer pre-decision evidence (e.g. response metadata,
+sibling-content diffs sampled cheaply) — a data question for a future cycle, not an RL question.

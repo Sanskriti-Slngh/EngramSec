@@ -114,3 +114,4 @@ experiments/
 agent1/experiments/
 # Agent 1 crawl/measurement run artifacts (regenerable; produced by `agent1.cli map` and dev harnesses).
 agent1/outputs/
+third_party/
