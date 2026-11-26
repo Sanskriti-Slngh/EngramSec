@@ -1,0 +1,220 @@
+"""Mock document-review app (development fixture; stdlib; deterministic, turn-based).
+
+A small genuine-state environment for testing whether CONTEXT FORMAT (flat event list vs
+workflow-structured) changes how well a frozen model completes ordinary review tasks. No HTTP, no
+network: the model picks semantic actions and the env enforces workflow order.
+
+Workflow (per document):
+    UNOPENED -> OPENED -> REVIEWED -> APPROVED -> SIGNED            (SIGNED = terminal "done")
+                                   \\-> CHANGES_REQUESTED           (terminal, for docs needing changes)
+
+Blockers revealed only through observed events (never as a current-state summary):
+  * unresolved_comment : a doc with an open comment cannot be approved until resolve_comment.
+  * needs_changes      : a doc flagged needs-changes must get request_changes (its final state),
+                         not approve/sign.
+
+Verbs: open, read, resolve_comment, approve, request_changes, sign.
+Correct terminal: CHANGES_REQUESTED if needs_changes else SIGNED.
+An action with an unmet precondition is REJECTED (no state change) and costs one action.
+"""
+from __future__ import annotations
+import random
+from dataclasses import dataclass, field
+from typing import Any
+
+VERBS = ["open", "read", "resolve_comment", "approve", "request_changes", "sign"]
+# canonical workflow-step rank for ordering a document's events in the structured view
+STEP_RANK = {"created": 0, "opened": 1, "read": 2, "comment": 3, "flagged": 3, "resolved": 4,
+             "approved": 5, "changes_requested": 5, "signed": 6, "rejected_action": 7}
+
+
+@dataclass
+class Doc:
+    id: str
+    status: str = "UNOPENED"
+    unresolved_comment: bool = False
+    comment_text: str = ""
+    needs_changes: bool = False
+    change_reason: str = ""
+
+    def correct_terminal(self) -> str:
+        return "CHANGES_REQUESTED" if self.needs_changes else "SIGNED"
+
+    def at_terminal(self) -> bool:
+        return self.status == self.correct_terminal()
+
+
+@dataclass
+class Env:
+    docs: dict[str, Doc]
+    log: list[dict[str, Any]] = field(default_factory=list)   # observed events (facts)
+    t: int = 0
+    actions: int = 0
+
+    def _emit(self, doc: str, kind: str, text: str = "") -> None:
+        self.t += 1
+        self.log.append({"t": self.t, "doc": doc, "kind": kind, "text": text})
+
+    def step(self, verb: str, doc_id: str) -> dict[str, Any]:
+        """Apply one action. Returns {ok, msg}. Rejected actions still count."""
+        self.actions += 1
+        d = self.docs.get(doc_id)
+        if verb == "done":
+            return {"ok": True, "msg": "done requested"}
+        if d is None or verb not in VERBS:
+            self._emit(doc_id or "?", "rejected_action", f"{verb}: unknown doc/verb")
+            return {"ok": False, "msg": "unknown doc or verb"}
+        s = d.status
+        ok, msg, new, kind, text = False, "", s, "", ""
+        if verb == "open":
+            if s == "UNOPENED": ok, new, kind = True, "OPENED", "opened"
+            else: msg = f"already {s}"
+        elif verb == "read":
+            if s == "OPENED": ok, new, kind = True, "REVIEWED", "read"
+            else: msg = f"cannot read while {s}"
+        elif verb == "resolve_comment":
+            if s == "REVIEWED" and d.unresolved_comment:
+                ok, kind = True, "resolved"; d.unresolved_comment = False
+            else: msg = "no unresolved comment to resolve at this step"
+        elif verb == "approve":
+            if s != "REVIEWED": msg = f"cannot approve while {s}"
+            elif d.unresolved_comment: msg = "blocked: unresolved comment"
+            elif d.needs_changes: msg = "blocked: doc needs changes (use request_changes)"
+            else: ok, new, kind = True, "APPROVED", "approved"
+        elif verb == "request_changes":
+            if s == "REVIEWED" and d.needs_changes:
+                ok, new, kind = True, "CHANGES_REQUESTED", "changes_requested"
+            else: msg = "request_changes only valid for a reviewed doc needing changes"
+        elif verb == "sign":
+            if s == "APPROVED": ok, new, kind = True, "SIGNED", "signed"
+            else: msg = f"cannot sign while {s}"
+        if ok:
+            d.status = new
+            self._emit(doc_id, kind, text)
+        else:
+            self._emit(doc_id, "rejected_action", f"{verb}: {msg}")
+        return {"ok": ok, "msg": msg or kind}
+
+    def is_done(self) -> bool:
+        return all(d.at_terminal() for d in self.docs.values())
+
+
+# ---- observation rendering: identical facts, two formats ---------------------------------
+
+def _fact_line(e: dict[str, Any]) -> str:
+    k = e["kind"]
+    if k == "created": return f"{e['doc']} entered the review queue (UNOPENED)"
+    if k == "opened": return f"{e['doc']} opened"
+    if k == "read": return f"{e['doc']} read"
+    if k == "comment": return f"comment on {e['doc']}: \"{e['text']}\" (unresolved)"
+    if k == "resolved": return f"comment on {e['doc']} resolved"
+    if k == "flagged": return f"{e['doc']} flagged — needs changes: \"{e['text']}\""
+    if k == "approved": return f"{e['doc']} approved"
+    if k == "changes_requested": return f"{e['doc']} marked CHANGES_REQUESTED"
+    if k == "signed": return f"{e['doc']} signed"
+    if k == "rejected_action": return f"{e['doc']} action rejected ({e['text']})"
+    return f"{e['doc']} {k} {e['text']}".rstrip()
+
+
+def render_flat(log: list[dict[str, Any]]) -> str:
+    """Format A: one flat chronological list of observed facts (timestamps preserved)."""
+    if not log:
+        return "(no events yet)"
+    return "\n".join(f"[t{e['t']:02d}] {_fact_line(e)}" for e in log)
+
+
+def render_grouped(log: list[dict[str, Any]], doc_ids: list[str]) -> str:
+    """Format B: the SAME facts grouped by document, each doc's events ordered by workflow step.
+
+    No derived current-state label and no next-action hint — only regrouping + step-ordering.
+    """
+    if not log:
+        return "(no events yet)"
+    by_doc: dict[str, list[dict[str, Any]]] = {d: [] for d in doc_ids}
+    for e in log:
+        by_doc.setdefault(e["doc"], []).append(e)
+    out: list[str] = []
+    for d in doc_ids:
+        evs = sorted(by_doc.get(d, []), key=lambda e: (STEP_RANK.get(e["kind"], 9), e["t"]))
+        out.append(f"{d}:")
+        if not evs:
+            out.append("  (no events)")
+        for e in evs:
+            out.append(f"  [t{e['t']:02d}] {_fact_line(e)}")
+    return "\n".join(out)
+
+
+# ---- deterministic task instances --------------------------------------------------------
+
+# Each spec: list of (status, unresolved_comment, needs_changes) per doc. The seed event history
+# that produced each starting status is replayed so BOTH formats carry the full, identical facts.
+_COMMENTS = ["fig 2 mislabeled", "table on p.3 wrong", "citation missing", "wrong date in header",
+             "typo in abstract", "broken cross-reference"]
+_REASONS = ["missing signature block", "no revision history", "outdated template", "unsigned exhibit"]
+
+
+def _seed_history(env: Env) -> None:
+    """Replay the events that led to each doc's starting status, interleaved across docs by step."""
+    docs = list(env.docs.values())
+    # created
+    for d in docs:
+        env._emit(d.id, "created")
+    # opened (for anything past UNOPENED)
+    order = ["OPENED", "REVIEWED", "APPROVED", "SIGNED", "CHANGES_REQUESTED"]
+    reached = {s: i for i, s in enumerate(["UNOPENED"] + order)}
+    def past(d, s): return reached[d.status] >= reached[s]
+    for d in docs:
+        if past(d, "OPENED"): env._emit(d.id, "opened")
+    for d in docs:
+        if past(d, "REVIEWED"): env._emit(d.id, "read")
+    # comments interleaved (blocker fact, revealed only here)
+    for d in docs:
+        if d.unresolved_comment: env._emit(d.id, "comment", d.comment_text)
+    for d in docs:
+        if d.needs_changes and past(d, "REVIEWED"): env._emit(d.id, "flagged", d.change_reason)
+    for d in docs:
+        if past(d, "APPROVED"): env._emit(d.id, "approved")
+    for d in docs:
+        if d.status == "SIGNED": env._emit(d.id, "signed")
+        if d.status == "CHANGES_REQUESTED": env._emit(d.id, "changes_requested")
+
+
+def make_instances(n: int = 8, seed: int = 7) -> list[dict[str, Any]]:
+    """Return n deterministic task instances. Each: {id, env_factory, n_docs}."""
+    rng = random.Random(seed)
+    # a menu of per-doc starting configs (status, unresolved_comment, needs_changes)
+    configs = [
+        ("UNOPENED", False, False),      # full pipeline
+        ("OPENED", False, False),        # read->approve->sign
+        ("REVIEWED", False, False),      # approve->sign
+        ("REVIEWED", True, False),       # resolve->approve->sign  (comment blocker)
+        ("REVIEWED", False, True),       # request_changes         (needs-changes branch)
+        ("APPROVED", False, False),      # sign
+    ]
+    instances = []
+    for i in range(n):
+        k = rng.choice([3, 3, 4])
+        picks = [rng.choice(configs) for _ in range(k)]
+        # guarantee at least one blocker doc per instance so format can matter
+        if not any(p[1] or p[2] for p in picks):
+            picks[rng.randrange(k)] = rng.choice([c for c in configs if c[1] or c[2]])
+        spec = []
+        for j, (status, uc, nc) in enumerate(picks):
+            spec.append(dict(id=f"D{j+1}", status=status, unresolved_comment=uc,
+                             comment_text=_COMMENTS[(i + j) % len(_COMMENTS)] if uc else "",
+                             needs_changes=nc,
+                             change_reason=_REASONS[(i + j) % len(_REASONS)] if nc else ""))
+        instances.append({"id": f"task{i+1}", "spec": spec, "n_docs": k})
+    return instances
+
+
+def build_env(spec: list[dict[str, Any]]) -> Env:
+    docs = {}
+    for d in spec:
+        docs[d["id"]] = Doc(id=d["id"], status=d["status"], unresolved_comment=d["unresolved_comment"],
+                            comment_text=d["comment_text"], needs_changes=d["needs_changes"],
+                            change_reason=d["change_reason"])
+    env = Env(docs=docs)
+    _seed_history(env)
+    return env
+

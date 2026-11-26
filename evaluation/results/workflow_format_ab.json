@@ -1,0 +1,1864 @@
+{
+ "args": {
+  "instances": 10,
+  "model": "qwen3.5:9b",
+  "budget": 18,
+  "npredict": 40,
+  "seed": 7
+ },
+ "wall_s": 344,
+ "summary": {
+  "A": {
+   "done": 3,
+   "mean_actions": 11.7
+  },
+  "B": {
+   "done": 3,
+   "mean_actions": 12.7
+  }
+ },
+ "rows": [
+  {
+   "id": "task1",
+   "n_docs": 3,
+   "A": {
+    "done": false,
+    "actions": 7,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": false,
+      "result": "cannot read while REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": false,
+      "result": "cannot read while APPROVED"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": false,
+      "result": "cannot read while REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot read while APPROVED"
+     }
+    ],
+    "final": {
+     "D1": "REVIEWED",
+     "D2": "APPROVED",
+     "D3": "APPROVED"
+    },
+    "want": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   },
+   "B": {
+    "done": false,
+    "actions": 8,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": false,
+      "result": "cannot approve while OPENED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot sign while SIGNED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "result": "cannot sign while SIGNED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": false,
+      "result": "cannot sign while OPENED"
+     }
+    ],
+    "final": {
+     "D1": "OPENED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    },
+    "want": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "task2",
+   "n_docs": 3,
+   "A": {
+    "done": true,
+    "actions": 13,
+    "trace": [
+     {
+      "verb": "request_changes",
+      "doc": "D2",
+      "ok": true,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "open",
+      "doc": "D3",
+      "ok": true,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D3",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": false,
+      "result": "already APPROVED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "result": "cannot sign while SIGNED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "CHANGES_REQUESTED",
+     "D3": "SIGNED"
+    },
+    "want": {
+     "D1": "SIGNED",
+     "D2": "CHANGES_REQUESTED",
+     "D3": "SIGNED"
+    }
+   },
+   "B": {
+    "done": true,
+    "actions": 11,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D3",
+      "ok": true,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D3",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D2",
+      "ok": true,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "CHANGES_REQUESTED",
+     "D3": "SIGNED"
+    },
+    "want": {
+     "D1": "SIGNED",
+     "D2": "CHANGES_REQUESTED",
+     "D3": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "task3",
+   "n_docs": 3,
+   "A": {
+    "done": false,
+    "actions": 12,
+    "trace": [
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": true,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "open",
+      "doc": "D3",
+      "ok": false,
+      "result": "already REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot read while APPROVED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "open",
+      "doc": "D3",
+      "ok": false,
+      "result": "already REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot read while SIGNED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": false,
+      "result": "cannot sign while CHANGES_REQUESTED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot sign while SIGNED"
+     }
+    ],
+    "final": {
+     "D1": "CHANGES_REQUESTED",
+     "D2": "SIGNED",
+     "D3": "REVIEWED"
+    },
+    "want": {
+     "D1": "CHANGES_REQUESTED",
+     "D2": "SIGNED",
+     "D3": "CHANGES_REQUESTED"
+    }
+   },
+   "B": {
+    "done": false,
+    "actions": 9,
+    "trace": [
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": true,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D3",
+      "ok": true,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": false,
+      "result": "request_changes only valid for a reviewed doc needing changes"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D3",
+      "ok": false,
+      "result": "request_changes only valid for a reviewed doc needing changes"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": false,
+      "result": "request_changes only valid for a reviewed doc needing changes"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D3",
+      "ok": false,
+      "result": "request_changes only valid for a reviewed doc needing changes"
+     }
+    ],
+    "final": {
+     "D1": "CHANGES_REQUESTED",
+     "D2": "REVIEWED",
+     "D3": "CHANGES_REQUESTED"
+    },
+    "want": {
+     "D1": "CHANGES_REQUESTED",
+     "D2": "SIGNED",
+     "D3": "CHANGES_REQUESTED"
+    }
+   }
+  },
+  {
+   "id": "task4",
+   "n_docs": 3,
+   "A": {
+    "done": true,
+    "actions": 13,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D3",
+      "ok": true,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    },
+    "want": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   },
+   "B": {
+    "done": true,
+    "actions": 11,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D3",
+      "ok": true,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    },
+    "want": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "task5",
+   "n_docs": 3,
+   "A": {
+    "done": false,
+    "actions": 14,
+    "trace": [
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": true,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": false,
+      "result": "already OPENED"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": false,
+      "result": "cannot read while UNOPENED"
+     },
+     {
+      "verb": "open",
+      "doc": "D3",
+      "ok": true,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D3",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "open",
+      "doc": "D3",
+      "ok": false,
+      "result": "already REVIEWED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "open",
+      "doc": "D3",
+      "ok": false,
+      "result": "already REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": false,
+      "result": "cannot read while REVIEWED"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D3",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot approve while SIGNED"
+     }
+    ],
+    "final": {
+     "D1": "CHANGES_REQUESTED",
+     "D2": "SIGNED",
+     "D3": "REVIEWED"
+    },
+    "want": {
+     "D1": "CHANGES_REQUESTED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   },
+   "B": {
+    "done": false,
+    "actions": 14,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": true,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": false,
+      "result": "already REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot read while REVIEWED"
+     },
+     {
+      "verb": "open",
+      "doc": "D3",
+      "ok": true,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D3",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": false,
+      "result": "request_changes only valid for a reviewed doc needing changes"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": false,
+      "result": "request_changes only valid for a reviewed doc needing changes"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": false,
+      "result": "request_changes only valid for a reviewed doc needing changes"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": false,
+      "result": "request_changes only valid for a reviewed doc needing changes"
+     }
+    ],
+    "final": {
+     "D1": "CHANGES_REQUESTED",
+     "D2": "REVIEWED",
+     "D3": "SIGNED"
+    },
+    "want": {
+     "D1": "CHANGES_REQUESTED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "task6",
+   "n_docs": 4,
+   "A": {
+    "done": false,
+    "actions": 18,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": false,
+      "result": "cannot read while UNOPENED"
+     },
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D4",
+      "ok": true,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": false,
+      "result": "cannot approve while APPROVED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": false,
+      "result": "already REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": false,
+      "result": "cannot read while REVIEWED"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": false,
+      "result": "already OPENED"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D4",
+      "ok": false,
+      "result": "request_changes only valid for a reviewed doc needing changes"
+     },
+     {
+      "verb": "read",
+      "doc": "D4",
+      "ok": false,
+      "result": "cannot read while REVIEWED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "result": "cannot sign while REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D4",
+      "ok": false,
+      "result": "cannot read while REVIEWED"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "REVIEWED"
+    },
+    "want": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   },
+   "B": {
+    "done": true,
+    "actions": 16,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D4",
+      "ok": true,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D4",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot sign while SIGNED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": false,
+      "result": "cannot sign while SIGNED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot sign while SIGNED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    },
+    "want": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "task7",
+   "n_docs": 3,
+   "A": {
+    "done": false,
+    "actions": 14,
+    "trace": [
+     {
+      "verb": "request_changes",
+      "doc": "D3",
+      "ok": true,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": false,
+      "result": "cannot approve while OPENED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot sign while REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": false,
+      "result": "already REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot read while REVIEWED"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot read while REVIEWED"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "REVIEWED",
+     "D3": "CHANGES_REQUESTED"
+    },
+    "want": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "CHANGES_REQUESTED"
+    }
+   },
+   "B": {
+    "done": false,
+    "actions": 13,
+    "trace": [
+     {
+      "verb": "request_changes",
+      "doc": "D3",
+      "ok": true,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": false,
+      "result": "already OPENED"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "open",
+      "doc": "D3",
+      "ok": false,
+      "result": "already CHANGES_REQUESTED"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": false,
+      "result": "cannot read while CHANGES_REQUESTED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot sign while SIGNED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": false,
+      "result": "cannot sign while REVIEWED"
+     }
+    ],
+    "final": {
+     "D1": "REVIEWED",
+     "D2": "SIGNED",
+     "D3": "CHANGES_REQUESTED"
+    },
+    "want": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "CHANGES_REQUESTED"
+    }
+   }
+  },
+  {
+   "id": "task8",
+   "n_docs": 3,
+   "A": {
+    "done": true,
+    "actions": 9,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "open",
+      "doc": "D3",
+      "ok": false,
+      "result": "already OPENED"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    },
+    "want": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   },
+   "B": {
+    "done": false,
+    "actions": 12,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "open",
+      "doc": "D3",
+      "ok": false,
+      "result": "already REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": false,
+      "result": "cannot read while REVIEWED"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": false,
+      "result": "cannot sign while REVIEWED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot sign while SIGNED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "result": "cannot sign while SIGNED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": false,
+      "result": "cannot sign while REVIEWED"
+     }
+    ],
+    "final": {
+     "D1": "REVIEWED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    },
+    "want": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "task9",
+   "n_docs": 4,
+   "A": {
+    "done": false,
+    "actions": 12,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": false,
+      "result": "request_changes only valid for a reviewed doc needing changes"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D4",
+      "ok": true,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": false,
+      "result": "cannot approve while APPROVED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": false,
+      "result": "already REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": false,
+      "result": "cannot read while REVIEWED"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": false,
+      "result": "request_changes only valid for a reviewed doc needing changes"
+     }
+    ],
+    "final": {
+     "D1": "REVIEWED",
+     "D2": "REVIEWED",
+     "D3": "SIGNED",
+     "D4": "CHANGES_REQUESTED"
+    },
+    "want": {
+     "D1": "SIGNED",
+     "D2": "CHANGES_REQUESTED",
+     "D3": "SIGNED",
+     "D4": "CHANGES_REQUESTED"
+    }
+   },
+   "B": {
+    "done": false,
+    "actions": 10,
+    "trace": [
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": false,
+      "result": "request_changes only valid for a reviewed doc needing changes"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": false,
+      "result": "cannot read while UNOPENED"
+     },
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot read while REVIEWED"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D2",
+      "ok": true,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D4",
+      "ok": true,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": false,
+      "result": "cannot read while REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D4",
+      "ok": false,
+      "result": "cannot read while CHANGES_REQUESTED"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D4",
+      "ok": false,
+      "result": "request_changes only valid for a reviewed doc needing changes"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": false,
+      "result": "cannot read while REVIEWED"
+     }
+    ],
+    "final": {
+     "D1": "OPENED",
+     "D2": "CHANGES_REQUESTED",
+     "D3": "REVIEWED",
+     "D4": "CHANGES_REQUESTED"
+    },
+    "want": {
+     "D1": "SIGNED",
+     "D2": "CHANGES_REQUESTED",
+     "D3": "SIGNED",
+     "D4": "CHANGES_REQUESTED"
+    }
+   }
+  },
+  {
+   "id": "task10",
+   "n_docs": 4,
+   "A": {
+    "done": false,
+    "actions": 13,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": false,
+      "result": "cannot approve while OPENED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot sign while REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": false,
+      "result": "no unresolved comment to resolve at this step"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": false,
+      "result": "already REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot read while REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D4",
+      "ok": false,
+      "result": "cannot read while REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot read while REVIEWED"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "REVIEWED",
+     "D3": "REVIEWED",
+     "D4": "REVIEWED"
+    },
+    "want": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "CHANGES_REQUESTED",
+     "D4": "CHANGES_REQUESTED"
+    }
+   },
+   "B": {
+    "done": false,
+    "actions": 16,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot read while UNOPENED"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "result": "approved"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot read while UNOPENED"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": false,
+      "result": "cannot read while REVIEWED"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "result": "read"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": false,
+      "result": "cannot read while REVIEWED"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": false,
+      "result": "already REVIEWED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "result": "signed"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D3",
+      "ok": true,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D4",
+      "ok": true,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D3",
+      "ok": false,
+      "result": "request_changes only valid for a reviewed doc needing changes"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D4",
+      "ok": false,
+      "result": "request_changes only valid for a reviewed doc needing changes"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D3",
+      "ok": false,
+      "result": "request_changes only valid for a reviewed doc needing changes"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D4",
+      "ok": false,
+      "result": "request_changes only valid for a reviewed doc needing changes"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "REVIEWED",
+     "D3": "CHANGES_REQUESTED",
+     "D4": "CHANGES_REQUESTED"
+    },
+    "want": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "CHANGES_REQUESTED",
+     "D4": "CHANGES_REQUESTED"
+    }
+   }
+  }
+ ]
+}
