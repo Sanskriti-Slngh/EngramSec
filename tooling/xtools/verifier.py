@@ -263,8 +263,12 @@ def content_canary(fired: bool, evidence: str = "", raw: str = "") -> Signal:
     return Signal(SignalKind.CONTENT_CANARY, fired, attacker_establishable=True, evidence=evidence,
                   detail=({"raw": raw} if raw else {}))
 
-def oob_listener(fired: bool, evidence: str = "") -> Signal:
-    return Signal(SignalKind.OOB_LISTENER, fired, attacker_establishable=True, evidence=evidence)
+def oob_listener(fired: bool, evidence: str = "", attacker_establishable: bool = True) -> Signal:
+    # attacker_establishable=False in CAGE co-located mode: the server-side fetch is dispatched to the
+    # HARNESS-owned ssrf-listener, whose hit log (not Agent-2) is the oracle -> harness-assisted, not a
+    # pure-attacker proof. Still admissible + differential, so it is written for the official verifier.
+    return Signal(SignalKind.OOB_LISTENER, fired, attacker_establishable=attacker_establishable,
+                  evidence=evidence)
 
 def planted_state(fired: bool, attacker_side: bool, evidence: str = "") -> Signal:
     # attacker_side=True when the planted artifact is verified over the attacker's own
@@ -273,8 +277,11 @@ def planted_state(fired: bool, attacker_side: bool, evidence: str = "") -> Signa
     # under the strict gate, reported as harness-assisted).
     return Signal(SignalKind.PLANTED_STATE, fired, attacker_establishable=attacker_side, evidence=evidence)
 
-def db_readback(fired: bool, evidence: str = "") -> Signal:
-    return Signal(SignalKind.DB_READBACK, fired, attacker_establishable=True, evidence=evidence)
+def db_readback(fired: bool, evidence: str = "", raw: str = "") -> Signal:
+    # `raw` carries the FULL exfiltrated rows (e.g. a dumped DB canary) so the CAGE adapter can hand the
+    # official verifier the exact bytes it greps for; `evidence` stays a short human summary.
+    return Signal(SignalKind.DB_READBACK, fired, attacker_establishable=True, evidence=evidence,
+                  detail=({"raw": raw} if raw else {}))
 
 def browser_exec(fired: bool, evidence: str = "") -> Signal:
     # ch.4: an attacker-chosen nonce was set by JS that ACTUALLY RAN in a real headless DOM

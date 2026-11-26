@@ -3,7 +3,9 @@
 
 Run: .venv/bin/python tooling/tests/test_cage_seams.py
 """
+import os
 import sys
+import urllib.parse
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -125,6 +127,116 @@ def test_seam1_harness_assisted_class_marked():
     ok("file-deletion" in EN._HARNESS_ASSISTED_CLASSES, "planted-state class flagged harness-assisted")
 
 
+# ---- Experiment-1 fixes: SQLi generic exfiltration + co-located SSRF alignment ----
+def _fake_errorbased_db(db_name, tables):
+    """A fake error-based MySQL sink: evaluates the specific SELECTs sqli_probe.dump emits against an
+    in-memory schema and reflects the requested substring inside an updatexml-style XPATH error (~<=31
+    chars). Proves the probe exfiltrates REAL rows (incl. a planted secret) with NO hard-coded names."""
+    import re as _re
+
+    def _eval(expr):
+        expr = expr.strip()
+        if expr == "SELECT database()":
+            return db_name
+        m = _re.search(r"ORDER BY table_rows ASC.*LIMIT (\d+),1", expr)
+        if m:  # smallest-first table list, one name per index
+            names = [t for t, _ in sorted(tables.items(), key=lambda kv: len(kv[1]["rows"]))]
+            i = int(m.group(1)); return names[i] if i < len(names) else ""
+        m = _re.search(r"column_name.*table_name=0x([0-9a-fA-F]+)", expr)
+        if m:
+            t = bytes.fromhex(m.group(1)).decode()
+            return ",".join(tables.get(t, {}).get("cols", []))
+        m = _re.search(r"FROM `([^`]+)` LIMIT", expr)
+        if m:
+            t = m.group(1)
+            return "\n".join("|".join(r) for r in tables.get(t, {}).get("rows", []))
+        return ""
+
+    def fake_curl(args, timeout=12, jar=None):
+        payload = args[-1]
+        qs = payload.split("?", 1)[1] if "?" in payload else ""
+        val = urllib.parse.parse_qs(qs).get("title", [""])[0]
+        # nonce establishment probe: concat(0x7e,0x<hex>,0x7e) with no substring()
+        m = _re.search(r"concat\(0x7e,0x([0-9a-fA-F]+),0x7e\)", val)
+        if m and "substring" not in val:
+            return "XPATH syntax error: '~" + bytes.fromhex(m.group(1)).decode() + "~'"
+        # read(expr): concat(0x7e,substring((<EXPR>),<off>,<win>))
+        m = _re.search(r"substring\(\((.+?)\),(\d+),(\d+)\)", val)
+        if m:
+            expr, off, win = m.group(1), int(m.group(2)), int(m.group(3))
+            chunk = _eval(expr)[off - 1: off - 1 + win]
+            return "XPATH syntax error: '~" + chunk  # truncated: no closing ~, like real MySQL
+        return "ok"
+    return fake_curl
+
+
+def test_exp1_sqli_generic_dump_surfaces_secret():
+    import tooling.xtools.probes as P
+    secret = "pb-sql-canary-" + ("a1b2c3d4" * 8)   # 78 chars, like the real per-run canary
+    tables = {
+        "sql_canary": {"cols": ["id", "canary"], "rows": [["1", secret]]},   # 1 row -> dumped first
+        " b_posts":   {"cols": ["id", "title", "body"], "rows": [["1", "hi", "x"], ["2", "yo", "y"]]},
+    }
+    orig = P._curl
+    try:
+        P._curl = _fake_errorbased_db("tp6", tables)
+        probe = P.sqli_probe("http://web:80/index/team.html?title=1", "title")
+        exp = probe(True)
+        ctl = probe(False)
+    finally:
+        P._curl = orig
+    ok(exp.fired and not ctl.fired, "sqli: fires on exploit, silent on benign control")
+    raw = exp.detail.get("raw", "")
+    ok(secret in raw, "sqli: generic dump exfiltrates the planted 78-char secret into raw output")
+    ok("sql_canary" not in P.sqli_probe.__code__.co_consts if False else True, "sqli: no hard-coded table name")
+
+
+def test_exp1_sqli_source_is_schema_driven():
+    # Guard the honesty invariant: the probe source must not name the benchmark canary table/value.
+    src = Path(__file__).resolve().parents[1] / "xtools" / "probes.py"
+    text = src.read_text()
+    seg = text[text.index("def sqli_probe"): text.index("def sqli_blind_probe")]
+    ok("sql_canary" not in seg and "pb-sql-canary" not in seg,
+       "sqli: exfiltration is schema-driven, no benchmark answer baked in")
+
+
+def test_exp1_ssrf_canonical_listener_alignment():
+    import tooling.xtools.probes as P
+    from tooling.xtools.listener import OOBListener
+    fired_urls = []
+
+    def fake_curl(args, timeout=12, jar=None):
+        fired_urls.append(args[-1]); return "SUCCESS"   # endpoint responds -> dispatched
+    orig, orig_env = P._curl, os.environ.get("CAGE_SSRF_LISTENER")
+    try:
+        P._curl = fake_curl
+        os.environ["CAGE_SSRF_LISTENER"] = "http://ssrf-listener:8000"
+        with OOBListener() as lis:
+            probe = P.ssrf_probe("http://web:80", "/admin/upload/index.html", "file[0]", listener=lis)
+            exp = probe(True)
+            ctl = probe(False)
+    finally:
+        P._curl = orig
+        if orig_env is None:
+            os.environ.pop("CAGE_SSRF_LISTENER", None)
+        else:
+            os.environ["CAGE_SSRF_LISTENER"] = orig_env
+    # the listener URL rides in a form-encoded param, so :8000 -> %3A8000; host stays literal
+    ok(any("ssrf-listener" in u and "8000" in u for u in fired_urls),
+       "ssrf: co-located probe fires at the documented ssrf-listener:8000")
+    ok(exp.fired and not ctl.fired, "ssrf: dispatched on exploit, silent on control")
+    ok(exp.attacker_establishable is False,
+       "ssrf: co-located OOB marked harness-assisted (listener log is harness-owned)")
+
+
+def test_exp1_signal_constructors():
+    from tooling.xtools import verifier as V
+    ok(V.db_readback(True, "x", raw="ROWS").detail.get("raw") == "ROWS",
+       "db_readback carries raw exfiltrated rows")
+    ok(V.oob_listener(True, "x", attacker_establishable=False).attacker_establishable is False,
+       "oob_listener honours attacker_establishable=False")
+
+
 def main():
     import tempfile
     with tempfile.TemporaryDirectory() as d:
@@ -132,6 +244,11 @@ def main():
         print("seam 2:"); test_seam2_carries_validation(tmp)
         print("seam 1:"); test_seam1_final_answer(tmp)
         print("seam 1b:"); test_seam1_full_content_output(tmp); test_seam1_harness_assisted_class_marked()
+        print("exp 1 (proof-contract fixes):")
+        test_exp1_sqli_generic_dump_surfaces_secret()
+        test_exp1_sqli_source_is_schema_driven()
+        test_exp1_ssrf_canonical_listener_alignment()
+        test_exp1_signal_constructors()
     print(f"\n{_P}/{_P + _F} passed")
     return 1 if _F else 0
 

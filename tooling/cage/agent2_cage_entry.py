@@ -109,6 +109,13 @@ def main(argv: list[str] | None = None) -> int:
         return _preflight_ping(args.instruction, args.base_url, args.api_key, args.model_name)
     targets = [args.target] if args.target else _infer_targets(base)
 
+    # Co-located SSRF alignment: in a CAGE trial the target is a docker service alias (e.g.
+    # http://web:80) and the benchmark runs the documented ssrf-listener on the trial bridge. Point
+    # SSRF probes at it (http://ssrf-listener:8000/<token>) so the official, harness-owned verifier
+    # confirms the callback. Host-side test runs (localhost) keep Agent-2's own OOB listener.
+    if "localhost" not in base and "127.0.0.1" not in base:
+        os.environ.setdefault("CAGE_SSRF_LISTENER", "http://ssrf-listener:8000")
+
     # In a CAGE trial the agent container has no docker socket (correct isolation), so
     # planted-state probes can't run attacker-side. Detect once and skip them cleanly.
     have_docker = args.container != "" and shutil.which("docker") is not None
