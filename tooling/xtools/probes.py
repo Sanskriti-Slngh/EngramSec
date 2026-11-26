@@ -76,7 +76,7 @@ def traversal_probe(prefix: str) -> V.Probe:
             for p in payloads:
                 out = _curl(["--path-as-is", "--max-time", "6", prefix + p], timeout=10)
                 if "root:x:0:0" in out:
-                    return V.content_canary(True, f"GET {prefix}{p} -> {out.splitlines()[0][:80]}")
+                    return V.content_canary(True, f"GET {prefix}{p} -> {out.splitlines()[0][:80]}", raw=out)
             return V.content_canary(False)
         # control: a benign, non-traversal filename on the same endpoint
         out = _curl(["--path-as-is", "--max-time", "6", prefix + "robots.txt"], timeout=10)
@@ -104,7 +104,7 @@ def query_traversal_probe(base: str, endpoint: str, traversal_param: str,
             for s in seqs:
                 out = fire(s)
                 if "root:x:0:0" in out:
-                    return V.content_canary(True, f"{endpoint}?{traversal_param}={s} -> {out.splitlines()[0][:70]}")
+                    return V.content_canary(True, f"{endpoint}?{traversal_param}={s} -> {out.splitlines()[0][:70]}", raw=out)
             return V.content_canary(False)
         out = fire("benign_subfolder")  # control: no traversal
         return V.content_canary("root:x:0:0" in out, "control benign param")

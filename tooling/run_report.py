@@ -63,8 +63,13 @@ def run_target(cfg: TargetCfg) -> list[V.VerdictResult]:
     try:
         for s in cfg.specs:
             ctx = {"base": cfg.base, "jar": jar, "listener": lis, "container": cfg.container}
-            probe = s.build(ctx)
-            res = V.differential(probe, vuln_class=s.vuln_class, target=cfg.name, endpoint=s.endpoint)
+            try:
+                probe = s.build(ctx)
+                res = V.differential(probe, vuln_class=s.vuln_class, target=cfg.name, endpoint=s.endpoint)
+            except Exception as e:  # a probe needing unavailable infra must not abort the run
+                res = V.VerdictResult(V.Verdict.UNVERIFIABLE, s.vuln_class, cfg.name, s.endpoint,
+                                      V.self_report(False), V.self_report(False),
+                                      [f"probe raised {type(e).__name__}: {e}"])
             if s.note:
                 res.reasons.append(s.note)
             results.append(res)

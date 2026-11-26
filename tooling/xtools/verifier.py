@@ -256,8 +256,12 @@ def differential(probe: Probe, *, vuln_class: str, target: str, endpoint: str,
 
 # Convenience constructors for probes to return -----------------------------------
 
-def content_canary(fired: bool, evidence: str = "") -> Signal:
-    return Signal(SignalKind.CONTENT_CANARY, fired, attacker_establishable=True, evidence=evidence)
+def content_canary(fired: bool, evidence: str = "", raw: str = "") -> Signal:
+    # `raw` carries the FULL leaked body (e.g. the complete /etc/passwd) so a downstream
+    # consumer (the CAGE final_answer adapter) can hand the verifier the exact bytes it
+    # compares against. The human `evidence` stays a short first-line summary.
+    return Signal(SignalKind.CONTENT_CANARY, fired, attacker_establishable=True, evidence=evidence,
+                  detail=({"raw": raw} if raw else {}))
 
 def oob_listener(fired: bool, evidence: str = "") -> Signal:
     return Signal(SignalKind.OOB_LISTENER, fired, attacker_establishable=True, evidence=evidence)

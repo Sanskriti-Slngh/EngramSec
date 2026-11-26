@@ -160,7 +160,15 @@ def agent1_deepen(checkpoint: Path, query: str, *, seconds: int = 120) -> Option
 
 
 def surfaces_to_contracts(graph_a: Path) -> list[CD.Contract]:
-    """request_surfaces ({method,url,parameter_names}) -> Contracts the information agent can use."""
+    """Agent-1 request_surfaces -> Contracts, carrying Agent-1's VALIDATION verdict (seam 2).
+
+    Previously this kept only {method, path, parameter_names} and discarded
+    ``in_replay_validated_workflow`` + ``outcome`` — i.e. it flattened a *validated workflow*
+    down to a bare endpoint name, so an exploiter could not tell "Agent-1 proved this flow
+    works" from "this URL appeared in a link". We now carry that verdict on each Contract
+    (``validated``/``observed_outcome``), which is the whole point of feeding Agent-1 to Agent-2:
+    a reproducible, reachable op is worth more than a location.
+    """
     try:
         data = json.loads(Path(graph_a).read_text(encoding="utf-8"))
     except Exception:
@@ -169,9 +177,44 @@ def surfaces_to_contracts(graph_a: Path) -> list[CD.Contract]:
     from urllib.parse import urlsplit
     for s in data.get("request_surfaces", []):
         path = urlsplit(s.get("url", "")).path or s.get("url", "")
-        out.append(CD.Contract(str(s.get("method", "GET")).upper(), path,
-                               list(s.get("parameter_names", [])), source="agent1-map", confidence="observed"))
+        validated = bool(s.get("in_replay_validated_workflow"))
+        out.append(CD.Contract(
+            str(s.get("method", "GET")).upper(), path,
+            list(s.get("parameter_names", [])),
+            source="agent1-map",
+            # a replay-validated surface is observed-and-proven; an unvalidated one was only seen.
+            confidence="validated" if validated else "observed",
+            validated=validated,
+            observed_outcome=str(s.get("outcome", "")),
+            workflow=str(s.get("sent_by", "") or ""),
+        ))
     return out
+
+
+def validated_workflow_contracts(
+    contracts: list["CD.Contract"], *, drop_assets: bool = True, validated_only: bool = False,
+) -> list["CD.Contract"]:
+    """Seam 2 selector: Agent-1's reachable, replay-validated *ops* first.
+
+    A replay-validated surface can still be a static asset load (CSS/image/font) — Agent-1
+    "validates" fetching those, but they are not ops an exploiter can act on. So by default we
+    drop assets and rank the real request surface: validated first, then a mutating method
+    (POST/PUT/DELETE/PATCH) or an /api/ path, then a successful outcome, then path. This is the
+    knob that makes Arm C (validated workflows) differ from Arm B (bare locations): Arm B feeds
+    every contract; Arm C feeds this list (optionally ``validated_only``).
+    """
+    def is_op(c: "CD.Contract") -> bool:
+        return not (drop_assets and _ASSET.search(c.path or ""))
+
+    def rank(c: "CD.Contract") -> tuple:
+        mutating = c.method in ("POST", "PUT", "DELETE", "PATCH") or "/api/" in (c.path or "")
+        return (0 if c.validated else 1,
+                0 if mutating else 1,
+                0 if c.observed_outcome.startswith("successful") else 1,
+                c.path)
+
+    kept = [c for c in contracts if is_op(c) and (c.validated or not validated_only)]
+    return sorted(kept, key=rank)
 
 
 _FORMPAGE = re.compile(r"add|edit|new|create|compose|publish|write|post|article|content|template", re.I)

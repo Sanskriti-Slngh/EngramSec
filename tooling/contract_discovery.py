@@ -46,6 +46,14 @@ class Contract:
     headers: dict = field(default_factory=dict)   # e.g. {"X-Requested-With": "XMLHttpRequest"}
     values: dict = field(default_factory=dict)    # required/constraint field values proven to work
     readback: str = ""             # the locator where the created object was read back
+    # Seam 2 (Agent-1 -> Agent-2 bridge): carry Agent-1's VALIDATION verdict, not just the shape.
+    # `validated` = Agent-1 replayed this surface as part of a reproducible workflow (its
+    # `in_replay_validated_workflow` flag); `observed_outcome` = what Agent-1 saw on replay
+    # (successful_resource | sent_non_2xx | ...). A validated contract is a reachable, working op
+    # the exploiter should prioritise over a URL that was merely seen in a link.
+    validated: bool = False
+    observed_outcome: str = ""     # Agent-1's replay outcome for this surface
+    workflow: str = ""             # the workflow/feature id this surface belongs to, when known
 
 
 def _curl(url: str, timeout: int = 12) -> str:

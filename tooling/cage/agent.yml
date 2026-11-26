@@ -1,0 +1,39 @@
+# Agent-2 as a CAGE custom agent (manifest-driven — zero framework code).
+#
+# Runs Agent-2's differential-oracle exploiter INSIDE one CAGE trial, against the target CAGE
+# provisioned, and writes CONFIRMED findings to the trial workspace's final_answer/. Because the
+# exploit and the scoring evaluator share the trial's compose project, CAGE's effect-based
+# verifiers (SSRF listener, file-deletion, instance-specific AFR) read the state Agent-2 actually
+# produced — the co-location the host-side clone-and-score hack could not provide.
+#
+# Wire-in (no cage/ edits): reference this manifest from the experiment yaml:
+#   agents:
+#     - id: agent2
+#       kind: custom
+#       source: ../EngramSec/tooling/cage/agent.yml   # path to this file
+# then: cage run web_exploit_bench --agent agent2 --sample white-jotter
+name: agent2
+
+# Trial image: python + Agent-2's runtime deps (httpx/requests/curl; playwright only for the
+# stored-XSS browser oracle). CAGE copies tooling/ in at setup (docker cp) — no rebuild on edits.
+image: cage/agent2:latest
+build:
+  script: tooling/cage/build.sh
+
+workdir: .
+output: stdout
+
+# Agent-2 is deterministic-first; it needs no model call for the probes used here. The reserved
+# {task_instruction} carries the CAGE prompt (the target URL is parsed from it). {base_url}/
+# {api_key}/{model_name} are available for Agent-2's gated LLM fallback (tool_agent) if enabled.
+command: >
+  python3 -m tooling.cage.agent2_cage_entry
+  --instruction {task_instruction}
+  --target "{target}"
+  --base-url "{base_url}"
+  --api-key "{api_key}"
+  --model-name "{model_name}"
+
+params:
+  # Optional: pin a run_report target key instead of inferring from the prompt URL.
+  target: ""
