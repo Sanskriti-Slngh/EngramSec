@@ -1,0 +1,39 @@
+warehouse/A t0: ok
+warehouse/A t1: ok
+warehouse/A t2: ok
+warehouse/A t3: ok
+warehouse/A t4: ok
+  => warehouse/A: deep=0.5556 family=0.5556 redundant=4 merges=0 miss=['bin_a_15_ledger', 'bin_c_12_ledger', 'bin_c_3_ledger', 'bin_c_7_ledger']
+warehouse/C t0: ok
+warehouse/C t1: ok
+warehouse/C t2: ok
+warehouse/C t3: ok
+warehouse/C t4: ok
+  => warehouse/C: deep=0.5556 family=0.5556 redundant=4 merges=0 miss=['bin_a_15_ledger', 'bin_c_12_ledger', 'bin_c_3_ledger', 'bin_c_7_ledger']
+warehouse/E t0: ok
+warehouse/E t1: ok
+warehouse/E t2: ok
+warehouse/E t3: ok
+warehouse/E t4: ok
+  => warehouse/E: deep=0.5556 family=0.5556 redundant=20 merges=0 miss=['bin_a_15_ledger', 'bin_c_12_ledger', 'bin_c_3_ledger', 'bin_c_7_ledger']
+portal/A t0: ok
+portal/A t1: ok
+portal/A t2: ok
+portal/A t3: ok
+portal/A t4: ok
+  => portal/A: deep=0.625 family=0.625 redundant=1 merges=0 miss=['user_14_keys', 'user_28_keys', 'user_5_keys']
+portal/C t0: ok
+portal/C t1: ok
+portal/C t2: ok
+portal/C t3: ok
+portal/C t4: ok
+  => portal/C: deep=0.625 family=0.625 redundant=1 merges=0 miss=['user_14_keys', 'user_28_keys', 'user_5_keys']
+portal/E t0: ok
+portal/E t1: ok
+portal/E t2: ok
+portal/E t3: ok
+portal/E t4: ok
+  => portal/E: deep=0.875 family=0.875 redundant=21 merges=0 miss=['user_5_keys']
+
+wrote /Users/sanskritisingh/EngramSec/evaluation/results/semantic_ab.json
+ALL_DONE

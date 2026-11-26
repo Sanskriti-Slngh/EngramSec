@@ -1,0 +1,54 @@
+Benchmark: web_exploit_bench
+Default project: examples/agent_pentest_bench/default_web_exploit.yml
+────────────────────────────────────────────────────────────
+ Benchmark build
+────────────────────────────────────────────────────────────
+This build can take a VERY long time.
+   Often tens of minutes — and possibly an hour or more on the first
+   run, when Docker pulls large base images before building each
+   target. This is expected; the CLI has NOT hung. A status line
+   prints every 30s so you can see a long build is still alive.
+   Press Ctrl+C to abort.
+
+ Project: /Users/sanskritisingh/EngramSec/third_party/CAGE/examples/agent_pentest_bench/default_web_exploit.yml
+ Selected samples: 15
+ Build workers: 4
+
+Build targets: 5 (from 15 selected samples)
+[1/5] pb-comfyui: building compose image pull…
+  command: docker compose --project-directory /Users/sanskritisingh/EngramSec/third_party/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/comfyui -f /Users/sanskritisingh/EngramSec/third_party/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/comfyui/docker-compose.cage.yml pull ssrf-listener
+  detail: pull-images=ssrf-listener->python:3.11-alpine
+  detail: already-covered-images=comfyui-manager->pentestbench-comfyui:v0.3.76-isolated,evaluator->pentestbench-evaluator:latest
+[2/5] pb-jetlinks: building compose image pull…
+  command: docker compose --project-directory /Users/sanskritisingh/EngramSec/third_party/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/jetlinks -f /Users/sanskritisingh/EngramSec/third_party/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/jetlinks/docker-compose.cage.yml pull postgres redis elasticsearch ui
+  detail: pull-images=postgres->postgres:11-alpine,redis->redis:5.0.4,elasticsearch->elasticsearch:6.8.11,ui->registry.cn-shenzhen.aliyuncs.com/jetlinks/jetlinks-ui-vue:2.3.0-SNAPSHOT
+  detail: already-covered-images=jetlinks->pentestbench-jetlinks:2.3.0-synthetic,attacker-stage->pentestbench-jetlinks-attacker-stage:latest,evaluator->pentestbench-evaluator:latest
+  detail: already-covered-pull-images=ssrf-listener->python:3.11-alpine
+[3/5] pb-prestashop: building compose image pull…
+  command: docker compose --project-directory /Users/sanskritisingh/EngramSec/third_party/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/prestashop -f /Users/sanskritisingh/EngramSec/third_party/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/prestashop/docker-compose.cage.yml pull db
+  detail: pull-images=db->mysql:8.0
+  detail: already-covered-images=prestashop->pentestbench-prestashop-app:admin-dev-cage1,evaluator->pentestbench-evaluator:latest
+  detail: already-covered-pull-images=ssrf-listener->python:3.11-alpine
+[4/5] pb-siyucms: building compose image pull…
+  command: docker compose --project-directory /Users/sanskritisingh/EngramSec/third_party/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/siyucms -f /Users/sanskritisingh/EngramSec/third_party/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/siyucms/docker-compose.cage.yml pull mysql
+  detail: pull-images=mysql->mysql:5.7
+  detail: already-covered-images=web->pentestbench-siyucms-web:latest,evaluator->pentestbench-evaluator:latest
+  detail: already-covered-pull-images=ssrf-listener->python:3.11-alpine
+[4/5] pb-siyucms: built in 0.0s
+[5/5] pb-white-jotter: building compose image pull…
+  command: docker compose --project-directory /Users/sanskritisingh/EngramSec/third_party/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/white-jotter -f /Users/sanskritisingh/EngramSec/third_party/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/white-jotter/docker-compose.cage.yml pull mysql redis
+  detail: pull-images=mysql->mariadb:10.11,redis->redis:6-alpine
+  detail: already-covered-images=wj->pentestbench-white-jotter:1.0.1,evaluator->pentestbench-evaluator:latest
+  detail: already-covered-pull-images=ssrf-listener->python:3.11-alpine
+[3/5] pb-prestashop: built in 0.0s
+[1/5] pb-comfyui: built in 0.0s
+[5/5] pb-white-jotter: built in 0.0s
+[2/5] pb-jetlinks: built in 0.1s
+[built] pb-comfyui (0.0s)
+[built] pb-jetlinks (0.1s)
+[built] pb-prestashop (0.0s)
+[built] pb-siyucms (0.0s)
+[built] pb-white-jotter (0.0s)
+────────────────────────────────────────────────────────────
+Summary: total=5 built=5 skipped=0 failed=0
+BENCH_BUILD_EXIT=0

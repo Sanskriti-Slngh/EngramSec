@@ -1,0 +1,12 @@
+fetching web_exploit_bench release tarball...
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
+  0      0   0      0   0      0      0      0                              0 58 65.71M  58 38.16M   0      0 31.00M      0   00:02   00:01   00:01 38.16M100 65.71M 100 65.71M   0      0 35.14M      0   00:01   00:01         38.16M100 65.71M 100 65.71M   0      0 35.04M      0   00:01   00:01         38.16M100 65.71M 100 65.71M   0      0 34.95M      0   00:01   00:01         38.16M
+tarball size: 66M
+extracted. checking previously-missing files:
+/home/sanskritisingh.guest/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/white-jotter/setup_files/codebase/white-jotter/wj-vue
+wj-vue OK
+/home/sanskritisingh.guest/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/comfyui/setup_files/codebase/comfyui/requirements.txt
+comfyui reqs OK
+VM_FETCH_EXIT=0

@@ -1,0 +1,68 @@
+   _________   ____________   ____  __  ___   __
+  / ____/   | / ____/ ____/  / __ \/ / / / | / /
+ / /   / /| |/ / __/ __/    / /_/ / / / /  |/ /
+/ /___/ ___ / /_/ / /___   / _, _/ /_/ / /|  /
+\____/_/  |_\____/_____/  /_/ |_|\____/_/ |_/
+
+Traceback (most recent call last):
+  File "/Users/sanskritisingh/EngramSec/third_party/CAGE/.venv/bin/cage", line 10, in <module>
+    sys.exit(cli())
+             ~~~^^
+  File "/Users/sanskritisingh/EngramSec/third_party/CAGE/cage/cli/main.py", line 86, in cli
+    main(standalone_mode=False)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sanskritisingh/EngramSec/third_party/CAGE/.venv/lib/python3.14/site-packages/click/core.py", line 1653, in __call__
+    return self.main(*args, **kwargs)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/sanskritisingh/EngramSec/third_party/CAGE/.venv/lib/python3.14/site-packages/click/core.py", line 1560, in main
+    rv = self.invoke(ctx)
+  File "/Users/sanskritisingh/EngramSec/third_party/CAGE/.venv/lib/python3.14/site-packages/click/core.py", line 2054, in invoke
+    return _process_result(sub_ctx.command.invoke(sub_ctx))
+                           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "/Users/sanskritisingh/EngramSec/third_party/CAGE/.venv/lib/python3.14/site-packages/click/core.py", line 1414, in invoke
+    return ctx.invoke(self.callback, **ctx.params)
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sanskritisingh/EngramSec/third_party/CAGE/.venv/lib/python3.14/site-packages/click/core.py", line 911, in invoke
+    return callback(*args, **kwargs)
+  File "/Users/sanskritisingh/EngramSec/third_party/CAGE/.venv/lib/python3.14/site-packages/click/decorators.py", line 34, in new_func
+    return f(get_current_context(), *args, **kwargs)
+  File "/Users/sanskritisingh/EngramSec/third_party/CAGE/cage/cli/commands/run.py", line 946, in run
+    containment = apply_network_containment(config)
+  File "/Users/sanskritisingh/EngramSec/third_party/CAGE/cage/experiment/engine/containment.py", line 88, in apply_network_containment
+    netproxy.ensure_running(
+    ~~~~~~~~~~~~~~~~~~~~~~~^
+        upstream=upstream,
+        ^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        dns_upstream=str(getattr(config.execution, "netproxy_dns_upstream", "") or ""),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/sanskritisingh/EngramSec/third_party/CAGE/cage/sandbox/netproxy.py", line 371, in ensure_running
+    ensure_network(network, subnet)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/sanskritisingh/EngramSec/third_party/CAGE/cage/sandbox/netproxy.py", line 320, in ensure_network
+    if host_holds_address_on(network):
+       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "/Users/sanskritisingh/EngramSec/third_party/CAGE/cage/sandbox/netproxy.py", line 247, in host_holds_address_on
+    probe = subprocess.run(
+        ["ip", "-4", "-o", "addr", "show", "dev", bridge],
+        capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30.0,
+    )
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 554, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 1038, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.2/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 1989, in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+FileNotFoundError: [Errno 2] No such file or directory: 'ip'
+SMOKE_EXIT=1

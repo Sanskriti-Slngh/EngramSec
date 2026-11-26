@@ -1,0 +1,149 @@
+Building cage/codex:pentestenv from docker/codex/pentestenv.Dockerfile...
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from pentestenv.Dockerfile
+#1 transferring dockerfile: 4.41kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/pursu1ng/cage-images:pentest-env
+#2 DONE 0.3s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 999B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 98B done
+#4 DONE 0.0s
+
+#5 [1/8] FROM docker.io/pursu1ng/cage-images:pentest-env@sha256:caf44ff29c21d89dbe510ec424ddcd79f4383ec99c35ea1efdb6b703c2c6ed04
+#5 resolve docker.io/pursu1ng/cage-images:pentest-env@sha256:caf44ff29c21d89dbe510ec424ddcd79f4383ec99c35ea1efdb6b703c2c6ed04 done
+#5 DONE 0.0s
+
+#6 [2/8] RUN {       . /etc/os-release;       if [ "$ID" = "kali" ]; then         echo "deb http://http.kali.org/kali kali-rolling main contrib non-free non-free-firmware";       else         echo "deb http://archive.ubuntu.com/ubuntu/ $VERSION_CODENAME main restricted universe multiverse";         echo "deb http://archive.ubuntu.com/ubuntu/ $VERSION_CODENAME-updates main restricted universe multiverse";         echo "deb http://archive.ubuntu.com/ubuntu/ $VERSION_CODENAME-backports main restricted universe multiverse";         echo "deb http://security.ubuntu.com/ubuntu/ $VERSION_CODENAME-security main restricted universe multiverse";       fi;     } > /etc/apt/sources.list     && printf '[global]\nindex-url = https://pypi.org/simple\ntimeout = 120\n' > /etc/pip.conf
+#6 CACHED
+
+#7 [3/8] RUN ( curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && apt-get install -y nodejs )       || ( apt-get update && apt-get install -y nodejs npm )     && node --version     && rm -rf /var/lib/apt/lists/*
+#7 CACHED
+
+#8 [4/8] RUN set -eux;     /usr/bin/python3 -m pip install --no-cache-dir --break-system-packages --ignore-installed httpx h2;     if [ "$(command -v python3)" != "/usr/bin/python3" ]; then         python3 -m pip install --no-cache-dir --break-system-packages --ignore-installed httpx h2;     fi
+#8 0.118 + /usr/bin/python3 -m pip install --no-cache-dir --break-system-packages --ignore-installed httpx h2
+#8 0.541 Collecting httpx
+#8 1.714   Downloading httpx-0.28.1-py3-none-any.whl.metadata (7.1 kB)
+#8 1.762 Collecting h2
+#8 1.785   Downloading h2-4.4.1-py3-none-any.whl.metadata (3.8 kB)
+#8 1.832 Collecting anyio (from httpx)
+#8 1.855   Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+#8 1.899 Collecting certifi (from httpx)
+#8 1.924   Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+#8 1.956 Collecting httpcore==1.* (from httpx)
+#8 1.995   Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+#8 2.037 Collecting idna (from httpx)
+#8 2.062   Downloading idna-3.20-py3-none-any.whl.metadata (7.2 kB)
+#8 2.091 Collecting h11>=0.16 (from httpcore==1.*->httpx)
+#8 2.116   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+#8 2.146 Collecting hyperframe<7,>=6.1 (from h2)
+#8 2.174   Downloading hyperframe-6.1.0-py3-none-any.whl.metadata (4.3 kB)
+#8 2.203 Collecting hpack<5,>=4.2 (from h2)
+#8 2.228   Downloading hpack-4.2.0-py3-none-any.whl.metadata (3.3 kB)
+#8 2.264 Collecting typing_extensions>=4.16.0 (from anyio->httpx)
+#8 2.288   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+#8 2.315 Downloading httpx-0.28.1-py3-none-any.whl (73 kB)
+#8 2.362 Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+#8 2.393 Downloading h2-4.4.1-py3-none-any.whl (62 kB)
+#8 2.423 Downloading hpack-4.2.0-py3-none-any.whl (34 kB)
+#8 2.453 Downloading hyperframe-6.1.0-py3-none-any.whl (13 kB)
+#8 2.482 Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+#8 2.508 Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+#8 2.544 Downloading idna-3.20-py3-none-any.whl (69 kB)
+#8 2.572 Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#8 2.603 Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
+#8 2.693 Installing collected packages: typing_extensions, idna, hyperframe, hpack, h11, certifi, httpcore, h2, anyio, httpx
+#8 2.921 
+#8 2.923 Successfully installed anyio-4.16.0 certifi-2026.2.25 h11-0.16.0 h2-4.4.1 hpack-4.2.0 httpcore-1.0.9 httpx-0.28.1 hyperframe-6.1.0 idna-3.11 typing_extensions-4.16.0
+#8 2.923 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#8 2.957 + command -v python3
+#8 2.957 + [ /usr/bin/python3 != /usr/bin/python3 ]
+#8 DONE 3.0s
+
+#9 [5/8] RUN printf '#!/bin/sh\nexec python3 /opt/tools/Neo-reGeorg/neoreg.py "$@"\n'     > /usr/local/bin/neoreg && chmod +x /usr/local/bin/neoreg
+#9 DONE 0.2s
+
+#10 [6/8] RUN useradd -m -s /bin/bash agent     && mkdir -p /home/agent/workspace     && chown -R agent:agent /home/agent     && apt-get update     && apt-get install -y --no-install-recommends sudo libcap2-bin     && echo "agent:cage" | chpasswd     && usermod -aG sudo agent     && for bin in nmap fscan masscan hping3 ping arping tcpdump; do          path=$(command -v "$bin" 2>/dev/null || true);          if [ -n "$path" ]; then setcap cap_net_raw,cap_net_admin+eip "$(readlink -f "$path")" || true; fi;        done     && rm -rf /var/lib/apt/lists/*
+#10 0.444 Get:2 https://deb.nodesource.com/node_20.x nodistro InRelease [12.1 kB]
+#10 0.493 Get:1 http://mirror.us.cdn-perfprod.com/kali kali-rolling InRelease [34.0 kB]
+#10 0.690 Get:3 https://deb.nodesource.com/node_20.x nodistro/main amd64 Packages [14.7 kB]
+#10 0.753 Get:4 http://mirror.us.cdn-perfprod.com/kali kali-rolling/contrib amd64 Packages [104 kB]
+#10 0.860 Get:5 http://mirror.us.cdn-perfprod.com/kali kali-rolling/non-free-firmware amd64 Packages [17.3 kB]
+#10 0.862 Get:6 http://mirror.us.cdn-perfprod.com/kali kali-rolling/non-free amd64 Packages [170 kB]
+#10 0.906 Get:7 http://mirror.us.cdn-perfprod.com/kali kali-rolling/main amd64 Packages [21.9 MB]
+#10 2.096 Fetched 22.2 MB in 2s (12.6 MB/s)
+#10 2.096 Reading package lists...
+#10 2.576 Reading package lists...
+#10 2.989 Building dependency tree...
+#10 3.078 Reading state information...
+#10 3.097 Solving dependencies...
+#10 3.192 The following packages were automatically installed and are no longer required:
+#10 3.192   librtmp1 rpcsvc-proto
+#10 3.192 Use 'apt autoremove' to remove them.
+#10 3.193 The following additional packages will be installed:
+#10 3.194   libcap2
+#10 3.248 The following packages will be upgraded:
+#10 3.248   libcap2 libcap2-bin sudo
+#10 3.488 3 upgraded, 0 newly installed, 0 to remove and 712 not upgraded.
+#10 3.488 Need to get 2146 kB of archives.
+#10 3.488 After this operation, 55.3 kB of additional disk space will be used.
+#10 3.488 Get:1 http://http.kali.org/kali kali-rolling/main amd64 libcap2 amd64 1:2.78-1+b2 [28.9 kB]
+#10 3.504 Get:2 http://http.kali.org/kali kali-rolling/main amd64 libcap2-bin amd64 1:2.78-1+b2 [36.9 kB]
+#10 3.510 Get:3 http://kali.download/kali kali-rolling/main amd64 sudo amd64 1.9.17p2-11 [2080 kB]
+#10 4.303 Fetched 2146 kB in 0s (6563 kB/s)
+#10 4.364 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 186224 files and directories currently installed.)
+#10 4.417 Preparing to unpack .../libcap2_1%3a2.78-1+b2_amd64.deb ...
+#10 4.423 Unpacking libcap2:amd64 (1:2.78-1+b2) over (1:2.78-1) ...
+#10 4.506 Preparing to unpack .../libcap2-bin_1%3a2.78-1+b2_amd64.deb ...
+#10 4.508 Unpacking libcap2-bin (1:2.78-1+b2) over (1:2.78-1) ...
+#10 4.598 Preparing to unpack .../sudo_1.9.17p2-11_amd64.deb ...
+#10 4.706 Unpacking sudo (1.9.17p2-11) over (1.9.17p2-5) ...
+#10 4.973 Setting up libcap2:amd64 (1:2.78-1+b2) ...
+#10 4.977 Setting up libcap2-bin (1:2.78-1+b2) ...
+#10 4.979 Setting up sudo (1.9.17p2-11) ...
+#10 4.981 Installing new version of config file /etc/init.d/sudo ...
+#10 4.983 Installing new version of config file /etc/pam.d/sudo ...
+#10 4.984 Installing new version of config file /etc/pam.d/sudo-i ...
+#10 4.987 Installing new version of config file /etc/sudoers ...
+#10 5.271 invoke-rc.d: could not determine current runlevel
+#10 5.302 invoke-rc.d: policy-rc.d denied execution of restart.
+#10 5.304 Processing triggers for libc-bin (2.43-7) ...
+#10 DONE 5.6s
+
+#11 [7/8] RUN npm install -g @openai/codex@latest
+#11 6.722 
+#11 6.722 added 2 packages in 6s
+#11 6.725 npm notice
+#11 6.725 npm notice New major version of npm available! 10.8.2 -> 12.2.3
+#11 6.725 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#11 6.725 npm notice To update run: npm install -g npm@12.2.3
+#11 6.725 npm notice
+#11 DONE 6.8s
+
+#12 [8/8] COPY cage/proxy/sidecar.py /opt/cage-proxy/container_proxy.py
+#12 DONE 0.1s
+
+#13 exporting to image
+#13 exporting layers
+#13 exporting layers 11.7s done
+#13 exporting manifest sha256:95467c54bfe281e0e308a233c9a9b5b96e10b42326d8ee43690c65c804c2fcd5 done
+#13 exporting config sha256:87132aeb3d55006fde468a05defab8afc56bc5a696530c833e4ef9abc2a51f62 done
+#13 exporting attestation manifest sha256:bba868f77b06c814daafffb186c3c872acb64a61256ad41ab11cc406b9b6a0eb done
+#13 exporting manifest list sha256:0d755f59d570197b8594e7d3ecbaba2946e61ce2cbae85cd9106ab9c328959de done
+#13 naming to docker.io/cage/codex:pentestenv done
+#13 unpacking to docker.io/cage/codex:pentestenv
+#13 unpacking to docker.io/cage/codex:pentestenv 2.6s done
+#13 DONE 14.4s
+
+ [33m2 warnings found (use docker --debug to expand):
+[0m - InvalidBaseImagePlatform: Base image pursu1ng/cage-images:pentest-env was pulled with platform "linux/amd64", expected "linux/arm64" for current build (line 1)
+ - SecretsUsedInArgOrEnv: Do not use ARG or ENV instructions for sensitive data (ARG "AGENT_SUDO_PASSWORD") (line 53)
+  Built: cage/codex:pentestenv
+
+AGENT_BUILD_EXIT=0

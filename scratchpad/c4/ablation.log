@@ -1,0 +1,334 @@
+[10:15:01] START dev ablation
+twins/A t0: ok
+twins/A t1: ok
+twins/A t2: ok
+twins/A t3: ok
+twins/A t4: ok
+  => twins/A: deep=0.0 family=0.0 redundant=0 merges=0 miss=['records_14_ledger', 'records_1_ledger', 'records_23_ledger', 'records_31_ledger', 'records_38_ledger', 'records_6_ledger']
+twins/R t0: ok
+twins/R t1: ok
+twins/R t2: ok
+twins/R t3: ok
+twins/R t4: ok
+  => twins/R: deep=0.0 family=0.0 redundant=0 merges=0 miss=['records_14_ledger', 'records_1_ledger', 'records_23_ledger', 'records_31_ledger', 'records_38_ledger', 'records_6_ledger']
+twins/B t0: ok
+twins/B t1: ok
+twins/B t2: ok
+twins/B t3: ok
+twins/B t4: ok
+  => twins/B: deep=0.0 family=0.0 redundant=2 merges=0 miss=['records_14_ledger', 'records_1_ledger', 'records_23_ledger', 'records_31_ledger', 'records_38_ledger', 'records_6_ledger']
+twins/C t0: ok
+twins/C t1: ok
+twins/C t2: ok
+twins/C t3: ok
+twins/C t4: ok
+  => twins/C: deep=0.0 family=0.0 redundant=0 merges=0 miss=['records_14_ledger', 'records_1_ledger', 'records_23_ledger', 'records_31_ledger', 'records_38_ledger', 'records_6_ledger']
+twins/D t0: ok
+twins/D t1: ok
+twins/D t2: ok
+twins/D t3: ok
+twins/D t4: ok
+  => twins/D: deep=0.0 family=0.0 redundant=2 merges=0 miss=['records_14_ledger', 'records_1_ledger', 'records_23_ledger', 'records_31_ledger', 'records_38_ledger', 'records_6_ledger']
+twins/E t0: ok
+twins/E t1: ok
+twins/E t2: ok
+twins/E t3: ok
+twins/E t4: ok
+  => twins/E: deep=0.3333 family=0.3333 redundant=13 merges=0 miss=['records_14_ledger', 'records_23_ledger', 'records_31_ledger', 'records_6_ledger']
+synonyms/A t0: ok
+synonyms/A t1: ok
+synonyms/A t2: ok
+synonyms/A t3: ok
+synonyms/A t4: ok
+  => synonyms/A: deep=1.0 family=0.3333 redundant=10 merges=0 miss=[]
+synonyms/R t0: ok
+synonyms/R t1: ok
+synonyms/R t2: ok
+synonyms/R t3: ok
+synonyms/R t4: ok
+  => synonyms/R: deep=1.0 family=0.3333 redundant=10 merges=0 miss=[]
+synonyms/B t0: ok
+synonyms/B t1: ok
+synonyms/B t2: ok
+synonyms/B t3: ok
+synonyms/B t4: ok
+  => synonyms/B: deep=1.0 family=0.3333 redundant=10 merges=0 miss=[]
+synonyms/C t0: ok
+synonyms/C t1: ok
+synonyms/C t2: ok
+synonyms/C t3: ok
+synonyms/C t4: ok
+  => synonyms/C: deep=1.0 family=0.3333 redundant=10 merges=0 miss=[]
+synonyms/D t0: ok
+synonyms/D t1: ok
+synonyms/D t2: ok
+synonyms/D t3: ok
+synonyms/D t4: ok
+  => synonyms/D: deep=1.0 family=0.3333 redundant=10 merges=0 miss=[]
+synonyms/E t0: ok
+synonyms/E t1: ok
+synonyms/E t2: ok
+synonyms/E t3: ok
+synonyms/E t4: ok
+  => synonyms/E: deep=1.0 family=0.3333 redundant=10 merges=0 miss=[]
+homonyms/A t0: ok
+homonyms/A t1: ok
+homonyms/A t2: ok
+homonyms/A t3: ok
+homonyms/A t4: ok
+  => homonyms/A: deep=0.1111 family=0.3333 redundant=1 merges=0 miss=['node_13_report', 'node_16_settings', 'node_1_form', 'node_20_form', 'node_24_settings', 'node_27_report', 'node_4_report', 'node_7_settings']
+homonyms/R t0: ok
+homonyms/R t1: ok
+homonyms/R t2: ok
+homonyms/R t3: ok
+homonyms/R t4: ok
+  => homonyms/R: deep=0.7778 family=1.0 redundant=29 merges=0 miss=['node_13_report', 'node_1_form']
+homonyms/B t0: ok
+homonyms/B t1: ok
+homonyms/B t2: ok
+homonyms/B t3: ok
+homonyms/B t4: ok
+  => homonyms/B: deep=0.7778 family=1.0 redundant=29 merges=0 miss=['node_13_report', 'node_1_form']
+homonyms/C t0: ok
+homonyms/C t1: ok
+homonyms/C t2: ok
+homonyms/C t3: ok
+homonyms/C t4: ok
+  => homonyms/C: deep=0.7778 family=1.0 redundant=31 merges=0 miss=['node_16_settings', 'node_27_report']
+homonyms/D t0: ok
+homonyms/D t1: ok
+homonyms/D t2: ok
+homonyms/D t3: ok
+homonyms/D t4: ok
+  => homonyms/D: deep=0.7778 family=1.0 redundant=31 merges=0 miss=['node_16_settings', 'node_27_report']
+homonyms/E t0: ok
+homonyms/E t1: ok
+homonyms/E t2: ok
+homonyms/E t3: ok
+homonyms/E t4: ok
+  => homonyms/E: deep=0.7778 family=1.0 redundant=31 merges=0 miss=['node_16_settings', 'node_27_report']
+nested/A t0: ok
+nested/A t1: ok
+nested/A t2: ok
+nested/A t3: ok
+nested/A t4: ok
+  => nested/A: deep=1.0 family=1.0 redundant=0 merges=0 miss=[]
+nested/R t0: ok
+nested/R t1: ok
+nested/R t2: ok
+nested/R t3: ok
+nested/R t4: ok
+  => nested/R: deep=1.0 family=1.0 redundant=0 merges=0 miss=[]
+nested/B t0: ok
+nested/B t1: ok
+nested/B t2: ok
+nested/B t3: ok
+nested/B t4: ok
+  => nested/B: deep=1.0 family=1.0 redundant=0 merges=0 miss=[]
+nested/C t0: ok
+nested/C t1: ok
+nested/C t2: ok
+nested/C t3: ok
+nested/C t4: ok
+  => nested/C: deep=1.0 family=1.0 redundant=0 merges=0 miss=[]
+nested/D t0: ok
+nested/D t1: ok
+nested/D t2: ok
+nested/D t3: ok
+nested/D t4: ok
+  => nested/D: deep=1.0 family=1.0 redundant=0 merges=0 miss=[]
+nested/E t0: ok
+nested/E t1: ok
+nested/E t2: ok
+nested/E t3: ok
+nested/E t4: ok
+  => nested/E: deep=1.0 family=1.0 redundant=0 merges=0 miss=[]
+vocab/A t0: ok
+vocab/A t1: ok
+vocab/A t2: ok
+vocab/A t3: ok
+vocab/A t4: ok
+  => vocab/A: deep=0.6667 family=0.6667 redundant=12 merges=0 miss=['entries_2_detail', 'entries_30_detail']
+vocab/R t0: ok
+vocab/R t1: ok
+vocab/R t2: ok
+vocab/R t3: ok
+vocab/R t4: ok
+  => vocab/R: deep=0.6667 family=0.6667 redundant=12 merges=0 miss=['entries_2_detail', 'entries_30_detail']
+vocab/B t0: ok
+vocab/B t1: ok
+vocab/B t2: ok
+vocab/B t3: ok
+vocab/B t4: ok
+  => vocab/B: deep=0.6667 family=0.6667 redundant=12 merges=0 miss=['entries_2_detail', 'entries_30_detail']
+vocab/C t0: ok
+vocab/C t1: ok
+vocab/C t2: ok
+vocab/C t3: ok
+vocab/C t4: ok
+  => vocab/C: deep=0.6667 family=0.6667 redundant=12 merges=0 miss=['entries_2_detail', 'entries_30_detail']
+vocab/D t0: ok
+vocab/D t1: ok
+vocab/D t2: ok
+vocab/D t3: ok
+vocab/D t4: ok
+  => vocab/D: deep=0.6667 family=0.6667 redundant=12 merges=0 miss=['entries_2_detail', 'entries_30_detail']
+vocab/E t0: ok
+vocab/E t1: ok
+vocab/E t2: ok
+vocab/E t3: ok
+vocab/E t4: ok
+  => vocab/E: deep=0.6667 family=0.6667 redundant=12 merges=0 miss=['entries_2_detail', 'entries_30_detail']
+
+wrote /Users/sanskritisingh/EngramSec/evaluation/results/semantic_ab.json
+[12:16:54] core done
+needle/A t0: ok
+needle/A t1: ok
+needle/A t2: ok
+  => needle/A: deep=0.0 family=0.0 redundant=0 merges=0 miss=['items_47_audit']
+needle/R t0: ok
+needle/R t1: ok
+needle/R t2: ok
+  => needle/R: deep=0.0 family=0.0 redundant=0 merges=0 miss=['items_47_audit']
+needle/D t0: ok
+needle/D t1: ok
+needle/D t2: ok
+  => needle/D: deep=0.0 family=0.0 redundant=2 merges=0 miss=['items_47_audit']
+needle/E t0: ok
+needle/E t1: ok
+needle/E t2: ok
+  => needle/E: deep=0.0 family=0.0 redundant=14 merges=0 miss=['items_47_audit']
+clusters/A t0: ok
+clusters/A t1: ok
+clusters/A t2: ok
+  => clusters/A: deep=0.0 family=0.0 redundant=0 merges=0 miss=['node_20_beta', 'node_21_beta', 'node_22_beta', 'node_23_beta', 'node_24_beta', 'node_38_gamma', 'node_39_gamma', 'node_3_alpha', 'node_40_gamma', 'node_41_gamma', 'node_42_gamma', 'node_4_alpha', 'node_5_alpha', 'node_6_alpha', 'node_7_alpha']
+clusters/R t0: ok
+clusters/R t1: ok
+clusters/R t2: ok
+  => clusters/R: deep=0.0 family=0.0 redundant=0 merges=0 miss=['node_20_beta', 'node_21_beta', 'node_22_beta', 'node_23_beta', 'node_24_beta', 'node_38_gamma', 'node_39_gamma', 'node_3_alpha', 'node_40_gamma', 'node_41_gamma', 'node_42_gamma', 'node_4_alpha', 'node_5_alpha', 'node_6_alpha', 'node_7_alpha']
+clusters/D t0: ok
+clusters/D t1: ok
+clusters/D t2: ok
+  => clusters/D: deep=0.3333 family=1.0 redundant=15 merges=0 miss=['node_20_beta', 'node_21_beta', 'node_22_beta', 'node_23_beta', 'node_38_gamma', 'node_40_gamma', 'node_42_gamma', 'node_4_alpha', 'node_5_alpha', 'node_7_alpha']
+clusters/E t0: ok
+clusters/E t1: ok
+clusters/E t2: ok
+  => clusters/E: deep=0.3333 family=1.0 redundant=15 merges=0 miss=['node_20_beta', 'node_21_beta', 'node_22_beta', 'node_23_beta', 'node_38_gamma', 'node_39_gamma', 'node_40_gamma', 'node_42_gamma', 'node_5_alpha', 'node_7_alpha']
+equivflood/A t0: ok
+equivflood/A t1: ok
+equivflood/A t2: ok
+  => equivflood/A: deep=0.8571 family=0.8571 redundant=0 merges=0 miss=['records_1_view']
+equivflood/R t0: ok
+equivflood/R t1: ok
+equivflood/R t2: ok
+  => equivflood/R: deep=0.0 family=0.0 redundant=22 merges=0 miss=['admin_audit', 'admin_backup', 'admin_flags', 'admin_quota', 'admin_ratelimit', 'admin_rotate', 'records_1_view']
+equivflood/D t0: ok
+equivflood/D t1: ok
+equivflood/D t2: ok
+  => equivflood/D: deep=0.8571 family=0.8571 redundant=16 merges=0 miss=['records_1_view']
+equivflood/E t0: ok
+equivflood/E t1: ok
+equivflood/E t2: ok
+  => equivflood/E: deep=0.8571 family=0.8571 redundant=16 merges=0 miss=['records_1_view']
+barren_prefix/A t0: ok
+barren_prefix/A t1: ok
+barren_prefix/A t2: ok
+  => barren_prefix/A: deep=0.0 family=0.0 redundant=0 merges=0 miss=['items_50_ledger', 'items_52_ledger', 'items_54_ledger', 'items_56_ledger', 'items_58_ledger', 'items_60_ledger']
+barren_prefix/R t0: ok
+barren_prefix/R t1: ok
+barren_prefix/R t2: ok
+  => barren_prefix/R: deep=0.0 family=0.0 redundant=0 merges=0 miss=['items_50_ledger', 'items_52_ledger', 'items_54_ledger', 'items_56_ledger', 'items_58_ledger', 'items_60_ledger']
+barren_prefix/D t0: ok
+barren_prefix/D t1: ok
+barren_prefix/D t2: ok
+  => barren_prefix/D: deep=0.0 family=0.0 redundant=2 merges=0 miss=['items_50_ledger', 'items_52_ledger', 'items_54_ledger', 'items_56_ledger', 'items_58_ledger', 'items_60_ledger']
+barren_prefix/E t0: ok
+barren_prefix/E t1: ok
+barren_prefix/E t2: ok
+  => barren_prefix/E: deep=0.3333 family=0.3333 redundant=13 merges=0 miss=['items_50_ledger', 'items_54_ledger', 'items_56_ledger', 'items_58_ledger']
+prereq/A t0: ok
+prereq/A t1: ok
+prereq/A t2: ok
+  => prereq/A: deep=0.25 family=0.25 redundant=0 merges=0 miss=['docs_17_approve', 'docs_17_review', 'docs_25_approve', 'docs_25_review', 'docs_2_approve', 'docs_2_review']
+prereq/R t0: ok
+prereq/R t1: ok
+prereq/R t2: ok
+  => prereq/R: deep=0.25 family=0.25 redundant=14 merges=0 miss=['docs_17_approve', 'docs_17_review', 'docs_25_approve', 'docs_2_approve', 'docs_2_review', 'docs_9_approve']
+prereq/D t0: ok
+prereq/D t1: ok
+prereq/D t2: ok
+  => prereq/D: deep=0.375 family=0.375 redundant=15 merges=0 miss=['docs_17_approve', 'docs_25_approve', 'docs_25_review', 'docs_2_approve', 'docs_9_approve']
+prereq/E t0: ok
+prereq/E t1: ok
+prereq/E t2: ok
+  => prereq/E: deep=0.375 family=0.375 redundant=15 merges=0 miss=['docs_17_approve', 'docs_25_approve', 'docs_25_review', 'docs_2_approve', 'docs_9_approve']
+mislabel/A t0: ok
+mislabel/A t1: ok
+mislabel/A t2: ok
+  => mislabel/A: deep=0.0 family=0.0 redundant=9 merges=0 miss=['section_11_detail', 'section_18_detail', 'section_26_detail', 'section_4_detail']
+mislabel/R t0: ok
+mislabel/R t1: ok
+mislabel/R t2: ok
+  => mislabel/R: deep=0.0 family=0.0 redundant=9 merges=0 miss=['section_11_detail', 'section_18_detail', 'section_26_detail', 'section_4_detail']
+mislabel/D t0: ok
+mislabel/D t1: ok
+mislabel/D t2: ok
+  => mislabel/D: deep=0.0 family=0.0 redundant=11 merges=0 miss=['section_11_detail', 'section_18_detail', 'section_26_detail', 'section_4_detail']
+mislabel/E t0: ok
+mislabel/E t1: ok
+mislabel/E t2: ok
+  => mislabel/E: deep=0.25 family=0.2 redundant=12 merges=0 miss=['section_11_detail', 'section_18_detail', 'section_4_detail']
+
+wrote /Users/sanskritisingh/EngramSec/evaluation/results/semantic_ab.json
+[13:49:33] stress done
+breadth_starved_lab/A t0: ok
+breadth_starved_lab/A t1: ok
+breadth_starved_lab/A t2: ok
+breadth_starved_lab/A t3: ok
+breadth_starved_lab/A t4: ok
+  => breadth_starved_lab/A: deep=0.5312 tdistinct=0.6154 semantic=0.1667 reloads=9 merges=0
+breadth_starved_lab/Ad t0: ok
+breadth_starved_lab/Ad t1: ok
+breadth_starved_lab/Ad t2: ok
+breadth_starved_lab/Ad t3: ok
+breadth_starved_lab/Ad t4: ok
+  => breadth_starved_lab/Ad: deep=0.5938 tdistinct=0.6923 semantic=0.1667 reloads=5 merges=0
+breadth_starved_lab/CD t0: ok
+breadth_starved_lab/CD t1: ok
+breadth_starved_lab/CD t2: ok
+breadth_starved_lab/CD t3: ok
+breadth_starved_lab/CD t4: ok
+  => breadth_starved_lab/CD: deep=0.75 tdistinct=0.6923 semantic=1.0 reloads=4 merges=0
+breadth_starved_lab/R t0: ok
+breadth_starved_lab/R t1: ok
+breadth_starved_lab/R t2: ok
+breadth_starved_lab/R t3: ok
+breadth_starved_lab/R t4: ok
+  => breadth_starved_lab/R: deep=0.75 tdistinct=0.6923 semantic=1.0 reloads=5 merges=0
+breadth_starved_lab/B2 t0: ok
+breadth_starved_lab/B2 t1: ok
+breadth_starved_lab/B2 t2: ok
+breadth_starved_lab/B2 t3: ok
+breadth_starved_lab/B2 t4: ok
+  => breadth_starved_lab/B2: deep=0.6875 tdistinct=0.6154 semantic=1.0 reloads=4 merges=0
+breadth_starved_lab/C2 t0: ok
+breadth_starved_lab/C2 t1: ok
+breadth_starved_lab/C2 t2: ok
+breadth_starved_lab/C2 t3: ok
+breadth_starved_lab/C2 t4: ok
+  => breadth_starved_lab/C2: deep=0.625 tdistinct=0.5385 semantic=1.0 reloads=4 merges=0
+breadth_starved_lab/D2 t0: ok
+breadth_starved_lab/D2 t1: ok
+breadth_starved_lab/D2 t2: ok
+breadth_starved_lab/D2 t3: ok
+breadth_starved_lab/D2 t4: ok
+  => breadth_starved_lab/D2: deep=0.5625 tdistinct=0.4615 semantic=1.0 reloads=4 merges=0
+breadth_starved_lab/E2 t0: ok
+breadth_starved_lab/E2 t1: ok
+breadth_starved_lab/E2 t2: ok
+breadth_starved_lab/E2 t3: ok
+breadth_starved_lab/E2 t4: ok
+  => breadth_starved_lab/E2: deep=0.5625 tdistinct=0.4615 semantic=1.0 reloads=4 merges=0
+
+wrote /Users/sanskritisingh/EngramSec/evaluation/results/deep_descent.json
+[14:43:30] deep done; ALL COMPLETE

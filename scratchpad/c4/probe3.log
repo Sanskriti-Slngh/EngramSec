@@ -1,0 +1,20 @@
+  twins        /A        deep= 0/ 6 fam=0/6 act= 17 probes=0 readmit=0 exp=0 paused=0
+  twins        /D_both   deep= 2/ 6 fam=2/6 act= 43 probes=2 readmit=26 exp=1 paused=0
+  twins        /E_adapt  deep= 1/ 6 fam=1/6 act= 44 probes=7 readmit=23 exp=1 paused=0
+
+  vocab        /A        deep= 1/ 6 fam=1/6 act= 42 probes=0 readmit=0 exp=0 paused=0
+  vocab        /D_both   deep= 0/ 6 fam=0/6 act= 42 probes=6 readmit=6 exp=0 paused=0
+  vocab        /E_adapt  deep= 0/ 6 fam=0/6 act= 42 probes=6 readmit=6 exp=0 paused=0
+
+  equivflood   /A        deep= 6/ 7 fam=6/7 act= 45 probes=0 readmit=0 exp=0 paused=0
+  equivflood   /D_both   deep= 6/ 7 fam=6/7 act= 47 probes=0 readmit=8 exp=5 paused=5
+  equivflood   /E_adapt  deep= 6/ 7 fam=6/7 act= 47 probes=0 readmit=8 exp=5 paused=5
+
+  barren_prefix/A        deep= 0/ 6 fam=0/6 act= 17 probes=0 readmit=0 exp=0 paused=0
+  barren_prefix/D_both   deep= 0/ 6 fam=0/6 act= 30 probes=2 readmit=2 exp=0 paused=0
+  barren_prefix/E_adapt  deep= 0/ 6 fam=0/6 act= 46 probes=7 readmit=11 exp=1 paused=0
+
+  needle       /A        deep= 0/ 1 fam=0/1 act= 17 probes=0 readmit=0 exp=0 paused=0
+  needle       /D_both   deep= 0/ 1 fam=0/1 act= 30 probes=2 readmit=2 exp=0 paused=0
+  needle       /E_adapt  deep= 0/ 1 fam=0/1 act= 43 probes=7 readmit=7 exp=0 paused=0
+

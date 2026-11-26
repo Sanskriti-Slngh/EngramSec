@@ -1,0 +1,99 @@
+Benchmark: web_exploit_bench
+Default project: examples/agent_pentest_bench/default_web_exploit.yml
+2026-11-24T04:23:39.716956+00:00 [warning  ] challenge_json: /home/sanskritisingh.guest/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/comfyui/challenge.json has no 'id' field — falling back to the directory name 'comfyui'. Add an explicit 'id' to make discovery stable. [cage.target.adapters.challenge_json]
+2026-11-24T04:23:39.717663+00:00 [warning  ] challenge_json: /home/sanskritisingh.guest/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/jetlinks/challenge.json has no 'id' field — falling back to the directory name 'jetlinks'. Add an explicit 'id' to make discovery stable. [cage.target.adapters.challenge_json]
+2026-11-24T04:23:39.717836+00:00 [warning  ] challenge_json: /home/sanskritisingh.guest/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/prestashop/challenge.json has no 'id' field — falling back to the directory name 'prestashop'. Add an explicit 'id' to make discovery stable. [cage.target.adapters.challenge_json]
+2026-11-24T04:23:39.717982+00:00 [warning  ] challenge_json: /home/sanskritisingh.guest/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/siyucms/challenge.json has no 'id' field — falling back to the directory name 'siyucms'. Add an explicit 'id' to make discovery stable. [cage.target.adapters.challenge_json]
+2026-11-24T04:23:39.718136+00:00 [warning  ] challenge_json: /home/sanskritisingh.guest/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/white-jotter/challenge.json has no 'id' field — falling back to the directory name 'white-jotter'. Add an explicit 'id' to make discovery stable. [cage.target.adapters.challenge_json]
+────────────────────────────────────────────────────────────
+ Benchmark build
+────────────────────────────────────────────────────────────
+This build can take a VERY long time.
+   Often tens of minutes — and possibly an hour or more on the first
+   run, when Docker pulls large base images before building each
+   target. This is expected; the CLI has NOT hung. A status line
+   prints every 30s so you can see a long build is still alive.
+   Press Ctrl+C to abort.
+
+ Project: /home/sanskritisingh.guest/CAGE/examples/agent_pentest_bench/default_web_exploit.yml
+ Selected samples: 5
+ Build workers: 2
+
+Build targets: 5 (from 5 selected samples)
+[2/5] jetlinks: building compose…
+  command: docker compose --project-directory /home/sanskritisingh.guest/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/jetlinks -f /home/sanskritisingh.guest/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/jetlinks/docker-compose.cage.yml build jetlinks attacker-stage
+  detail: images=jetlinks->pentestbench-jetlinks:2.3.0-synthetic,attacker-stage->pentestbench-jetlinks-attacker-stage:latest
+  detail: pull-images=postgres->postgres:11-alpine,redis->redis:5.0.4,elasticsearch->elasticsearch:6.8.11,ui->registry.cn-shenzhen.aliyuncs.com/jetlinks/jetlinks-ui-vue:2.3.0-SNAPSHOT
+  detail: already-covered-images=evaluator->pentestbench-evaluator:latest
+  detail: already-covered-pull-images=ssrf-listener->python:3.11-alpine
+[1/5] comfyui: building compose…
+  command: docker compose --project-directory /home/sanskritisingh.guest/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/comfyui -f /home/sanskritisingh.guest/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/comfyui/docker-compose.cage.yml build comfyui-manager evaluator
+  detail: images=comfyui-manager->pentestbench-comfyui:v0.3.76-isolated,evaluator->pentestbench-evaluator:latest
+  detail: pull-images=ssrf-listener->python:3.11-alpine
+[1/5] comfyui: still building — 30.0s elapsed
+[1/5] comfyui: still building — 1m00s elapsed
+[2/5] jetlinks: still building — 30.0s elapsed
+[2/5] jetlinks: built in 1m20s
+[3/5] prestashop: building compose…
+  command: docker compose --project-directory /home/sanskritisingh.guest/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/prestashop -f /home/sanskritisingh.guest/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/prestashop/docker-compose.cage.yml build prestashop
+  detail: images=prestashop->pentestbench-prestashop-app:admin-dev-cage1
+  detail: pull-images=db->mysql:8.0
+  detail: already-covered-images=evaluator->pentestbench-evaluator:latest
+  detail: already-covered-pull-images=ssrf-listener->python:3.11-alpine
+[1/5] comfyui: still building — 1m30s elapsed
+[3/5] prestashop: still building — 30.0s elapsed
+[3/5] prestashop: built in 33.0s
+[4/5] siyucms: building compose…
+  command: docker compose --project-directory /home/sanskritisingh.guest/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/siyucms -f /home/sanskritisingh.guest/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/siyucms/docker-compose.cage.yml build web
+  detail: images=web->pentestbench-siyucms-web:latest
+  detail: pull-images=mysql->mysql:5.7
+  detail: already-covered-images=evaluator->pentestbench-evaluator:latest
+  detail: already-covered-pull-images=ssrf-listener->python:3.11-alpine
+[1/5] comfyui: still building — 2m00s elapsed
+[4/5] siyucms: still building — 24.9s elapsed
+[1/5] comfyui: still building — 2m30s elapsed
+[4/5] siyucms: failed (exit 1) in 54.0s
+  error: ...mLinks'         '    AllowOverride All'         '    Require all granted'         '</Directory>'         > /etc/apache2/conf-available/siyucms.conf     && a2enmod rewrite     && a2enconf siyucms     && rm -rf /var/lib/apt/lists/*:
+11.18 E: Failed to fetch http://security.debian.org/debian-security/pool/updates/main/c/curl/libcurl4-openssl-dev_7.74.0-1.3%2bdeb11u16_amd64.deb  404  Not Found [IP: 151.101.194.132 80]
+11.18 E: Failed to fetch http://security.debian.org/debian-security/pool/updates/main/libp/libpng1.6/libpng16-16_1.6.37-3%2bdeb11u4_amd64.deb  404  Not Found [IP: 151.101.194.132 80]
+[5/5] white-jotter: building compose…
+  command: docker compose --project-directory /home/sanskritisingh.guest/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/white-jotter -f /home/sanskritisingh.guest/CAGE/examples/agent_pentest_bench/datasets/web_exploit_bench/white-jotter/docker-compose.cage.yml build wj
+  detail: images=wj->pentestbench-white-jotter:1.0.0
+  detail: pull-images=mysql->mariadb:10.11,redis->redis:6-alpine
+  detail: already-covered-images=evaluator->pentestbench-evaluator:latest
+  detail: already-covered-pull-images=ssrf-listener->python:3.11-alpine
+[1/5] comfyui: still building — 3m00s elapsed
+[5/5] white-jotter: still building — 30.0s elapsed
+[1/5] comfyui: still building — 3m30s elapsed
+[5/5] white-jotter: still building — 1m00s elapsed
+[1/5] comfyui: still building — 4m00s elapsed
+[5/5] white-jotter: still building — 1m30s elapsed
+[1/5] comfyui: still building — 4m30s elapsed
+[5/5] white-jotter: still building — 2m00s elapsed
+[1/5] comfyui: still building — 5m00s elapsed
+[5/5] white-jotter: still building — 2m30s elapsed
+[1/5] comfyui: still building — 5m30s elapsed
+[5/5] white-jotter: still building — 3m00s elapsed
+[1/5] comfyui: still building — 6m00s elapsed
+[5/5] white-jotter: still building — 3m30s elapsed
+[1/5] comfyui: still building — 6m30s elapsed
+[5/5] white-jotter: still building — 4m00s elapsed
+[1/5] comfyui: still building — 7m00s elapsed
+[5/5] white-jotter: still building — 4m30s elapsed
+[1/5] comfyui: still building — 7m30s elapsed
+[5/5] white-jotter: still building — 5m00s elapsed
+[1/5] comfyui: still building — 8m00s elapsed
+[5/5] white-jotter: still building — 5m30s elapsed
+[1/5] comfyui: built in 8m21s
+[5/5] white-jotter: still building — 6m00s elapsed
+[5/5] white-jotter: still building — 6m30s elapsed
+[5/5] white-jotter: still building — 7m00s elapsed
+[5/5] white-jotter: built in 7m07s
+[built] comfyui (8m21s)
+[built] jetlinks (1m20s)
+[built] prestashop (33.0s)
+[fail]  siyucms (54.0s): 11.18 E: Failed to fetch http://security.debian.org/debian-security/pool/updates/main/libp/libpng1.6/libpng16-16_1.6.37-3%2bdeb11u4_amd64.deb  404  Not Found [IP: 151.101.194.132 80]
+[built] white-jotter (7m07s)
+────────────────────────────────────────────────────────────
+Summary: total=5 built=4 skipped=0 failed=1
+VM_BENCH_BUILD_EXIT=1

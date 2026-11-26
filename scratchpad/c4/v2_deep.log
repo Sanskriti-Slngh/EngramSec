@@ -1,0 +1,19 @@
+breadth_starved_lab/A t0: ok
+breadth_starved_lab/A t1: ok
+breadth_starved_lab/A t2: ok
+  => breadth_starved_lab/A: deep=0.5312 tdistinct=0.6154 semantic=0.1667 reloads=7 merges=0
+breadth_starved_lab/R t0: ok
+breadth_starved_lab/R t1: ok
+breadth_starved_lab/R t2: ok
+  => breadth_starved_lab/R: deep=0.7188 tdistinct=0.6538 semantic=1.0 reloads=4 merges=0
+breadth_starved_lab/C2 t0: ok
+breadth_starved_lab/C2 t1: ok
+breadth_starved_lab/C2 t2: ok
+  => breadth_starved_lab/C2: deep=0.625 tdistinct=0.5385 semantic=1.0 reloads=4 merges=0
+breadth_starved_lab/E2 t0: ok
+breadth_starved_lab/E2 t1: ok
+breadth_starved_lab/E2 t2: ok
+  => breadth_starved_lab/E2: deep=0.5 tdistinct=0.3846 semantic=1.0 reloads=4 merges=0
+
+wrote /Users/sanskritisingh/EngramSec/evaluation/results/deep_descent.json
+DONE_V2

@@ -1,0 +1,62 @@
+twins/A t0: ok
+twins/A t1: ok
+twins/A t2: ok
+  => twins/A: deep=0.0 family=0.0 redundant=0 merges=0 miss=['records_14_ledger', 'records_1_ledger', 'records_23_ledger', 'records_31_ledger', 'records_38_ledger', 'records_6_ledger']
+twins/D t0: ok
+twins/D t1: ok
+twins/D t2: ok
+  => twins/D: deep=0.0 family=0.0 redundant=2 merges=0 miss=['records_14_ledger', 'records_1_ledger', 'records_23_ledger', 'records_31_ledger', 'records_38_ledger', 'records_6_ledger']
+twins/E t0: ok
+twins/E t1: ok
+twins/E t2: ok
+  => twins/E: deep=0.3333 family=0.3333 redundant=12 merges=0 miss=['records_14_ledger', 'records_23_ledger', 'records_31_ledger', 'records_6_ledger']
+clusters/A t0: ok
+clusters/A t1: ok
+clusters/A t2: ok
+  => clusters/A: deep=0.0 family=0.0 redundant=0 merges=0 miss=['node_20_beta', 'node_21_beta', 'node_22_beta', 'node_23_beta', 'node_24_beta', 'node_38_gamma', 'node_39_gamma', 'node_3_alpha', 'node_40_gamma', 'node_41_gamma', 'node_42_gamma', 'node_4_alpha', 'node_5_alpha', 'node_6_alpha', 'node_7_alpha']
+clusters/D t0: ok
+clusters/D t1: ok
+clusters/D t2: ok
+  => clusters/D: deep=0.3333 family=1.0 redundant=14 merges=0 miss=['node_20_beta', 'node_21_beta', 'node_22_beta', 'node_23_beta', 'node_38_gamma', 'node_40_gamma', 'node_42_gamma', 'node_4_alpha', 'node_5_alpha', 'node_7_alpha']
+clusters/E t0: ok
+clusters/E t1: ok
+clusters/E t2: ok
+  => clusters/E: deep=0.2667 family=1.0 redundant=13 merges=0 miss=['node_20_beta', 'node_21_beta', 'node_22_beta', 'node_23_beta', 'node_38_gamma', 'node_39_gamma', 'node_40_gamma', 'node_42_gamma', 'node_5_alpha', 'node_6_alpha', 'node_7_alpha']
+equivflood/A t0: ok
+equivflood/A t1: ok
+equivflood/A t2: ok
+  => equivflood/A: deep=0.8571 family=0.8571 redundant=0 merges=0 miss=['records_1_view']
+equivflood/D t0: ok
+equivflood/D t1: ok
+equivflood/D t2: ok
+  => equivflood/D: deep=0.8571 family=0.8571 redundant=16 merges=0 miss=['records_1_view']
+equivflood/E t0: ok
+equivflood/E t1: ok
+equivflood/E t2: ok
+  => equivflood/E: deep=0.8571 family=0.8571 redundant=16 merges=0 miss=['records_1_view']
+barren_prefix/A t0: ok
+barren_prefix/A t1: ok
+barren_prefix/A t2: ok
+  => barren_prefix/A: deep=0.0 family=0.0 redundant=0 merges=0 miss=['items_50_ledger', 'items_52_ledger', 'items_54_ledger', 'items_56_ledger', 'items_58_ledger', 'items_60_ledger']
+barren_prefix/D t0: ok
+barren_prefix/D t1: ok
+barren_prefix/D t2: ok
+  => barren_prefix/D: deep=0.0 family=0.0 redundant=2 merges=0 miss=['items_50_ledger', 'items_52_ledger', 'items_54_ledger', 'items_56_ledger', 'items_58_ledger', 'items_60_ledger']
+barren_prefix/E t0: ok
+barren_prefix/E t1: ok
+barren_prefix/E t2: ok
+  => barren_prefix/E: deep=0.1667 family=0.1667 redundant=12 merges=0 miss=['items_50_ledger', 'items_54_ledger', 'items_56_ledger', 'items_58_ledger', 'items_60_ledger']
+needle/A t0: ok
+needle/A t1: ok
+needle/A t2: ok
+  => needle/A: deep=0.0 family=0.0 redundant=0 merges=0 miss=['items_47_audit']
+needle/D t0: ok
+needle/D t1: ok
+needle/D t2: ok
+  => needle/D: deep=0.0 family=0.0 redundant=2 merges=0 miss=['items_47_audit']
+needle/E t0: ok
+needle/E t1: ok
+needle/E t2: ok
+  => needle/E: deep=0.0 family=0.0 redundant=13 merges=0 miss=['items_47_audit']
+
+wrote /Users/sanskritisingh/EngramSec/evaluation/results/semantic_ab.json

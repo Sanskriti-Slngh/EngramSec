@@ -1,0 +1,14 @@
+  twins        /A  deep= 0/ 6 fam=0/6 act= 17 readmit=0 exp=0 paused=0 merges=0
+  twins        /D  deep= 0/ 6 fam=0/6 act= 26 readmit=2 exp=0 paused=0 merges=0
+  twins        /E  deep= 2/ 6 fam=2/6 act= 67 readmit=35 exp=1 paused=0 merges=0
+
+  barren_prefix/A  deep= 0/ 6 fam=0/6 act= 17 readmit=0 exp=0 paused=0 merges=0
+  barren_prefix/D  deep= 0/ 6 fam=0/6 act= 27 readmit=2 exp=0 paused=0 merges=0
+  barren_prefix/E  deep= 0/ 6 fam=0/6 act= 52 readmit=7 exp=0 paused=0 merges=0
+
+  homonyms     /E  deep= 6/ 9 fam=3/3 act= 75 readmit=29 exp=1 paused=0 merges=0
+
+  equivflood   /E  deep= 6/ 7 fam=6/7 act= 74 readmit=8 exp=7 paused=7 merges=0
+
+  needle       /E  deep= 0/ 1 fam=0/1 act= 52 readmit=7 exp=0 paused=0 merges=0
+

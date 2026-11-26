@@ -1,0 +1,39 @@
+actions  breadth_starved_lab A  t0: deep=27/32 fam=27/32 act=100 probes=0 load=2.2 97.89s
+actions  breadth_starved_lab A  t1: deep=27/32 fam=27/32 act=100 probes=0 load=1.9 97.02s
+actions  breadth_starved_lab A  t2: deep=27/32 fam=27/32 act=100 probes=0 load=3.01 97.21s
+actions  breadth_starved_lab C  t0: deep=23/32 fam=23/32 act=99 probes=0 load=2.72 99.53s
+actions  breadth_starved_lab C  t1: deep=23/32 fam=23/32 act=99 probes=0 load=2.95 99.13s
+actions  breadth_starved_lab C  t2: deep=23/32 fam=23/32 act=99 probes=0 load=3.19 99.4s
+actions  breadth_starved_lab E  t0: deep=14/32 fam=14/32 act=101 probes=16 load=3.08 109.6s
+actions  breadth_starved_lab E  t1: deep=14/32 fam=14/32 act=101 probes=16 load=2.55 109.75s
+actions  breadth_starved_lab E  t2: deep=14/32 fam=14/32 act=101 probes=16 load=1.81 110.11s
+actions  equivflood       A  t0: deep=6/7 fam=6/7 act=73 probes=0 load=3.7 50.6s
+actions  equivflood       A  t1: deep=6/7 fam=6/7 act=73 probes=0 load=4.29 50.34s
+actions  equivflood       A  t2: deep=6/7 fam=6/7 act=73 probes=0 load=3.43 50.7s
+actions  equivflood       C  t0: deep=6/7 fam=6/7 act=98 probes=0 load=3.0 77.07s
+actions  equivflood       C  t1: deep=6/7 fam=6/7 act=98 probes=0 load=5.16 76.7s
+actions  equivflood       C  t2: deep=6/7 fam=6/7 act=98 probes=0 load=2.71 77.32s
+actions  equivflood       E  t0: deep=6/7 fam=6/7 act=98 probes=0 load=2.54 77.56s
+actions  equivflood       E  t1: deep=6/7 fam=6/7 act=98 probes=0 load=2.97 76.45s
+actions  equivflood       E  t2: deep=6/7 fam=6/7 act=98 probes=0 load=11.55 76.91s
+actions  twins            A  t0: deep=0/6 fam=0/6 act=17 probes=0 load=5.83 14.04s
+actions  twins            A  t1: deep=0/6 fam=0/6 act=17 probes=0 load=6.16 14.29s
+actions  twins            A  t2: deep=0/6 fam=0/6 act=17 probes=0 load=5.89 14.03s
+actions  twins            C  t0: deep=0/6 fam=0/6 act=17 probes=0 load=5.9 13.96s
+actions  twins            C  t1: deep=0/6 fam=0/6 act=17 probes=0 load=5.26 13.84s
+actions  twins            C  t2: deep=0/6 fam=0/6 act=17 probes=0 load=4.92 13.9s
+actions  twins            E  t0: deep=6/6 fam=6/6 act=99 probes=12 load=4.58 126.06s
+actions  twins            E  t1: deep=6/6 fam=6/6 act=99 probes=12 load=2.79 126.16s
+actions  twins            E  t2: deep=6/6 fam=6/6 act=99 probes=12 load=2.43 126.21s
+actions  portal           A  t0: deep=5/8 fam=5/8 act=51 probes=0 load=3.54 38.44s
+actions  portal           A  t1: deep=5/8 fam=5/8 act=51 probes=0 load=3.16 38.4s
+actions  portal           A  t2: deep=5/8 fam=5/8 act=51 probes=0 load=4.31 38.85s
+actions  portal           C  t0: deep=5/8 fam=5/8 act=51 probes=0 load=4.99 38.7s
+actions  portal           C  t1: deep=5/8 fam=5/8 act=51 probes=0 load=5.99 38.31s
+actions  portal           C  t2: deep=5/8 fam=5/8 act=51 probes=0 load=5.2 38.47s
+actions  portal           E  t0: deep=6/8 fam=6/8 act=100 probes=11 load=6.93 126.69s
+actions  portal           E  t1: deep=6/8 fam=6/8 act=100 probes=11 load=4.26 128.61s
+actions  portal           E  t2: deep=6/8 fam=6/8 act=100 probes=11 load=6.23 128.55s
+
+wrote scratchpad/c5/phase1.json
+PHASE1_DONE

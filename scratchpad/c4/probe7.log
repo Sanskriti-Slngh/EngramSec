@@ -1,0 +1,7 @@
+  twins        /E  deep= 2/ 6 fam=2/6 act= 71 probes=12 readmit=32 exp=1 paused=0 merges=0
+  barren_prefix/E  deep= 2/ 6 fam=2/6 act= 68 probes=18 readmit=38 exp=1 paused=0 merges=0
+  mislabel     /E  deep= 1/ 4 fam=1/4 act= 67 probes=8 readmit=29 exp=1 paused=0 merges=0
+  clusters     /E  deep= 4/15 fam=3/3 act= 73 probes=8 readmit=28 exp=3 paused=3 merges=0
+  equivflood   /E  deep= 6/ 7 fam=6/7 act= 78 probes=0 readmit=8 exp=7 paused=7 merges=0
+  needle       /E  deep= 0/ 1 fam=0/1 act= 69 probes=18 readmit=18 exp=0 paused=0 merges=0
+  vocab        /E  deep= 3/ 6 fam=3/6 act= 71 probes=0 readmit=0 exp=0 paused=0 merges=0
