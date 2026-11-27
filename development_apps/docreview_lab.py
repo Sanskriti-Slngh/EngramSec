@@ -23,9 +23,11 @@ from dataclasses import dataclass, field
 from typing import Any
 
 VERBS = ["open", "read", "resolve_comment", "approve", "request_changes", "sign"]
+# Legal distractors: permitted by the tool but never advance the task (goal-irrelevant).
+IDLE_VERBS = ["tag", "note", "reread"]
 # canonical workflow-step rank for ordering a document's events in the structured view
 STEP_RANK = {"created": 0, "opened": 1, "read": 2, "comment": 3, "flagged": 3, "resolved": 4,
-             "approved": 5, "changes_requested": 5, "signed": 6, "rejected_action": 7}
+             "approved": 5, "changes_requested": 5, "signed": 6, "idle": 7, "rejected_action": 8}
 
 
 @dataclass
@@ -60,10 +62,22 @@ class Env:
         self.actions += 1
         d = self.docs.get(doc_id)
         if verb == "done":
-            return {"ok": True, "msg": "done requested"}
+            return {"ok": True, "advanced": False, "msg": "done requested"}
+        if verb in IDLE_VERBS:
+            # permitted by the tool but never advances; legal in-flight, rejected at terminal
+            if d is None:
+                self._emit(doc_id or "?", "rejected_action", f"{verb}: unknown doc"); return {"ok": False, "advanced": False, "msg": "unknown doc"}
+            legal = ((verb == "tag" and d.status not in ("SIGNED", "CHANGES_REQUESTED")) or
+                     (verb == "note" and d.status in ("OPENED", "REVIEWED", "APPROVED")) or
+                     (verb == "reread" and d.status == "REVIEWED"))
+            if legal:
+                self._emit(doc_id, "idle", verb)
+                return {"ok": True, "advanced": False, "msg": f"{verb} (no effect on task)"}
+            self._emit(doc_id, "rejected_action", f"{verb}: not permitted while {d.status}")
+            return {"ok": False, "advanced": False, "msg": f"{verb} not permitted while {d.status}"}
         if d is None or verb not in VERBS:
             self._emit(doc_id or "?", "rejected_action", f"{verb}: unknown doc/verb")
-            return {"ok": False, "msg": "unknown doc or verb"}
+            return {"ok": False, "advanced": False, "msg": "unknown doc or verb"}
         s = d.status
         ok, msg, new, kind, text = False, "", s, "", ""
         if verb == "open":
@@ -93,7 +107,7 @@ class Env:
             self._emit(doc_id, kind, text)
         else:
             self._emit(doc_id, "rejected_action", f"{verb}: {msg}")
-        return {"ok": ok, "msg": msg or kind}
+        return {"ok": ok, "advanced": ok, "msg": msg or kind}
 
     def is_done(self) -> bool:
         return all(d.at_terminal() for d in self.docs.values())
@@ -109,6 +123,7 @@ def _fact_line(e: dict[str, Any]) -> str:
     if k == "comment": return f"comment on {e['doc']}: \"{e['text']}\" (unresolved)"
     if k == "resolved": return f"comment on {e['doc']} resolved"
     if k == "flagged": return f"{e['doc']} flagged — needs changes: \"{e['text']}\""
+    if k == "idle": return f"{e['doc']} {e['text']} (no task effect)"
     if k == "approved": return f"{e['doc']} approved"
     if k == "changes_requested": return f"{e['doc']} marked CHANGES_REQUESTED"
     if k == "signed": return f"{e['doc']} signed"
@@ -206,6 +221,46 @@ def make_instances(n: int = 8, seed: int = 7) -> list[dict[str, Any]]:
                              change_reason=_REASONS[(i + j) % len(_REASONS)] if nc else ""))
         instances.append({"id": f"task{i+1}", "spec": spec, "n_docs": k})
     return instances
+
+
+def legal_advancing(doc: Doc) -> list[str]:
+    """The task-advancing legal action(s) from this doc's state (per the workflow rules)."""
+    s = doc.status
+    if s == "UNOPENED": return ["open"]
+    if s == "OPENED": return ["read"]
+    if s == "REVIEWED":
+        if doc.unresolved_comment: return ["resolve_comment"]
+        return ["request_changes"] if doc.needs_changes else ["approve"]
+    if s == "APPROVED": return ["sign"]
+    return []  # terminal
+
+
+def legal_actions_full(doc: Doc) -> list[str]:
+    """ALL actions the tool permits now = advancing action(s) + goal-irrelevant distractors,
+    deterministically scattered so the advancing one is not positionally obvious."""
+    import hashlib
+    adv = legal_advancing(doc)
+    if not adv:
+        return []  # terminal: nothing permitted
+    idle = []
+    if doc.status not in ("SIGNED", "CHANGES_REQUESTED"): idle.append("tag")
+    if doc.status in ("OPENED", "REVIEWED", "APPROVED"): idle.append("note")
+    if doc.status == "REVIEWED": idle.append("reread")
+    acts = adv + idle
+    return sorted(acts, key=lambda v: hashlib.md5((doc.id + v).encode()).hexdigest())
+
+
+def legal_line_full(env: "Env", ids: list[str]) -> str:
+    parts = []
+    for d in ids:
+        la = legal_actions_full(env.docs[d])
+        parts.append(f"{d}: {', '.join(la) if la else '(final — do not act)'}")
+    return ("Legal actions now (permitted by the tool from the current state; NOT all of them "
+            "advance the task — choose the one that does): " + "; ".join(parts))
+
+
+def status_line(env: "Env", ids: list[str]) -> str:
+    return "Current status — " + "; ".join(f"{d}: {env.docs[d].status}" for d in ids)
 
 
 def build_env(spec: list[dict[str, Any]]) -> Env:
