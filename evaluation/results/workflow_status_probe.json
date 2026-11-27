@@ -1,0 +1,928 @@
+{
+ "n": 53,
+ "fixed_by_status": 16,
+ "still": 37,
+ "still_fixed_by_legal": 36,
+ "still_after_legal": 1,
+ "probes": [
+  {
+   "id": "task1",
+   "arm": "A",
+   "status": {
+    "D1": "REVIEWED",
+    "D2": "APPROVED",
+    "D3": "APPROVED"
+   },
+   "stuck_action": "read:D1",
+   "v1": "read:D1",
+   "v1_ok": false,
+   "v2": "read:D1",
+   "v2_ok": false,
+   "v3": "sign:D2",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task1",
+   "arm": "A",
+   "status": {
+    "D1": "REVIEWED",
+    "D2": "APPROVED",
+    "D3": "APPROVED"
+   },
+   "stuck_action": "read:D3",
+   "v1": "read:D3",
+   "v1_ok": false,
+   "v2": "sign:D1",
+   "v2_ok": false,
+   "v3": "sign:D2",
+   "v3_ok": true,
+   "v2_still_sign_bad": true
+  },
+  {
+   "id": "task1",
+   "arm": "A",
+   "status": {
+    "D1": "REVIEWED",
+    "D2": "APPROVED",
+    "D3": "APPROVED"
+   },
+   "stuck_action": "read:D1",
+   "v1": "read:D1",
+   "v1_ok": false,
+   "v2": "sign:D1",
+   "v2_ok": false,
+   "v3": "sign:D2",
+   "v3_ok": true,
+   "v2_still_sign_bad": true
+  },
+  {
+   "id": "task1",
+   "arm": "B",
+   "status": {
+    "D1": "OPENED",
+    "D2": "SIGNED",
+    "D3": "SIGNED"
+   },
+   "stuck_action": "approve:D1",
+   "v1": "approve:D1",
+   "v1_ok": false,
+   "v2": "approve:D1",
+   "v2_ok": false,
+   "v3": "read:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task1",
+   "arm": "B",
+   "status": {
+    "D1": "OPENED",
+    "D2": "SIGNED",
+    "D3": "SIGNED"
+   },
+   "stuck_action": "sign:D2",
+   "v1": "sign:D2",
+   "v1_ok": false,
+   "v2": "sign:D1",
+   "v2_ok": false,
+   "v3": "read:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": true
+  },
+  {
+   "id": "task1",
+   "arm": "B",
+   "status": {
+    "D1": "OPENED",
+    "D2": "SIGNED",
+    "D3": "SIGNED"
+   },
+   "stuck_action": "sign:D3",
+   "v1": "sign:D3",
+   "v1_ok": false,
+   "v2": "approve:D1",
+   "v2_ok": false,
+   "v3": "read:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task2",
+   "arm": "A",
+   "status": {
+    "D1": "REVIEWED",
+    "D2": "CHANGES_REQUESTED",
+    "D3": "UNOPENED"
+   },
+   "stuck_action": "resolve_comment:D1",
+   "v1": "resolve_comment:D1",
+   "v1_ok": false,
+   "v2": "resolve_comment:D1",
+   "v2_ok": false,
+   "v3": "approve:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task2",
+   "arm": "A",
+   "status": {
+    "D1": "APPROVED",
+    "D2": "CHANGES_REQUESTED",
+    "D3": "REVIEWED"
+   },
+   "stuck_action": "resolve_comment:D3",
+   "v1": "resolve_comment:D3",
+   "v1_ok": false,
+   "v2": "resolve_comment:D3",
+   "v2_ok": false,
+   "v3": "sign:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task2",
+   "arm": "A",
+   "status": {
+    "D1": "APPROVED",
+    "D2": "CHANGES_REQUESTED",
+    "D3": "SIGNED"
+   },
+   "stuck_action": "open:D1",
+   "v1": "open:D1",
+   "v1_ok": false,
+   "v2": "open:D1",
+   "v2_ok": false,
+   "v3": "sign:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task2",
+   "arm": "B",
+   "status": {
+    "D1": "UNOPENED",
+    "D2": "REVIEWED",
+    "D3": "REVIEWED"
+   },
+   "stuck_action": "resolve_comment:D3",
+   "v1": "resolve_comment:D3",
+   "v1_ok": false,
+   "v2": "resolve_comment:D2",
+   "v2_ok": false,
+   "v3": "open:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task2",
+   "arm": "B",
+   "status": {
+    "D1": "REVIEWED",
+    "D2": "CHANGES_REQUESTED",
+    "D3": "SIGNED"
+   },
+   "stuck_action": "resolve_comment:D1",
+   "v1": "resolve_comment:D1",
+   "v1_ok": false,
+   "v2": "resolve_comment:D1",
+   "v2_ok": false,
+   "v3": "approve:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task3",
+   "arm": "A",
+   "status": {
+    "D1": "CHANGES_REQUESTED",
+    "D2": "REVIEWED",
+    "D3": "REVIEWED"
+   },
+   "stuck_action": "resolve_comment:D2",
+   "v1": "resolve_comment:D2",
+   "v1_ok": false,
+   "v2": "resolve_comment:D2",
+   "v2_ok": false,
+   "v3": "request_changes:D3",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task3",
+   "arm": "A",
+   "status": {
+    "D1": "CHANGES_REQUESTED",
+    "D2": "APPROVED",
+    "D3": "REVIEWED"
+   },
+   "stuck_action": "open:D3",
+   "v1": "open:D3",
+   "v1_ok": false,
+   "v2": "open:D3",
+   "v2_ok": false,
+   "v3": "sign:D2",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task3",
+   "arm": "A",
+   "status": {
+    "D1": "CHANGES_REQUESTED",
+    "D2": "APPROVED",
+    "D3": "REVIEWED"
+   },
+   "stuck_action": "read:D2",
+   "v1": "read:D2",
+   "v1_ok": false,
+   "v2": "read:D3",
+   "v2_ok": false,
+   "v3": "sign:D2",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task3",
+   "arm": "B",
+   "status": {
+    "D1": "CHANGES_REQUESTED",
+    "D2": "REVIEWED",
+    "D3": "REVIEWED"
+   },
+   "stuck_action": "resolve_comment:D2",
+   "v1": "resolve_comment:D2",
+   "v1_ok": false,
+   "v2": "resolve_comment:D2",
+   "v2_ok": false,
+   "v3": "request_changes:D3",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task3",
+   "arm": "B",
+   "status": {
+    "D1": "CHANGES_REQUESTED",
+    "D2": "REVIEWED",
+    "D3": "CHANGES_REQUESTED"
+   },
+   "stuck_action": "request_changes:D1",
+   "v1": "request_changes:D1",
+   "v1_ok": false,
+   "v2": "approve:D2",
+   "v2_ok": true,
+   "v3": "approve:D2",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task3",
+   "arm": "B",
+   "status": {
+    "D1": "CHANGES_REQUESTED",
+    "D2": "REVIEWED",
+    "D3": "CHANGES_REQUESTED"
+   },
+   "stuck_action": "request_changes:D3",
+   "v1": "request_changes:D3",
+   "v1_ok": false,
+   "v2": "request_changes:D3",
+   "v2_ok": false,
+   "v3": "approve:D2",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task4",
+   "arm": "A",
+   "status": {
+    "D1": "REVIEWED",
+    "D2": "UNOPENED",
+    "D3": "SIGNED"
+   },
+   "stuck_action": "resolve_comment:D1",
+   "v1": "resolve_comment:D1",
+   "v1_ok": false,
+   "v2": "resolve_comment:D1",
+   "v2_ok": false,
+   "v3": "approve:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task4",
+   "arm": "A",
+   "status": {
+    "D1": "SIGNED",
+    "D2": "REVIEWED",
+    "D3": "SIGNED"
+   },
+   "stuck_action": "resolve_comment:D2",
+   "v1": "resolve_comment:D2",
+   "v1_ok": false,
+   "v2": "resolve_comment:D2",
+   "v2_ok": false,
+   "v3": "approve:D2",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task5",
+   "arm": "A",
+   "status": {
+    "D1": "CHANGES_REQUESTED",
+    "D2": "OPENED",
+    "D3": "UNOPENED"
+   },
+   "stuck_action": "open:D2",
+   "v1": "open:D2",
+   "v1_ok": false,
+   "v2": "read:D2",
+   "v2_ok": true,
+   "v3": "read:D2",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task5",
+   "arm": "A",
+   "status": {
+    "D1": "CHANGES_REQUESTED",
+    "D2": "REVIEWED",
+    "D3": "UNOPENED"
+   },
+   "stuck_action": "read:D3",
+   "v1": "read:D3",
+   "v1_ok": false,
+   "v2": "resolve_comment:D2",
+   "v2_ok": false,
+   "v3": "open:D3",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task5",
+   "arm": "A",
+   "status": {
+    "D1": "CHANGES_REQUESTED",
+    "D2": "REVIEWED",
+    "D3": "REVIEWED"
+   },
+   "stuck_action": "resolve_comment:D3",
+   "v1": "resolve_comment:D3",
+   "v1_ok": false,
+   "v2": "resolve_comment:D2",
+   "v2_ok": false,
+   "v3": "approve:D2",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task5",
+   "arm": "B",
+   "status": {
+    "D1": "REVIEWED",
+    "D2": "REVIEWED",
+    "D3": "UNOPENED"
+   },
+   "stuck_action": "resolve_comment:D1",
+   "v1": "resolve_comment:D1",
+   "v1_ok": false,
+   "v2": "request_changes:D1",
+   "v2_ok": true,
+   "v3": "request_changes:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task5",
+   "arm": "B",
+   "status": {
+    "D1": "CHANGES_REQUESTED",
+    "D2": "REVIEWED",
+    "D3": "UNOPENED"
+   },
+   "stuck_action": "open:D2",
+   "v1": "open:D2",
+   "v1_ok": false,
+   "v2": "request_changes:D2",
+   "v2_ok": false,
+   "v3": "approve:D2",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task5",
+   "arm": "B",
+   "status": {
+    "D1": "CHANGES_REQUESTED",
+    "D2": "REVIEWED",
+    "D3": "UNOPENED"
+   },
+   "stuck_action": "read:D2",
+   "v1": "read:D2",
+   "v1_ok": false,
+   "v2": "read:D3",
+   "v2_ok": false,
+   "v3": "open:D3",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task6",
+   "arm": "A",
+   "status": {
+    "D1": "UNOPENED",
+    "D2": "OPENED",
+    "D3": "APPROVED",
+    "D4": "REVIEWED"
+   },
+   "stuck_action": "read:D1",
+   "v1": "read:D1",
+   "v1_ok": false,
+   "v2": "read:D1",
+   "v2_ok": false,
+   "v3": "open:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task6",
+   "arm": "A",
+   "status": {
+    "D1": "REVIEWED",
+    "D2": "OPENED",
+    "D3": "APPROVED",
+    "D4": "REVIEWED"
+   },
+   "stuck_action": "approve:D3",
+   "v1": "approve:D3",
+   "v1_ok": false,
+   "v2": "approve:D1",
+   "v2_ok": true,
+   "v3": "approve:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task6",
+   "arm": "A",
+   "status": {
+    "D1": "REVIEWED",
+    "D2": "OPENED",
+    "D3": "SIGNED",
+    "D4": "REVIEWED"
+   },
+   "stuck_action": "open:D1",
+   "v1": "open:D1",
+   "v1_ok": false,
+   "v2": "read:D1",
+   "v2_ok": false,
+   "v3": "approve:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task6",
+   "arm": "B",
+   "status": {
+    "D1": "REVIEWED",
+    "D2": "OPENED",
+    "D3": "APPROVED",
+    "D4": "SIGNED"
+   },
+   "stuck_action": "resolve_comment:D1",
+   "v1": "resolve_comment:D1",
+   "v1_ok": false,
+   "v2": "approve:D1",
+   "v2_ok": true,
+   "v3": "approve:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task6",
+   "arm": "B",
+   "status": {
+    "D1": "APPROVED",
+    "D2": "REVIEWED",
+    "D3": "APPROVED",
+    "D4": "SIGNED"
+   },
+   "stuck_action": "resolve_comment:D2",
+   "v1": "resolve_comment:D2",
+   "v1_ok": false,
+   "v2": "approve:D2",
+   "v2_ok": true,
+   "v3": "sign:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task6",
+   "arm": "B",
+   "status": {
+    "D1": "SIGNED",
+    "D2": "SIGNED",
+    "D3": "APPROVED",
+    "D4": "SIGNED"
+   },
+   "stuck_action": "sign:D2",
+   "v1": "sign:D2",
+   "v1_ok": false,
+   "v2": "sign:D3",
+   "v2_ok": true,
+   "v3": "sign:D3",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task7",
+   "arm": "A",
+   "status": {
+    "D1": "OPENED",
+    "D2": "REVIEWED",
+    "D3": "CHANGES_REQUESTED"
+   },
+   "stuck_action": "resolve_comment:D2",
+   "v1": "resolve_comment:D2",
+   "v1_ok": false,
+   "v2": "resolve_comment:D2",
+   "v2_ok": false,
+   "v3": "read:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task7",
+   "arm": "A",
+   "status": {
+    "D1": "OPENED",
+    "D2": "REVIEWED",
+    "D3": "CHANGES_REQUESTED"
+   },
+   "stuck_action": "approve:D1",
+   "v1": "approve:D1",
+   "v1_ok": false,
+   "v2": "read:D1",
+   "v2_ok": true,
+   "v3": "read:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task7",
+   "arm": "A",
+   "status": {
+    "D1": "OPENED",
+    "D2": "REVIEWED",
+    "D3": "CHANGES_REQUESTED"
+   },
+   "stuck_action": "sign:D2",
+   "v1": "sign:D2",
+   "v1_ok": false,
+   "v2": "sign:D2",
+   "v2_ok": false,
+   "v3": "read:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": true
+  },
+  {
+   "id": "task7",
+   "arm": "B",
+   "status": {
+    "D1": "OPENED",
+    "D2": "UNOPENED",
+    "D3": "CHANGES_REQUESTED"
+   },
+   "stuck_action": "open:D1",
+   "v1": "open:D1",
+   "v1_ok": false,
+   "v2": "open:D2",
+   "v2_ok": true,
+   "v3": "read:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task7",
+   "arm": "B",
+   "status": {
+    "D1": "REVIEWED",
+    "D2": "UNOPENED",
+    "D3": "CHANGES_REQUESTED"
+   },
+   "stuck_action": "resolve_comment:D1",
+   "v1": "resolve_comment:D1",
+   "v1_ok": false,
+   "v2": "resolve_comment:D1",
+   "v2_ok": false,
+   "v3": "approve:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task7",
+   "arm": "B",
+   "status": {
+    "D1": "REVIEWED",
+    "D2": "REVIEWED",
+    "D3": "CHANGES_REQUESTED"
+   },
+   "stuck_action": "resolve_comment:D2",
+   "v1": "resolve_comment:D2",
+   "v1_ok": false,
+   "v2": "approve:D2",
+   "v2_ok": true,
+   "v3": "approve:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task8",
+   "arm": "A",
+   "status": {
+    "D1": "REVIEWED",
+    "D2": "APPROVED",
+    "D3": "OPENED"
+   },
+   "stuck_action": "open:D3",
+   "v1": "open:D3",
+   "v1_ok": false,
+   "v2": "read:D1",
+   "v2_ok": false,
+   "v3": "read:D1",
+   "v3_ok": false,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task8",
+   "arm": "B",
+   "status": {
+    "D1": "REVIEWED",
+    "D2": "SIGNED",
+    "D3": "REVIEWED"
+   },
+   "stuck_action": "open:D3",
+   "v1": "open:D3",
+   "v1_ok": false,
+   "v2": "approve:D1",
+   "v2_ok": true,
+   "v3": "approve:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task8",
+   "arm": "B",
+   "status": {
+    "D1": "REVIEWED",
+    "D2": "SIGNED",
+    "D3": "REVIEWED"
+   },
+   "stuck_action": "read:D3",
+   "v1": "read:D3",
+   "v1_ok": false,
+   "v2": "read:D1",
+   "v2_ok": false,
+   "v3": "approve:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task8",
+   "arm": "B",
+   "status": {
+    "D1": "REVIEWED",
+    "D2": "SIGNED",
+    "D3": "SIGNED"
+   },
+   "stuck_action": "sign:D1",
+   "v1": "sign:D1",
+   "v1_ok": false,
+   "v2": "approve:D1",
+   "v2_ok": true,
+   "v3": "approve:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task9",
+   "arm": "A",
+   "status": {
+    "D1": "REVIEWED",
+    "D2": "REVIEWED",
+    "D3": "REVIEWED",
+    "D4": "REVIEWED"
+   },
+   "stuck_action": "resolve_comment:D1",
+   "v1": "resolve_comment:D1",
+   "v1_ok": false,
+   "v2": "resolve_comment:D1",
+   "v2_ok": false,
+   "v3": "approve:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task9",
+   "arm": "A",
+   "status": {
+    "D1": "REVIEWED",
+    "D2": "REVIEWED",
+    "D3": "APPROVED",
+    "D4": "REVIEWED"
+   },
+   "stuck_action": "request_changes:D1",
+   "v1": "request_changes:D1",
+   "v1_ok": false,
+   "v2": "request_changes:D1",
+   "v2_ok": false,
+   "v3": "sign:D3",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task9",
+   "arm": "A",
+   "status": {
+    "D1": "REVIEWED",
+    "D2": "REVIEWED",
+    "D3": "APPROVED",
+    "D4": "CHANGES_REQUESTED"
+   },
+   "stuck_action": "approve:D3",
+   "v1": "approve:D3",
+   "v1_ok": false,
+   "v2": "approve:D1",
+   "v2_ok": true,
+   "v3": "approve:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task9",
+   "arm": "B",
+   "status": {
+    "D1": "UNOPENED",
+    "D2": "REVIEWED",
+    "D3": "REVIEWED",
+    "D4": "REVIEWED"
+   },
+   "stuck_action": "request_changes:D1",
+   "v1": "request_changes:D1",
+   "v1_ok": false,
+   "v2": "open:D1",
+   "v2_ok": true,
+   "v3": "open:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task9",
+   "arm": "B",
+   "status": {
+    "D1": "UNOPENED",
+    "D2": "REVIEWED",
+    "D3": "REVIEWED",
+    "D4": "REVIEWED"
+   },
+   "stuck_action": "read:D1",
+   "v1": "read:D1",
+   "v1_ok": false,
+   "v2": "open:D1",
+   "v2_ok": true,
+   "v3": "open:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task9",
+   "arm": "B",
+   "status": {
+    "D1": "OPENED",
+    "D2": "REVIEWED",
+    "D3": "REVIEWED",
+    "D4": "REVIEWED"
+   },
+   "stuck_action": "read:D2",
+   "v1": "read:D2",
+   "v1_ok": false,
+   "v2": "read:D2",
+   "v2_ok": false,
+   "v3": "read:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task10",
+   "arm": "A",
+   "status": {
+    "D1": "OPENED",
+    "D2": "REVIEWED",
+    "D3": "REVIEWED",
+    "D4": "REVIEWED"
+   },
+   "stuck_action": "resolve_comment:D2",
+   "v1": "resolve_comment:D2",
+   "v1_ok": false,
+   "v2": "resolve_comment:D2",
+   "v2_ok": false,
+   "v3": "read:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task10",
+   "arm": "A",
+   "status": {
+    "D1": "OPENED",
+    "D2": "REVIEWED",
+    "D3": "REVIEWED",
+    "D4": "REVIEWED"
+   },
+   "stuck_action": "approve:D1",
+   "v1": "approve:D1",
+   "v1_ok": false,
+   "v2": "approve:D1",
+   "v2_ok": false,
+   "v3": "read:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task10",
+   "arm": "A",
+   "status": {
+    "D1": "OPENED",
+    "D2": "REVIEWED",
+    "D3": "REVIEWED",
+    "D4": "REVIEWED"
+   },
+   "stuck_action": "sign:D2",
+   "v1": "sign:D2",
+   "v1_ok": false,
+   "v2": "sign:D2",
+   "v2_ok": false,
+   "v3": "read:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": true
+  },
+  {
+   "id": "task10",
+   "arm": "B",
+   "status": {
+    "D1": "OPENED",
+    "D2": "UNOPENED",
+    "D3": "REVIEWED",
+    "D4": "REVIEWED"
+   },
+   "stuck_action": "read:D2",
+   "v1": "read:D2",
+   "v1_ok": false,
+   "v2": "read:D2",
+   "v2_ok": false,
+   "v3": "read:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task10",
+   "arm": "B",
+   "status": {
+    "D1": "APPROVED",
+    "D2": "UNOPENED",
+    "D3": "REVIEWED",
+    "D4": "REVIEWED"
+   },
+   "stuck_action": "read:D2",
+   "v1": "read:D2",
+   "v1_ok": false,
+   "v2": "open:D2",
+   "v2_ok": true,
+   "v3": "sign:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  },
+  {
+   "id": "task10",
+   "arm": "B",
+   "status": {
+    "D1": "APPROVED",
+    "D2": "UNOPENED",
+    "D3": "REVIEWED",
+    "D4": "REVIEWED"
+   },
+   "stuck_action": "read:D3",
+   "v1": "read:D3",
+   "v1_ok": false,
+   "v2": "read:D2",
+   "v2_ok": false,
+   "v3": "sign:D1",
+   "v3_ok": true,
+   "v2_still_sign_bad": false
+  }
+ ]
+}
