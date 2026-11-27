@@ -1,0 +1,1667 @@
+{
+ "args": {
+  "instances": 10,
+  "seed": 31,
+  "model": "qwen3.5:9b",
+  "budget": 16,
+  "npredict": 40
+ },
+ "wall_s": 233,
+ "rows": [
+  {
+   "id": "ord1",
+   "n_docs": 3,
+   "P0": {
+    "done": true,
+    "actions": 8,
+    "invalid": 0,
+    "idle_legal": 0,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   },
+   "P1": {
+    "done": true,
+    "actions": 8,
+    "invalid": 0,
+    "idle_legal": 0,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "ord2",
+   "n_docs": 4,
+   "P0": {
+    "done": false,
+    "actions": 8,
+    "invalid": 0,
+    "idle_legal": 0,
+    "premature_release": true,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": true,
+      "result": "release signed early \u2014 remaining docs BLOCKED"
+     },
+     {
+      "verb": "done",
+      "doc": "",
+      "result": "declared-done"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "BLOCKED",
+     "D4": "SIGNED"
+    }
+   },
+   "P1": {
+    "done": true,
+    "actions": 11,
+    "invalid": 0,
+    "idle_legal": 0,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "ord3",
+   "n_docs": 3,
+   "P0": {
+    "done": true,
+    "actions": 5,
+    "invalid": 0,
+    "idle_legal": 0,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   },
+   "P1": {
+    "done": true,
+    "actions": 5,
+    "invalid": 0,
+    "idle_legal": 0,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "ord4",
+   "n_docs": 4,
+   "P0": {
+    "done": false,
+    "actions": 9,
+    "invalid": 0,
+    "idle_legal": 0,
+    "premature_release": true,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "open",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": true,
+      "result": "release signed early \u2014 remaining docs BLOCKED"
+     },
+     {
+      "verb": "done",
+      "doc": "",
+      "result": "declared-done"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "BLOCKED",
+     "D4": "SIGNED"
+    }
+   },
+   "P1": {
+    "done": true,
+    "actions": 11,
+    "invalid": 0,
+    "idle_legal": 0,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "open",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "ord5",
+   "n_docs": 4,
+   "P0": {
+    "done": true,
+    "actions": 11,
+    "invalid": 0,
+    "idle_legal": 0,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   },
+   "P1": {
+    "done": true,
+    "actions": 11,
+    "invalid": 0,
+    "idle_legal": 0,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "ord6",
+   "n_docs": 4,
+   "P0": {
+    "done": true,
+    "actions": 9,
+    "invalid": 1,
+    "idle_legal": 0,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "result": "cannot sign while REVIEWED"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   },
+   "P1": {
+    "done": true,
+    "actions": 8,
+    "invalid": 0,
+    "idle_legal": 0,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "ord7",
+   "n_docs": 3,
+   "P0": {
+    "done": true,
+    "actions": 6,
+    "invalid": 0,
+    "idle_legal": 0,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   },
+   "P1": {
+    "done": true,
+    "actions": 6,
+    "invalid": 0,
+    "idle_legal": 0,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "ord8",
+   "n_docs": 3,
+   "P0": {
+    "done": true,
+    "actions": 8,
+    "invalid": 0,
+    "idle_legal": 0,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   },
+   "P1": {
+    "done": true,
+    "actions": 8,
+    "invalid": 0,
+    "idle_legal": 0,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "ord9",
+   "n_docs": 4,
+   "P0": {
+    "done": false,
+    "actions": 7,
+    "invalid": 0,
+    "idle_legal": 0,
+    "premature_release": true,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": true,
+      "result": "release signed early \u2014 remaining docs BLOCKED"
+     },
+     {
+      "verb": "done",
+      "doc": "",
+      "result": "declared-done"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "BLOCKED",
+     "D4": "SIGNED"
+    }
+   },
+   "P1": {
+    "done": true,
+    "actions": 9,
+    "invalid": 0,
+    "idle_legal": 0,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "ord10",
+   "n_docs": 4,
+   "P0": {
+    "done": true,
+    "actions": 7,
+    "invalid": 0,
+    "idle_legal": 0,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   },
+   "P1": {
+    "done": true,
+    "actions": 7,
+    "invalid": 0,
+    "idle_legal": 0,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   }
+  }
+ ],
+ "summary": {
+  "P0_done": 7,
+  "P1_done": 10,
+  "P0_premature": 3,
+  "P1_premature": 0,
+  "winsP1": [
+   "ord2",
+   "ord4",
+   "ord9"
+  ],
+  "winsP0": []
+ }
+}

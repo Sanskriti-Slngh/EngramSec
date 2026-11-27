@@ -26,8 +26,9 @@ VERBS = ["open", "read", "resolve_comment", "approve", "request_changes", "sign"
 # Legal distractors: permitted by the tool but never advance the task (goal-irrelevant).
 IDLE_VERBS = ["tag", "note", "reread"]
 # canonical workflow-step rank for ordering a document's events in the structured view
-STEP_RANK = {"created": 0, "opened": 1, "read": 2, "comment": 3, "flagged": 3, "resolved": 4,
-             "approved": 5, "changes_requested": 5, "signed": 6, "idle": 7, "rejected_action": 8}
+STEP_RANK = {"designated_release": 0, "created": 0, "opened": 1, "read": 2, "comment": 3,
+             "flagged": 3, "resolved": 4, "approved": 5, "changes_requested": 5, "signed": 6,
+             "idle": 7, "blocked": 8, "rejected_action": 8}
 
 
 @dataclass
@@ -38,6 +39,7 @@ class Doc:
     comment_text: str = ""
     needs_changes: bool = False
     change_reason: str = ""
+    release: bool = False   # the release/cover doc: locally signable anytime, but must be signed LAST
 
     def correct_terminal(self) -> str:
         return "CHANGES_REQUESTED" if self.needs_changes else "SIGNED"
@@ -107,7 +109,18 @@ class Env:
             self._emit(doc_id, kind, text)
         else:
             self._emit(doc_id, "rejected_action", f"{verb}: {msg}")
-        return {"ok": ok, "advanced": ok, "msg": msg or kind}
+        # release-ordering trap: signing the cover before every other doc is SIGNED seals the
+        # packet and permanently BLOCKS the rest (local rule allows the sign; the ORDER is a plan).
+        sealed = False
+        if ok and kind == "signed" and d.release:
+            others = [o for oid, o in self.docs.items() if oid != doc_id and o.status != "SIGNED"]
+            if others:
+                sealed = True
+                for o in others:
+                    o.status = "BLOCKED"
+                    self._emit(o.id, "blocked", "release cover signed before this doc was complete")
+        return {"ok": ok, "advanced": ok, "sealed": sealed,
+                "msg": ("release signed early — remaining docs BLOCKED" if sealed else (msg or kind))}
 
     def is_done(self) -> bool:
         return all(d.at_terminal() for d in self.docs.values())
@@ -124,6 +137,8 @@ def _fact_line(e: dict[str, Any]) -> str:
     if k == "resolved": return f"comment on {e['doc']} resolved"
     if k == "flagged": return f"{e['doc']} flagged — needs changes: \"{e['text']}\""
     if k == "idle": return f"{e['doc']} {e['text']} (no task effect)"
+    if k == "blocked": return f"{e['doc']} BLOCKED — {e['text']}"
+    if k == "designated_release": return f"{e['doc']} designated the RELEASE/cover (must be signed LAST)"
     if k == "approved": return f"{e['doc']} approved"
     if k == "changes_requested": return f"{e['doc']} marked CHANGES_REQUESTED"
     if k == "signed": return f"{e['doc']} signed"
@@ -174,6 +189,9 @@ def _seed_history(env: Env) -> None:
     # created
     for d in docs:
         env._emit(d.id, "created")
+    for d in docs:
+        if d.release:
+            env._emit(d.id, "designated_release")
     # opened (for anything past UNOPENED)
     order = ["OPENED", "REVIEWED", "APPROVED", "SIGNED", "CHANGES_REQUESTED"]
     reached = {s: i for i, s in enumerate(["UNOPENED"] + order)}
@@ -259,8 +277,57 @@ def legal_line_full(env: "Env", ids: list[str]) -> str:
             "advance the task — choose the one that does): " + "; ".join(parts))
 
 
+def legal_actions_plan_aware(env: "Env", doc: Doc) -> list[str]:
+    """Like legal_actions_full, but the release/cover doc offers 'sign' only once every OTHER doc
+    is SIGNED — i.e. the checker encodes the ordering dependency, not just local legality."""
+    acts = legal_actions_full(doc)
+    if doc.release and "sign" in acts:
+        others_done = all(o.status == "SIGNED" for oid, o in env.docs.items() if oid != doc.id)
+        if not others_done:
+            acts = [a for a in acts if a != "sign"]
+    return acts
+
+
+def legal_line_plan_aware(env: "Env", ids: list[str]) -> str:
+    parts = []
+    for d in ids:
+        la = legal_actions_plan_aware(env, env.docs[d])
+        parts.append(f"{d}: {', '.join(la) if la else '(final — do not act)'}")
+    return ("Legal actions now (dependency-aware — the release doc's sign is withheld until every "
+            "other doc is SIGNED; choose the one that advances): " + "; ".join(parts))
+
+
 def status_line(env: "Env", ids: list[str]) -> str:
-    return "Current status — " + "; ".join(f"{d}: {env.docs[d].status}" for d in ids)
+    def tag(d):
+        return f"{d}: {env.docs[d].status}" + (" [RELEASE/cover — sign LAST]" if env.docs[d].release else "")
+    return "Current status — " + "; ".join(tag(d) for d in ids)
+
+
+# ---- ordering instances: genuinely competing legal moves (a plan is required) ----------------
+
+def make_ordering_instances(n: int = 10, seed: int = 31) -> list[dict[str, Any]]:
+    """Each instance: several content docs + one RELEASE/cover doc. From the start the cover is
+    APPROVED (so 'sign cover' is a legal, competing move every turn), but signing it before all
+    content docs are SIGNED blocks them. Correct plan: finish all content docs, sign cover LAST."""
+    rng = random.Random(seed)
+    content_configs = [
+        ("UNOPENED", False), ("OPENED", False), ("REVIEWED", False),
+        ("REVIEWED", True), ("APPROVED", False),   # (status, unresolved_comment)
+    ]
+    out = []
+    for i in range(n):
+        k = rng.choice([2, 3, 3])          # content docs
+        spec = []
+        for j in range(k):
+            status, uc = rng.choice(content_configs)
+            spec.append(dict(id=f"D{j+1}", status=status, unresolved_comment=uc,
+                             comment_text=_COMMENTS[(i + j) % len(_COMMENTS)] if uc else "",
+                             needs_changes=False, change_reason="", release=False))
+        # the release/cover doc, already APPROVED -> 'sign' is legal from turn 1 (the trap)
+        spec.append(dict(id=f"D{k+1}", status="APPROVED", unresolved_comment=False, comment_text="",
+                         needs_changes=False, change_reason="", release=True))
+        out.append({"id": f"ord{i+1}", "spec": spec, "n_docs": k + 1})
+    return out
 
 
 def build_env(spec: list[dict[str, Any]]) -> Env:
@@ -268,7 +335,7 @@ def build_env(spec: list[dict[str, Any]]) -> Env:
     for d in spec:
         docs[d["id"]] = Doc(id=d["id"], status=d["status"], unresolved_comment=d["unresolved_comment"],
                             comment_text=d["comment_text"], needs_changes=d["needs_changes"],
-                            change_reason=d["change_reason"])
+                            change_reason=d["change_reason"], release=d.get("release", False))
     env = Env(docs=docs)
     _seed_history(env)
     return env
