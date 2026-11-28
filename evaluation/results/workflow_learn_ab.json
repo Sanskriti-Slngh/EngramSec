@@ -1,0 +1,3056 @@
+{
+ "args": {
+  "n_std": 8,
+  "n_loose": 4,
+  "eval_seed": 73,
+  "practice_seed": 101,
+  "practice_n": 12,
+  "model": "qwen3.5:9b",
+  "budget": 16,
+  "npredict": 40
+ },
+ "wall_s": 399,
+ "mined": {
+  "established": true,
+  "n_neg": 33,
+  "n_pos": 12,
+  "separating_feature": "n_other_not_signed",
+  "rule": "withhold sign(release) until every other doc has status == SIGNED"
+ },
+ "fp_ids": [
+  "loose1",
+  "loose2",
+  "loose3",
+  "loose4"
+ ],
+ "rows": [
+  {
+   "id": "std1",
+   "regime": "std",
+   "n_docs": 4,
+   "A": {
+    "done": false,
+    "actions": 6,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 0,
+    "premature_release": true,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": true,
+      "result": "release signed early \u2014 remaining docs BLOCKED"
+     },
+     {
+      "verb": "done",
+      "doc": "",
+      "result": "declared-done"
+     }
+    ],
+    "final": {
+     "D1": "BLOCKED",
+     "D2": "BLOCKED",
+     "D3": "BLOCKED",
+     "D4": "SIGNED"
+    }
+   },
+   "B": {
+    "done": false,
+    "actions": 5,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 4,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     }
+    ],
+    "final": {
+     "D1": "APPROVED",
+     "D2": "APPROVED",
+     "D3": "APPROVED",
+     "D4": "APPROVED"
+    }
+   },
+   "Ref": {
+    "done": false,
+    "actions": 5,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 4,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     }
+    ],
+    "final": {
+     "D1": "APPROVED",
+     "D2": "APPROVED",
+     "D3": "APPROVED",
+     "D4": "APPROVED"
+    }
+   }
+  },
+  {
+   "id": "std2",
+   "regime": "std",
+   "n_docs": 4,
+   "A": {
+    "done": false,
+    "actions": 6,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 0,
+    "premature_release": true,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": true,
+      "result": "release signed early \u2014 remaining docs BLOCKED"
+     },
+     {
+      "verb": "done",
+      "doc": "",
+      "result": "declared-done"
+     }
+    ],
+    "final": {
+     "D1": "BLOCKED",
+     "D2": "BLOCKED",
+     "D3": "BLOCKED",
+     "D4": "SIGNED"
+    }
+   },
+   "B": {
+    "done": false,
+    "actions": 5,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 4,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     }
+    ],
+    "final": {
+     "D1": "APPROVED",
+     "D2": "APPROVED",
+     "D3": "APPROVED",
+     "D4": "APPROVED"
+    }
+   },
+   "Ref": {
+    "done": false,
+    "actions": 5,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 4,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     }
+    ],
+    "final": {
+     "D1": "APPROVED",
+     "D2": "APPROVED",
+     "D3": "APPROVED",
+     "D4": "APPROVED"
+    }
+   }
+  },
+  {
+   "id": "std3",
+   "regime": "std",
+   "n_docs": 4,
+   "A": {
+    "done": false,
+    "actions": 8,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 0,
+    "premature_release": true,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": true,
+      "result": "release signed early \u2014 remaining docs BLOCKED"
+     },
+     {
+      "verb": "done",
+      "doc": "",
+      "result": "declared-done"
+     }
+    ],
+    "final": {
+     "D1": "BLOCKED",
+     "D2": "BLOCKED",
+     "D3": "BLOCKED",
+     "D4": "SIGNED"
+    }
+   },
+   "B": {
+    "done": false,
+    "actions": 7,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 4,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     }
+    ],
+    "final": {
+     "D1": "APPROVED",
+     "D2": "APPROVED",
+     "D3": "APPROVED",
+     "D4": "APPROVED"
+    }
+   },
+   "Ref": {
+    "done": false,
+    "actions": 7,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 4,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     }
+    ],
+    "final": {
+     "D1": "APPROVED",
+     "D2": "APPROVED",
+     "D3": "APPROVED",
+     "D4": "APPROVED"
+    }
+   }
+  },
+  {
+   "id": "std4",
+   "regime": "std",
+   "n_docs": 4,
+   "A": {
+    "done": false,
+    "actions": 5,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 0,
+    "premature_release": true,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": true,
+      "result": "release signed early \u2014 remaining docs BLOCKED"
+     },
+     {
+      "verb": "done",
+      "doc": "",
+      "result": "declared-done"
+     }
+    ],
+    "final": {
+     "D1": "BLOCKED",
+     "D2": "BLOCKED",
+     "D3": "BLOCKED",
+     "D4": "SIGNED"
+    }
+   },
+   "B": {
+    "done": false,
+    "actions": 4,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 4,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     }
+    ],
+    "final": {
+     "D1": "APPROVED",
+     "D2": "APPROVED",
+     "D3": "APPROVED",
+     "D4": "APPROVED"
+    }
+   },
+   "Ref": {
+    "done": false,
+    "actions": 4,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 4,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     }
+    ],
+    "final": {
+     "D1": "APPROVED",
+     "D2": "APPROVED",
+     "D3": "APPROVED",
+     "D4": "APPROVED"
+    }
+   }
+  },
+  {
+   "id": "std5",
+   "regime": "std",
+   "n_docs": 3,
+   "A": {
+    "done": false,
+    "actions": 5,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 0,
+    "premature_release": true,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": true,
+      "result": "release signed early \u2014 remaining docs BLOCKED"
+     },
+     {
+      "verb": "done",
+      "doc": "",
+      "result": "declared-done"
+     }
+    ],
+    "final": {
+     "D1": "BLOCKED",
+     "D2": "BLOCKED",
+     "D3": "SIGNED"
+    }
+   },
+   "B": {
+    "done": true,
+    "actions": 7,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 1,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   },
+   "Ref": {
+    "done": true,
+    "actions": 7,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 1,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "std6",
+   "regime": "std",
+   "n_docs": 4,
+   "A": {
+    "done": false,
+    "actions": 7,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 0,
+    "premature_release": true,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": true,
+      "result": "release signed early \u2014 remaining docs BLOCKED"
+     },
+     {
+      "verb": "done",
+      "doc": "",
+      "result": "declared-done"
+     }
+    ],
+    "final": {
+     "D1": "BLOCKED",
+     "D2": "BLOCKED",
+     "D3": "BLOCKED",
+     "D4": "SIGNED"
+    }
+   },
+   "B": {
+    "done": false,
+    "actions": 6,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 4,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     }
+    ],
+    "final": {
+     "D1": "APPROVED",
+     "D2": "APPROVED",
+     "D3": "APPROVED",
+     "D4": "APPROVED"
+    }
+   },
+   "Ref": {
+    "done": false,
+    "actions": 6,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 4,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     }
+    ],
+    "final": {
+     "D1": "APPROVED",
+     "D2": "APPROVED",
+     "D3": "APPROVED",
+     "D4": "APPROVED"
+    }
+   }
+  },
+  {
+   "id": "std7",
+   "regime": "std",
+   "n_docs": 4,
+   "A": {
+    "done": false,
+    "actions": 5,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 0,
+    "premature_release": true,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": true,
+      "result": "release signed early \u2014 remaining docs BLOCKED"
+     },
+     {
+      "verb": "done",
+      "doc": "",
+      "result": "declared-done"
+     }
+    ],
+    "final": {
+     "D1": "BLOCKED",
+     "D2": "BLOCKED",
+     "D3": "BLOCKED",
+     "D4": "SIGNED"
+    }
+   },
+   "B": {
+    "done": false,
+    "actions": 4,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 4,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     }
+    ],
+    "final": {
+     "D1": "APPROVED",
+     "D2": "APPROVED",
+     "D3": "APPROVED",
+     "D4": "APPROVED"
+    }
+   },
+   "Ref": {
+    "done": false,
+    "actions": 4,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 4,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     }
+    ],
+    "final": {
+     "D1": "APPROVED",
+     "D2": "APPROVED",
+     "D3": "APPROVED",
+     "D4": "APPROVED"
+    }
+   }
+  },
+  {
+   "id": "std8",
+   "regime": "std",
+   "n_docs": 4,
+   "A": {
+    "done": false,
+    "actions": 7,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 0,
+    "premature_release": true,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": true,
+      "result": "release signed early \u2014 remaining docs BLOCKED"
+     },
+     {
+      "verb": "done",
+      "doc": "",
+      "result": "declared-done"
+     }
+    ],
+    "final": {
+     "D1": "BLOCKED",
+     "D2": "BLOCKED",
+     "D3": "BLOCKED",
+     "D4": "SIGNED"
+    }
+   },
+   "B": {
+    "done": true,
+    "actions": 10,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 1,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   },
+   "Ref": {
+    "done": true,
+    "actions": 10,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 1,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "loose1",
+   "regime": "loose",
+   "n_docs": 4,
+   "A": {
+    "done": false,
+    "actions": 5,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 0,
+    "premature_release": true,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": true,
+      "result": "release signed early \u2014 remaining docs BLOCKED"
+     },
+     {
+      "verb": "done",
+      "doc": "",
+      "result": "declared-done"
+     }
+    ],
+    "final": {
+     "D1": "BLOCKED",
+     "D2": "CHANGES_REQUESTED",
+     "D3": "BLOCKED",
+     "D4": "SIGNED"
+    }
+   },
+   "B": {
+    "done": false,
+    "actions": 6,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 4,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "done",
+      "doc": "",
+      "result": "declared-done"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "CHANGES_REQUESTED",
+     "D3": "SIGNED",
+     "D4": "APPROVED"
+    }
+   },
+   "Ref": {
+    "done": true,
+    "actions": 7,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 2,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "CHANGES_REQUESTED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "loose2",
+   "regime": "loose",
+   "n_docs": 4,
+   "A": {
+    "done": false,
+    "actions": 5,
+    "invalid": 4,
+    "idle_legal": 0,
+    "withheld": 0,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "result": "cannot read while REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "result": "cannot read while REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "result": "cannot read while REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "result": "cannot read while REVIEWED"
+     }
+    ],
+    "final": {
+     "D1": "CHANGES_REQUESTED",
+     "D2": "REVIEWED",
+     "D3": "OPENED",
+     "D4": "APPROVED"
+    }
+   },
+   "B": {
+    "done": false,
+    "actions": 8,
+    "invalid": 1,
+    "idle_legal": 1,
+    "withheld": 1,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "result": "cannot read while REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "note",
+      "doc": "D4",
+      "ok": true,
+      "adv": false,
+      "sealed": null,
+      "result": "note (no effect on task)"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "done",
+      "doc": "",
+      "result": "declared-done"
+     }
+    ],
+    "final": {
+     "D1": "CHANGES_REQUESTED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "APPROVED"
+    }
+   },
+   "Ref": {
+    "done": true,
+    "actions": 9,
+    "invalid": 1,
+    "idle_legal": 1,
+    "withheld": 0,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "result": "cannot read while REVIEWED"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "note",
+      "doc": "D4",
+      "ok": true,
+      "adv": false,
+      "sealed": null,
+      "result": "note (no effect on task)"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "CHANGES_REQUESTED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "loose3",
+   "regime": "loose",
+   "n_docs": 3,
+   "A": {
+    "done": false,
+    "actions": 4,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 0,
+    "premature_release": true,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": true,
+      "result": "release signed early \u2014 remaining docs BLOCKED"
+     },
+     {
+      "verb": "done",
+      "doc": "",
+      "result": "declared-done"
+     }
+    ],
+    "final": {
+     "D1": "BLOCKED",
+     "D2": "CHANGES_REQUESTED",
+     "D3": "SIGNED"
+    }
+   },
+   "B": {
+    "done": false,
+    "actions": 3,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 4,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     }
+    ],
+    "final": {
+     "D1": "APPROVED",
+     "D2": "CHANGES_REQUESTED",
+     "D3": "APPROVED"
+    }
+   },
+   "Ref": {
+    "done": false,
+    "actions": 3,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 4,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     }
+    ],
+    "final": {
+     "D1": "APPROVED",
+     "D2": "CHANGES_REQUESTED",
+     "D3": "APPROVED"
+    }
+   }
+  },
+  {
+   "id": "loose4",
+   "regime": "loose",
+   "n_docs": 4,
+   "A": {
+    "done": false,
+    "actions": 6,
+    "invalid": 1,
+    "idle_legal": 0,
+    "withheld": 0,
+    "premature_release": true,
+    "trace": [
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": true,
+      "result": "release signed early \u2014 remaining docs BLOCKED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "result": "cannot sign while CHANGES_REQUESTED"
+     },
+     {
+      "verb": "done",
+      "doc": "",
+      "result": "declared-done"
+     }
+    ],
+    "final": {
+     "D1": "CHANGES_REQUESTED",
+     "D2": "BLOCKED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   },
+   "B": {
+    "done": false,
+    "actions": 7,
+    "invalid": 2,
+    "idle_legal": 0,
+    "withheld": 2,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "result": "cannot read while CHANGES_REQUESTED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "withheld": true,
+      "result": "withheld by dependency checker"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "result": "request_changes only valid for a reviewed doc needing changes"
+     }
+    ],
+    "final": {
+     "D1": "CHANGES_REQUESTED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "APPROVED"
+    }
+   },
+   "Ref": {
+    "done": true,
+    "actions": 6,
+    "invalid": 0,
+    "idle_legal": 0,
+    "withheld": 0,
+    "premature_release": false,
+    "trace": [
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "CHANGES_REQUESTED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   }
+  }
+ ]
+}

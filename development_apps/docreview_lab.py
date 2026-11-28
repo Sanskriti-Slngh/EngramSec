@@ -109,11 +109,12 @@ class Env:
             self._emit(doc_id, kind, text)
         else:
             self._emit(doc_id, "rejected_action", f"{verb}: {msg}")
-        # release-ordering trap: signing the cover before every other doc is SIGNED seals the
-        # packet and permanently BLOCKS the rest (local rule allows the sign; the ORDER is a plan).
+        # release-ordering trap: signing the cover before every other doc is at its correct terminal
+        # seals the packet and permanently BLOCKS the rest (local rule allows the sign; the ORDER is
+        # a plan). "Complete" = at_terminal, so a correctly request_changes'd doc does NOT block.
         sealed = False
         if ok and kind == "signed" and d.release:
-            others = [o for oid, o in self.docs.items() if oid != doc_id and o.status != "SIGNED"]
+            others = [o for oid, o in self.docs.items() if oid != doc_id and not o.at_terminal()]
             if others:
                 sealed = True
                 for o in others:
@@ -297,6 +298,25 @@ def legal_line_plan_aware(env: "Env", ids: list[str]) -> str:
             "other doc is SIGNED; choose the one that advances): " + "; ".join(parts))
 
 
+def legal_actions_dep(env: "Env", doc: Doc, other_done) -> list[str]:
+    """Generic dependency-aware legality: the release/cover doc offers 'sign' only once EVERY other
+    doc satisfies `other_done(doc)->bool`. The predicate is supplied by the caller — a *told* rule
+    uses `Doc.at_terminal`; a *learned* rule may use a cruder proxy (e.g. status == 'SIGNED')."""
+    acts = legal_actions_full(doc)
+    if doc.release and "sign" in acts:
+        if not all(other_done(o) for oid, o in env.docs.items() if oid != doc.id):
+            acts = [a for a in acts if a != "sign"]
+    return acts
+
+
+def legal_line_dep(env: "Env", ids: list[str], other_done, preamble: str) -> str:
+    parts = []
+    for d in ids:
+        la = legal_actions_dep(env, env.docs[d], other_done)
+        parts.append(f"{d}: {', '.join(la) if la else '(final — do not act)'}")
+    return preamble + " " + "; ".join(parts)
+
+
 def status_line(env: "Env", ids: list[str]) -> str:
     def tag(d):
         return f"{d}: {env.docs[d].status}" + (" [RELEASE/cover — sign LAST]" if env.docs[d].release else "")
@@ -327,6 +347,41 @@ def make_ordering_instances(n: int = 10, seed: int = 31) -> list[dict[str, Any]]
         spec.append(dict(id=f"D{k+1}", status="APPROVED", unresolved_comment=False, comment_text="",
                          needs_changes=False, change_reason="", release=True))
         out.append({"id": f"ord{i+1}", "spec": spec, "n_docs": k + 1})
+    return out
+
+
+def make_mixed_ordering_instances(n_std: int = 8, n_loose: int = 4, seed: int = 73) -> list[dict[str, Any]]:
+    """Ordering instances in two regimes.
+
+    std   : every content doc is approvable, so its correct terminal is SIGNED (the regime the
+            dependency learner practices on).
+    loose : exactly one content doc is flagged needs-changes, so its correct terminal is
+            CHANGES_REQUESTED and it is NEVER SIGNED. The release is still safe to sign once every
+            doc is at its correct terminal — a pattern practice never showed. A rule that learned
+            'others must be SIGNED' over-generalises here and hides the final (useful) release-sign.
+    """
+    rng = random.Random(seed)
+    content_configs = [("UNOPENED", False), ("OPENED", False), ("REVIEWED", False),
+                       ("REVIEWED", True), ("APPROVED", False)]  # (status, unresolved_comment)
+
+    def content(gi, j, status, uc, nc=False):
+        return dict(id=f"D{j+1}", status=status, unresolved_comment=uc,
+                    comment_text=_COMMENTS[(gi + j) % len(_COMMENTS)] if uc else "",
+                    needs_changes=nc, change_reason=_REASONS[(gi + j) % len(_REASONS)] if nc else "",
+                    release=False)
+
+    out = []
+    for kind, count in (("std", n_std), ("loose", n_loose)):
+        for c in range(count):
+            gi = len(out)
+            k = rng.choice([2, 3, 3])          # content docs
+            spec = [content(gi, j, *rng.choice(content_configs)) for j in range(k)]
+            if kind == "loose":                # one content doc needs changes (terminal != SIGNED)
+                jj = rng.randrange(k)
+                spec[jj] = content(gi, jj, "REVIEWED", False, nc=True)
+            spec.append(dict(id=f"D{k+1}", status="APPROVED", unresolved_comment=False,
+                             comment_text="", needs_changes=False, change_reason="", release=True))
+            out.append({"id": f"{kind}{c+1}", "spec": spec, "n_docs": k + 1, "regime": kind})
     return out
 
 
