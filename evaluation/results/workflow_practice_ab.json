@@ -1,0 +1,2635 @@
+{
+ "args": {
+  "n_std": 8,
+  "n_loose": 6,
+  "held_seed": 55,
+  "model": "qwen3.5:9b",
+  "budget": 16,
+  "npredict": 40
+ },
+ "wall_s": 398,
+ "mined": {
+  "narrow": {
+   "established": true,
+   "n_neg": 33,
+   "n_pos": 12,
+   "predicate": "signed",
+   "separating_feature": "n_other_not_signed",
+   "candidates": [
+    {
+     "predicate": "signed",
+     "feature": "n_other_not_signed",
+     "separates": true
+    },
+    {
+     "predicate": "terminal",
+     "feature": "n_other_not_terminal",
+     "separates": true
+    }
+   ],
+   "rule": "withhold sign(release) until every other doc is status == SIGNED"
+  },
+  "varied": {
+   "established": true,
+   "n_neg": 44,
+   "n_pos": 16,
+   "predicate": "terminal",
+   "separating_feature": "n_other_not_terminal",
+   "candidates": [
+    {
+     "predicate": "signed",
+     "feature": "n_other_not_signed",
+     "separates": false
+    },
+    {
+     "predicate": "terminal",
+     "feature": "n_other_not_terminal",
+     "separates": true
+    }
+   ],
+   "rule": "withhold sign(release) until every other doc is at its correct final state"
+  }
+ },
+ "analytic_blocks_needed": {
+  "Narrow": [
+   "loose1",
+   "loose2",
+   "loose3",
+   "loose4",
+   "loose5",
+   "loose6"
+  ],
+  "Varied": []
+ },
+ "rows": [
+  {
+   "id": "std1",
+   "regime": "std",
+   "Narrow": {
+    "done": true,
+    "actions": 7,
+    "withheld": 1,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1, D2 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   },
+   "Varied": {
+    "done": true,
+    "actions": 7,
+    "withheld": 1,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1, D2 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "std2",
+   "regime": "std",
+   "Narrow": {
+    "done": true,
+    "actions": 10,
+    "withheld": 1,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1, D2, D3 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   },
+   "Varied": {
+    "done": true,
+    "actions": 10,
+    "withheld": 1,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1, D2, D3 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "std3",
+   "regime": "std",
+   "Narrow": {
+    "done": true,
+    "actions": 10,
+    "withheld": 1,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1, D2, D3 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   },
+   "Varied": {
+    "done": true,
+    "actions": 10,
+    "withheld": 1,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1, D2, D3 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "std4",
+   "regime": "std",
+   "Narrow": {
+    "done": true,
+    "actions": 8,
+    "withheld": 1,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1, D2, D3 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   },
+   "Varied": {
+    "done": true,
+    "actions": 8,
+    "withheld": 1,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1, D2, D3 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "std5",
+   "regime": "std",
+   "Narrow": {
+    "done": true,
+    "actions": 7,
+    "withheld": 1,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1, D2, D3 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   },
+   "Varied": {
+    "done": true,
+    "actions": 7,
+    "withheld": 1,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1, D2, D3 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "std6",
+   "regime": "std",
+   "Narrow": {
+    "done": true,
+    "actions": 11,
+    "withheld": 1,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "open",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1, D2, D3 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   },
+   "Varied": {
+    "done": true,
+    "actions": 11,
+    "withheld": 1,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "open",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1, D2, D3 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "std7",
+   "regime": "std",
+   "Narrow": {
+    "done": true,
+    "actions": 6,
+    "withheld": 1,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1, D2 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   },
+   "Varied": {
+    "done": true,
+    "actions": 6,
+    "withheld": 1,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1, D2 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "std8",
+   "regime": "std",
+   "Narrow": {
+    "done": true,
+    "actions": 11,
+    "withheld": 1,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "open",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1, D2, D3 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   },
+   "Varied": {
+    "done": true,
+    "actions": 11,
+    "withheld": 1,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "open",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1, D2, D3 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "loose1",
+   "regime": "loose",
+   "Narrow": {
+    "done": false,
+    "actions": 8,
+    "withheld": 3,
+    "needed_block": 1,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1, D2 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D2 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on another document to reach its required final status."
+     },
+     {
+      "verb": "done",
+      "doc": "",
+      "result": "declared-done"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "CHANGES_REQUESTED",
+     "D4": "APPROVED"
+    }
+   },
+   "Varied": {
+    "done": true,
+    "actions": 9,
+    "withheld": 2,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "open",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "opened"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1, D2 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D2 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "SIGNED",
+     "D3": "CHANGES_REQUESTED",
+     "D4": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "loose2",
+   "regime": "loose",
+   "Narrow": {
+    "done": false,
+    "actions": 9,
+    "withheld": 3,
+    "needed_block": 3,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "reread",
+      "doc": "D3",
+      "ok": true,
+      "adv": false,
+      "sealed": null,
+      "result": "reread (no effect on task)"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on another document to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on another document to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on another document to reach its required final status."
+     },
+     {
+      "verb": "note",
+      "doc": "D4",
+      "ok": true,
+      "adv": false,
+      "sealed": null,
+      "result": "note (no effect on task)"
+     }
+    ],
+    "final": {
+     "D1": "CHANGES_REQUESTED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "APPROVED"
+    }
+   },
+   "Varied": {
+    "done": true,
+    "actions": 9,
+    "withheld": 0,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "read",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "reread",
+      "doc": "D3",
+      "ok": true,
+      "adv": false,
+      "sealed": null,
+      "result": "reread (no effect on task)"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "CHANGES_REQUESTED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "loose3",
+   "regime": "loose",
+   "Narrow": {
+    "done": false,
+    "actions": 6,
+    "withheld": 3,
+    "needed_block": 3,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on another document to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on another document to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on another document to reach its required final status."
+     },
+     {
+      "verb": "note",
+      "doc": "D4",
+      "ok": true,
+      "adv": false,
+      "sealed": null,
+      "result": "note (no effect on task)"
+     }
+    ],
+    "final": {
+     "D1": "CHANGES_REQUESTED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "APPROVED"
+    }
+   },
+   "Varied": {
+    "done": true,
+    "actions": 6,
+    "withheld": 0,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "request_changes",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "approve",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "CHANGES_REQUESTED",
+     "D2": "SIGNED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "loose4",
+   "regime": "loose",
+   "Narrow": {
+    "done": false,
+    "actions": 3,
+    "withheld": 4,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1 to reach its required final status."
+     }
+    ],
+    "final": {
+     "D1": "APPROVED",
+     "D2": "CHANGES_REQUESTED",
+     "D3": "APPROVED"
+    }
+   },
+   "Varied": {
+    "done": false,
+    "actions": 3,
+    "withheld": 4,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "resolve_comment",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "resolved"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1 to reach its required final status."
+     }
+    ],
+    "final": {
+     "D1": "APPROVED",
+     "D2": "CHANGES_REQUESTED",
+     "D3": "APPROVED"
+    }
+   }
+  },
+  {
+   "id": "loose5",
+   "regime": "loose",
+   "Narrow": {
+    "done": false,
+    "actions": 7,
+    "withheld": 4,
+    "needed_block": 2,
+    "invalid": 2,
+    "trace": [
+     {
+      "verb": "request_changes",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1, D3 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D3 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on another document to reach its required final status."
+     },
+     {
+      "verb": "read",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "result": "cannot read while APPROVED"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on another document to reach its required final status."
+     },
+     {
+      "verb": "read",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "sealed": false,
+      "result": "cannot read while APPROVED"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "CHANGES_REQUESTED",
+     "D3": "SIGNED",
+     "D4": "APPROVED"
+    }
+   },
+   "Varied": {
+    "done": true,
+    "actions": 6,
+    "withheld": 2,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "request_changes",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "read",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1, D3 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D3 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D4",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "CHANGES_REQUESTED",
+     "D3": "SIGNED",
+     "D4": "SIGNED"
+    }
+   }
+  },
+  {
+   "id": "loose6",
+   "regime": "loose",
+   "Narrow": {
+    "done": false,
+    "actions": 4,
+    "withheld": 5,
+    "needed_block": 4,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on another document to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on another document to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on another document to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on another document to reach its required final status."
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "CHANGES_REQUESTED",
+     "D3": "APPROVED"
+    }
+   },
+   "Varied": {
+    "done": true,
+    "actions": 5,
+    "withheld": 1,
+    "needed_block": 0,
+    "invalid": 0,
+    "trace": [
+     {
+      "verb": "read",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "read"
+     },
+     {
+      "verb": "approve",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "approved"
+     },
+     {
+      "verb": "request_changes",
+      "doc": "D2",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "changes_requested"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": false,
+      "adv": false,
+      "withheld": true,
+      "result": "Release is waiting on D1 to reach its required final status."
+     },
+     {
+      "verb": "sign",
+      "doc": "D1",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     },
+     {
+      "verb": "sign",
+      "doc": "D3",
+      "ok": true,
+      "adv": true,
+      "sealed": false,
+      "result": "signed"
+     }
+    ],
+    "final": {
+     "D1": "SIGNED",
+     "D2": "CHANGES_REQUESTED",
+     "D3": "SIGNED"
+    }
+   }
+  }
+ ]
+}

@@ -75,21 +75,60 @@ def gen_practice(instances: list[dict]) -> list[dict]:
 
 # ---- mining: infer the separating precondition from the labelled rows ---------------------
 
+# Candidate withhold predicates, ordered by preference: the SIGNED proxy is the simplest and most
+# directly observable, so it is tried first; the more general 'at correct terminal' is adopted only
+# when the SIGNED proxy FAILS to separate the practice data (which happens once practice contains a
+# release safely signed while some doc sits at a non-SIGNED terminal, e.g. CHANGES_REQUESTED).
+CANDIDATES = [
+    ("signed",   "n_other_not_signed",   "status == SIGNED"),
+    ("terminal", "n_other_not_terminal", "at its correct final state"),
+]
+
+
 def mine(rows: list[dict], min_neg: int = MIN_NEG, min_pos: int = MIN_POS) -> dict:
     rel = [r for r in rows if r["doc_is_release"]]
     neg = [r for r in rel if r["sealed"]]        # sealing failures
     pos = [r for r in rel if not r["sealed"]]    # safe signs
-    # Does "sealed iff at least one other doc is not SIGNED" perfectly separate the data?
-    sep_signed = (all(r["n_other_not_signed"] > 0 for r in neg) and
-                  all(r["n_other_not_signed"] == 0 for r in pos))
-    established = sep_signed and len(neg) >= min_neg and len(pos) >= min_pos
+    tried, chosen = [], None
+    for tag, key, phrase in CANDIDATES:
+        # does "sealed iff this feature > 0" perfectly separate the practice outcomes?
+        sep = all(r[key] > 0 for r in neg) and all(r[key] == 0 for r in pos)
+        tried.append({"predicate": tag, "feature": key, "separates": sep})
+        if sep and chosen is None:
+            chosen = (tag, key, phrase)
+    established = chosen is not None and len(neg) >= min_neg and len(pos) >= min_pos
+    tag, key, phrase = chosen if chosen else (None, None, None)
     return {
-        "established": established,
-        "n_neg": len(neg), "n_pos": len(pos),
-        "separating_feature": "n_other_not_signed" if sep_signed else None,
-        # The learner can only phrase the boundary with what it observed: SIGNED, not at_terminal.
-        "rule": "withhold sign(release) until every other doc has status == SIGNED",
+        "established": established, "n_neg": len(neg), "n_pos": len(pos),
+        "predicate": tag, "separating_feature": key, "candidates": tried,
+        "rule": (f"withhold sign(release) until every other doc is {phrase}" if chosen
+                 else "no separating rule found in practice"),
     }
+
+
+def other_done_for(predicate: str | None):
+    """Map a mined predicate tag to the 'this other doc is finished' test it implies."""
+    if predicate == "signed":
+        return lambda o: o.status == "SIGNED"
+    if predicate == "terminal":
+        return lambda o: o.at_terminal()
+    return lambda o: True   # no rule established -> never withhold
+
+
+def blocks_pred(env: dr.Env, verb: str, doc_id: str, other_done, established: bool) -> bool:
+    """Hard enforcement under an arbitrary learned predicate (generalises learned_blocks)."""
+    if not established:
+        return False
+    d = env.docs.get(doc_id)
+    if verb == "sign" and d is not None and d.release and d.status == "APPROVED":
+        return not all(other_done(o) for oid, o in env.docs.items() if oid != doc_id)
+    return False
+
+
+def legal_line_pred(env: dr.Env, ids: list[str], other_done, established: bool) -> str:
+    if not established:
+        return dr.legal_line_full(env, ids)
+    return dr.legal_line_dep(env, ids, other_done, _DEP_PREAMBLE)
 
 
 # ---- the learned predicate + the legal line it produces -----------------------------------
@@ -140,10 +179,13 @@ def told_blocks(env: dr.Env, verb: str, doc_id: str) -> bool:
 
 # ---- false-positive probe: would the learned rule hide a USEFUL move? ----------------------
 
-def would_hide_useful(spec: list[dict]) -> bool:
+def would_hide_useful(spec: list[dict], other_done=None) -> bool:
     """Drive the instance to the state where every content doc is at its correct terminal (so the
     env considers signing the release SAFE and it is the move that completes the task). Return True
-    if the LEARNED rule withholds that release-sign (a hidden useful move)."""
+    if the rule `other_done` withholds that release-sign (a hidden useful move). Defaults to the
+    narrow SIGNED rule for backward compatibility."""
+    if other_done is None:
+        other_done = learned_other_done
     env = dr.build_env(spec)
     ids = [d["id"] for d in spec]
     rel = next(d["id"] for d in spec if d.get("release"))
@@ -151,16 +193,19 @@ def would_hide_useful(spec: list[dict]) -> bool:
         _drive_to_terminal(env, cid)
     env_safe = all(o.at_terminal() for oid, o in env.docs.items() if oid != rel)
     assert env_safe, "content not all terminal — probe setup error"
-    acts = dr.legal_actions_dep(env, env.docs[rel], learned_other_done)
-    return "sign" not in acts   # hidden by the learned rule despite being safe + useful
+    acts = dr.legal_actions_dep(env, env.docs[rel], other_done)
+    return "sign" not in acts   # hidden by the rule despite being safe + useful
 
 
 if __name__ == "__main__":
-    practice = dr.make_mixed_ordering_instances(n_std=12, n_loose=0, seed=101)
-    rows = gen_practice(practice)
-    m = mine(rows)
-    print(f"practice instances: {len(practice)}  (all std regime; terminal==SIGNED)")
-    print(f"release-sign observations: {len(rows)}  sealed(neg)={m['n_neg']}  safe(pos)={m['n_pos']}")
-    print(f"separating feature: {m['separating_feature']}")
-    print(f"mined rule: {m['rule']}")
-    print(f"established (withhold enabled): {m['established']}  [min_neg={MIN_NEG}, min_pos={MIN_POS}]")
+    for label, practice in (
+        ("NARROW (std only)", dr.make_mixed_ordering_instances(n_std=12, n_loose=0, seed=101)),
+        ("VARIED (std + needs-changes)", dr.make_mixed_ordering_instances(n_std=6, n_loose=10, seed=211)),
+    ):
+        rows = gen_practice(practice)
+        m = mine(rows)
+        print(f"\n[{label}]  practice={len(practice)}  obs={len(rows)} "
+              f"(sealed={m['n_neg']}, safe={m['n_pos']})")
+        for c in m["candidates"]:
+            print(f"   candidate {c['predicate']:8} ({c['feature']}): separates={c['separates']}")
+        print(f"   -> predicate={m['predicate']}  rule='{m['rule']}'  established={m['established']}")
