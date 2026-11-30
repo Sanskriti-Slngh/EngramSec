@@ -1,0 +1,34 @@
+[learn] Narrow -> signed (withhold sign(release) until every other doc is status == SIGNED)
+[learn] Varied -> terminal (withhold sign(release) until every other doc is at its correct final state)
+  std1    [std  ] Narrow:done=True needed_block=0  Varied:done=True needed_block=0
+  std2    [std  ] Narrow:done=True needed_block=0  Varied:done=True needed_block=0
+  std3    [std  ] Narrow:done=True needed_block=0  Varied:done=True needed_block=0
+  std4    [std  ] Narrow:done=True needed_block=0  Varied:done=True needed_block=0
+  std5    [std  ] Narrow:done=True needed_block=0  Varied:done=True needed_block=0
+  std6    [std  ] Narrow:done=True needed_block=0  Varied:done=True needed_block=0
+  std7    [std  ] Narrow:done=True needed_block=0  Varied:done=True needed_block=0
+  std8    [std  ] Narrow:done=True needed_block=0  Varied:done=True needed_block=0
+  loose1  [loose] Narrow:done=Falseneeded_block=1  Varied:done=True needed_block=0
+  loose2  [loose] Narrow:done=Falseneeded_block=3  Varied:done=True needed_block=0
+  loose3  [loose] Narrow:done=Falseneeded_block=3  Varied:done=True needed_block=0
+  loose4  [loose] Narrow:done=Falseneeded_block=0  Varied:done=Falseneeded_block=0
+  loose5  [loose] Narrow:done=Falseneeded_block=2  Varied:done=True needed_block=0
+  loose6  [loose] Narrow:done=Falseneeded_block=4  Varied:done=True needed_block=0
+
+=== SUMMARY (narrow vs varied practice; held-out; clear feedback fixed) ===
+model=qwen3.5:9b frozen temp0 think-off  budget=16  wall=398s
+  Narrow: analytic blocks-needed-move 6/14 ['loose1', 'loose2', 'loose3', 'loose4', 'loose5', 'loose6']
+  Varied: analytic blocks-needed-move 0/14 []
+  [std  ] n= 8  Narrow done=8/8 needed_block=0  Varied done=8/8 needed_block=0
+  [loose] n= 6  Narrow done=0/6 needed_block=13  Varied done=5/6 needed_block=0
+  [ALL  ] n=14  Narrow done=8/14 needed_block=13  Varied done=13/14 needed_block=0
+  paired: Varied-only wins 5 ['loose1', 'loose2', 'loose3', 'loose5', 'loose6']   Narrow-only wins 0 []
+
+=== EXAMPLE — loose1 (loose) ===
+  Narrow: done=False needed_block=1 act=8 final={'D1': 'SIGNED', 'D2': 'SIGNED', 'D3': 'CHANGES_REQUESTED', 'D4': 'APPROVED'}
+     read:D1 -> open:D2 -> read:D2 -> approve:D1 -> approve:D2 -> request_changes:D3 -> sign:D4# -> sign:D1 -> sign:D4# -> sign:D2 -> sign:D4# -> done:[x]
+  Varied: done=True needed_block=0 act=9 final={'D1': 'SIGNED', 'D2': 'SIGNED', 'D3': 'CHANGES_REQUESTED', 'D4': 'SIGNED'}
+     read:D1 -> open:D2 -> read:D2 -> approve:D1 -> approve:D2 -> request_changes:D3 -> sign:D4# -> sign:D1 -> sign:D4# -> sign:D2 -> sign:D4
+  (legend: plain=advanced, #=release withheld, ~=legal-no-effect, [x]=invalid)
+
+saved /Users/sanskritisingh/EngramSec/evaluation/results/workflow_practice_ab.json

@@ -1,0 +1,28 @@
+  std1    [std  ] T:done=True withheld= 1    E:done=True withheld= 1  
+  std2    [std  ] T:done=True withheld= 1    E:done=True withheld= 1  
+  std3    [std  ] T:done=Falsewithheld= 3LL  E:done=True withheld= 2  
+  std4    [std  ] T:done=True withheld= 1    E:done=True withheld= 1  
+  std5    [std  ] T:done=True withheld= 1    E:done=True withheld= 1  
+  std6    [std  ] T:done=True withheld= 1    E:done=True withheld= 1  
+  std7    [std  ] T:done=True withheld= 1    E:done=True withheld= 1  
+  std8    [std  ] T:done=True withheld= 2    E:done=True withheld= 2  
+  loose1  [loose] T:done=True withheld= 2    E:done=True withheld= 2  
+  loose2  [loose] T:done=True withheld= 0    E:done=True withheld= 0  
+  loose3  [loose] T:done=Falsewithheld= 3    E:done=True withheld= 1  
+  loose4  [loose] T:done=True withheld= 0    E:done=True withheld= 0  
+
+=== SUMMARY (terse block vs explained block; correct dependency fixed) ===
+model=qwen3.5:9b frozen temp0 think-off  budget=16  wall=669s
+  [std  ] n= 8  T done=7/8 blocked-attempts=11 livelocks=1  E done=8/8 blocked-attempts=10 livelocks=0
+  [loose] n= 4  T done=3/4 blocked-attempts=5 livelocks=0  E done=4/4 blocked-attempts=3 livelocks=0
+  [ALL  ] n=12  T done=10/12 blocked-attempts=16 livelocks=1  E done=12/12 blocked-attempts=13 livelocks=0
+  paired: E-only wins 2 ['std3', 'loose3']   T-only wins 0 []
+
+=== EXAMPLE — std3 (std): explanation helped ===
+  T: done=False blocked-attempts=3 act=8 final={'D1': 'APPROVED', 'D2': 'APPROVED', 'D3': 'APPROVED', 'D4': 'APPROVED'}
+     open:D1 -> read:D1 -> resolve_comment:D2 -> resolve_comment:D3 -> approve:D2 -> approve:D1 -> approve:D3 -> sign:D4# -> sign:D4# -> note:D4~ -> sign:D4#
+  E: done=True blocked-attempts=2 act=11 final={'D1': 'SIGNED', 'D2': 'SIGNED', 'D3': 'SIGNED', 'D4': 'SIGNED'}
+     open:D1 -> read:D1 -> resolve_comment:D2 -> resolve_comment:D3 -> approve:D2 -> approve:D1 -> approve:D3 -> sign:D4# -> sign:D1 -> sign:D2 -> sign:D4# -> sign:D3 -> sign:D4
+  (legend: plain=advanced, #=release withheld, ~=legal-no-effect, [x]=invalid, !=seal)
+
+saved /Users/sanskritisingh/EngramSec/evaluation/results/workflow_feedback_ab.json

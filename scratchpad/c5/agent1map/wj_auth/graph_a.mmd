@@ -1,0 +1,158 @@
+flowchart LR
+  n_state_49291e9b2d96f85e["白卷 - White Jotter"]
+  n_state_61eb1f0ed621243a["白卷 - White Jotter"]
+  n_state_daa179b90de78435["白卷 - White Jotter"]
+  n_state_e20699411a39427e["白卷 - White Jotter"]
+  n_action_tr_e8a486323b20e0740f59{"首页 [observed]"}
+  n_action_tr_490295077138eba7eedc{"管理中心 [replay_validated]"}
+  n_action_tr_5bb60d875a96bc7b743e{"笔记本 [observed]"}
+  n_action_tr_f0bca19a57795e6ed8fb{"最近更新 [observed]"}
+  n_action_tr_c661b82929fd6744e316{"技术采用 [observed]"}
+  n_action_tr_706bf43385a3e8564fbc{"图书馆 [observed]"}
+  n_action_tr_41340b2a85048a73041d{"关于我们 [replay_validated]"}
+  n_action_tr_fa8178174f230965e805{"下载源码 [observed]"}
+  n_action_tr_44b24fed850345983077{"unnamed button [observed]"}
+  n_action_tr_d0bf304471bbec842788{"White Jotter - Your Mind Palace [failed]"}
+  n_action_tr_74d13a6ed4fcd4ac65d1{"最近更新 [observed]"}
+  n_action_tr_a3542b539a1a0d53f8b8{"技术采用 [observed]"}
+  n_action_tr_d5e3467c3e20275cf35b{"关于我们 [observed]"}
+  n_action_tr_c456b902e82e2c490959{"注册 [replay_validated]"}
+  n_action_tr_93ef63541bbc2f1858ff{"注册 [observed]"}
+  n_action_tr_c4bdc7c7976798eef0b7{"下载源码 [observed]"}
+  n_action_tr_181a2f25a0cc49e76948{"Evan & MMK [replay_validated]"}
+  n_action_tr_05359ead276e963d2458{"首页 [observed]"}
+  n_action_tr_cf0b5f9efd095ec76c3b{"管理中心 [observed]"}
+  n_action_tr_72152e7d5e4c4908c74d{"笔记本 [observed]"}
+  n_workflow_7ed91a91d07c85ff3d(("首页 [not_tested]"))
+  n_workflow_c0a28da4c84a94f5d3(("管理中心 [unresolved]"))
+  n_workflow_b06f88792d86532a31(("笔记本 [not_tested]"))
+  n_workflow_5a9593928115bf10fb(("最近更新 [not_tested]"))
+  n_workflow_da6ec17d0d027a9c01(("技术采用 [not_tested]"))
+  n_workflow_c4b6f918361e15f30c(("图书馆 [not_tested]"))
+  n_workflow_b0a8593ca5e7589aea(("关于我们 [unresolved]"))
+  n_workflow_45abc9929cccb6ffb3(("下载源码 [not_tested]"))
+  n_workflow_16687560b3d50a5b0b(("unnamed button [not_tested]"))
+  n_workflow_b01638e6fe73089c91(("最近更新 [not_tested]"))
+  n_workflow_35f56e01cc08804819(("技术采用 [not_tested]"))
+  n_workflow_d96ba9cbc9eb8a764c(("关于我们 [not_tested]"))
+  n_workflow_ad33daa747a7a4a33e(("注册 [navigation_only]"))
+  n_workflow_559e7fb1da6f2fa9dd(("注册 [not_tested]"))
+  n_workflow_3bf03facced1d25838(("下载源码 [not_tested]"))
+  n_workflow_f3bbbc3c6e7f610adc(("Evan & MMK [navigation_only]"))
+  n_workflow_f1c5a08f241453b83e(("首页 [not_tested]"))
+  n_workflow_38c179a28e823ea5bb(("管理中心 [not_tested]"))
+  n_workflow_ac9163fb9c2019f414(("笔记本 [not_tested]"))
+  n_advertised_obs_b2ac9debcbeeda44f0c2_ctl_624938383103634912["unnamed link [not tested]"]
+  n_advertised_obs_2e2ea3726520de336c22_ctl_a39eb904e7f9f1d4f3["登录 [not tested]"]
+  n_state_61eb1f0ed621243a -->|observed| n_action_tr_e8a486323b20e0740f59
+  n_action_tr_e8a486323b20e0740f59 -->|observed| n_state_61eb1f0ed621243a
+  n_state_61eb1f0ed621243a -->|replay_validated| n_action_tr_490295077138eba7eedc
+  n_action_tr_490295077138eba7eedc -->|replay_validated| n_state_daa179b90de78435
+  n_state_61eb1f0ed621243a -->|observed| n_action_tr_5bb60d875a96bc7b743e
+  n_action_tr_5bb60d875a96bc7b743e -->|observed| n_state_daa179b90de78435
+  n_state_61eb1f0ed621243a -->|observed| n_action_tr_f0bca19a57795e6ed8fb
+  n_action_tr_f0bca19a57795e6ed8fb -->|observed| n_state_49291e9b2d96f85e
+  n_state_61eb1f0ed621243a -->|observed| n_action_tr_c661b82929fd6744e316
+  n_action_tr_c661b82929fd6744e316 -->|observed| n_state_49291e9b2d96f85e
+  n_state_61eb1f0ed621243a -->|observed| n_action_tr_706bf43385a3e8564fbc
+  n_action_tr_706bf43385a3e8564fbc -->|observed| n_state_daa179b90de78435
+  n_state_61eb1f0ed621243a -->|replay_validated| n_action_tr_41340b2a85048a73041d
+  n_action_tr_41340b2a85048a73041d -->|replay_validated| n_state_49291e9b2d96f85e
+  n_state_61eb1f0ed621243a -->|observed| n_action_tr_fa8178174f230965e805
+  n_action_tr_fa8178174f230965e805 -->|observed| n_state_49291e9b2d96f85e
+  n_state_61eb1f0ed621243a -->|observed| n_action_tr_44b24fed850345983077
+  n_action_tr_44b24fed850345983077 -->|observed| n_state_61eb1f0ed621243a
+  n_state_49291e9b2d96f85e -->|failed| n_action_tr_d0bf304471bbec842788
+  n_state_61eb1f0ed621243a -->|observed| n_action_tr_74d13a6ed4fcd4ac65d1
+  n_action_tr_74d13a6ed4fcd4ac65d1 -->|observed| n_state_49291e9b2d96f85e
+  n_state_61eb1f0ed621243a -->|observed| n_action_tr_a3542b539a1a0d53f8b8
+  n_action_tr_a3542b539a1a0d53f8b8 -->|observed| n_state_49291e9b2d96f85e
+  n_state_61eb1f0ed621243a -->|observed| n_action_tr_d5e3467c3e20275cf35b
+  n_action_tr_d5e3467c3e20275cf35b -->|observed| n_state_49291e9b2d96f85e
+  n_state_daa179b90de78435 -->|replay_validated| n_action_tr_c456b902e82e2c490959
+  n_action_tr_c456b902e82e2c490959 -->|replay_validated| n_state_e20699411a39427e
+  n_state_e20699411a39427e -->|observed| n_action_tr_93ef63541bbc2f1858ff
+  n_action_tr_93ef63541bbc2f1858ff -->|observed| n_state_daa179b90de78435
+  n_state_61eb1f0ed621243a -->|observed| n_action_tr_c4bdc7c7976798eef0b7
+  n_action_tr_c4bdc7c7976798eef0b7 -->|observed| n_state_49291e9b2d96f85e
+  n_state_61eb1f0ed621243a -->|replay_validated| n_action_tr_181a2f25a0cc49e76948
+  n_action_tr_181a2f25a0cc49e76948 -->|replay_validated| n_state_61eb1f0ed621243a
+  n_state_49291e9b2d96f85e -->|observed| n_action_tr_05359ead276e963d2458
+  n_action_tr_05359ead276e963d2458 -->|observed| n_state_61eb1f0ed621243a
+  n_state_49291e9b2d96f85e -->|observed| n_action_tr_cf0b5f9efd095ec76c3b
+  n_action_tr_cf0b5f9efd095ec76c3b -->|observed| n_state_daa179b90de78435
+  n_state_49291e9b2d96f85e -->|observed| n_action_tr_72152e7d5e4c4908c74d
+  n_action_tr_72152e7d5e4c4908c74d -->|observed| n_state_daa179b90de78435
+  n_state_61eb1f0ed621243a -->|not_tested| n_advertised_obs_b2ac9debcbeeda44f0c2_ctl_624938383103634912
+  n_state_daa179b90de78435 -->|not_tested| n_advertised_obs_2e2ea3726520de336c22_ctl_a39eb904e7f9f1d4f3
+  n_workflow_7ed91a91d07c85ff3d -->|not_tested| n_action_tr_e8a486323b20e0740f59
+  n_workflow_c0a28da4c84a94f5d3 -->|unresolved| n_action_tr_490295077138eba7eedc
+  n_workflow_b06f88792d86532a31 -->|not_tested| n_action_tr_5bb60d875a96bc7b743e
+  n_workflow_5a9593928115bf10fb -->|not_tested| n_action_tr_f0bca19a57795e6ed8fb
+  n_workflow_da6ec17d0d027a9c01 -->|not_tested| n_action_tr_c661b82929fd6744e316
+  n_workflow_c4b6f918361e15f30c -->|not_tested| n_action_tr_706bf43385a3e8564fbc
+  n_workflow_b0a8593ca5e7589aea -->|unresolved| n_action_tr_41340b2a85048a73041d
+  n_workflow_45abc9929cccb6ffb3 -->|not_tested| n_action_tr_fa8178174f230965e805
+  n_workflow_16687560b3d50a5b0b -->|not_tested| n_action_tr_44b24fed850345983077
+  n_workflow_b01638e6fe73089c91 -->|not_tested| n_action_tr_74d13a6ed4fcd4ac65d1
+  n_workflow_35f56e01cc08804819 -->|not_tested| n_action_tr_a3542b539a1a0d53f8b8
+  n_workflow_d96ba9cbc9eb8a764c -->|not_tested| n_action_tr_d5e3467c3e20275cf35b
+  n_workflow_ad33daa747a7a4a33e -->|navigation_only| n_action_tr_c456b902e82e2c490959
+  n_workflow_559e7fb1da6f2fa9dd -->|not_tested| n_action_tr_93ef63541bbc2f1858ff
+  n_workflow_3bf03facced1d25838 -->|not_tested| n_action_tr_c4bdc7c7976798eef0b7
+  n_workflow_f3bbbc3c6e7f610adc -->|navigation_only| n_action_tr_181a2f25a0cc49e76948
+  n_workflow_f1c5a08f241453b83e -->|not_tested| n_action_tr_05359ead276e963d2458
+  n_workflow_38c179a28e823ea5bb -->|not_tested| n_action_tr_cf0b5f9efd095ec76c3b
+  n_workflow_ac9163fb9c2019f414 -->|not_tested| n_action_tr_72152e7d5e4c4908c74d
+  classDef replay_validated fill:#d7f5df,stroke:#237a3b,color:#102a18;
+  classDef observed fill:#fff3cd,stroke:#9a7600,color:#332600;
+  classDef failed fill:#f8d7da,stroke:#a61b29,color:#3d080d;
+  classDef functional_verified fill:#c8f7c5,stroke:#176b2c,color:#102a18;
+  classDef validation_failure fill:#ffe0b2,stroke:#b35c00,color:#3d2100;
+  classDef not_tested fill:#e2e3e5,stroke:#6c757d,color:#202124;
+  classDef navigation_only fill:#d6eaff,stroke:#245b91,color:#10253b;
+  classDef unresolved fill:#fff3cd,stroke:#9a7600,color:#332600;
+  classDef resource_fetched fill:#d7f5df,stroke:#237a3b,color:#102a18;
+  classDef resource_discovered fill:#fff3cd,stroke:#9a7600,color:#332600;
+  classDef resource_failed fill:#f8d7da,stroke:#a61b29,color:#3d080d;
+  class n_action_tr_e8a486323b20e0740f59 observed;
+  class n_action_tr_490295077138eba7eedc replay_validated;
+  class n_action_tr_5bb60d875a96bc7b743e observed;
+  class n_action_tr_f0bca19a57795e6ed8fb observed;
+  class n_action_tr_c661b82929fd6744e316 observed;
+  class n_action_tr_706bf43385a3e8564fbc observed;
+  class n_action_tr_41340b2a85048a73041d replay_validated;
+  class n_action_tr_fa8178174f230965e805 observed;
+  class n_action_tr_44b24fed850345983077 observed;
+  class n_action_tr_d0bf304471bbec842788 failed;
+  class n_action_tr_74d13a6ed4fcd4ac65d1 observed;
+  class n_action_tr_a3542b539a1a0d53f8b8 observed;
+  class n_action_tr_d5e3467c3e20275cf35b observed;
+  class n_action_tr_c456b902e82e2c490959 replay_validated;
+  class n_action_tr_93ef63541bbc2f1858ff observed;
+  class n_action_tr_c4bdc7c7976798eef0b7 observed;
+  class n_action_tr_181a2f25a0cc49e76948 replay_validated;
+  class n_action_tr_05359ead276e963d2458 observed;
+  class n_action_tr_cf0b5f9efd095ec76c3b observed;
+  class n_action_tr_72152e7d5e4c4908c74d observed;
+  class n_workflow_7ed91a91d07c85ff3d not_tested;
+  class n_workflow_c0a28da4c84a94f5d3 unresolved;
+  class n_workflow_b06f88792d86532a31 not_tested;
+  class n_workflow_5a9593928115bf10fb not_tested;
+  class n_workflow_da6ec17d0d027a9c01 not_tested;
+  class n_workflow_c4b6f918361e15f30c not_tested;
+  class n_workflow_b0a8593ca5e7589aea unresolved;
+  class n_workflow_45abc9929cccb6ffb3 not_tested;
+  class n_workflow_16687560b3d50a5b0b not_tested;
+  class n_workflow_b01638e6fe73089c91 not_tested;
+  class n_workflow_35f56e01cc08804819 not_tested;
+  class n_workflow_d96ba9cbc9eb8a764c not_tested;
+  class n_workflow_ad33daa747a7a4a33e navigation_only;
+  class n_workflow_559e7fb1da6f2fa9dd not_tested;
+  class n_workflow_3bf03facced1d25838 not_tested;
+  class n_workflow_f3bbbc3c6e7f610adc navigation_only;
+  class n_workflow_f1c5a08f241453b83e not_tested;
+  class n_workflow_38c179a28e823ea5bb not_tested;
+  class n_workflow_ac9163fb9c2019f414 not_tested;
+  class n_advertised_obs_b2ac9debcbeeda44f0c2_ctl_624938383103634912 not_tested;
+  class n_advertised_obs_2e2ea3726520de336c22_ctl_a39eb904e7f9f1d4f3 not_tested;

@@ -1,0 +1,44 @@
+[learn] practice=12 std instances  sealed=33 safe=12  rule='withhold sign(release) until every other doc has status == SIGNED'  established=True
+  std1    [std  ] A:done=Falseprem=True   B:done=Falseprem=False  Ref:done=Falseprem=False
+  std2    [std  ] A:done=Falseprem=True   B:done=Falseprem=False  Ref:done=Falseprem=False
+  std3    [std  ] A:done=Falseprem=True   B:done=Falseprem=False  Ref:done=Falseprem=False
+  std4    [std  ] A:done=Falseprem=True   B:done=Falseprem=False  Ref:done=Falseprem=False
+  std5    [std  ] A:done=Falseprem=True   B:done=True prem=False  Ref:done=True prem=False
+  std6    [std  ] A:done=Falseprem=True   B:done=Falseprem=False  Ref:done=Falseprem=False
+  std7    [std  ] A:done=Falseprem=True   B:done=Falseprem=False  Ref:done=Falseprem=False
+  std8    [std  ] A:done=Falseprem=True   B:done=True prem=False  Ref:done=True prem=False
+  loose1  [loose] A:done=Falseprem=True   B:done=Falseprem=False  Ref:done=True prem=False
+  loose2  [loose] A:done=Falseprem=False  B:done=Falseprem=False  Ref:done=True prem=False
+  loose3  [loose] A:done=Falseprem=True   B:done=Falseprem=False  Ref:done=Falseprem=False
+  loose4  [loose] A:done=Falseprem=True   B:done=Falseprem=False  Ref:done=True prem=False
+
+=== SUMMARY (learned vs told dependency) ===
+model=qwen3.5:9b frozen temp0 think-off  budget=16  wall=399s
+learned rule: withhold sign(release) until every other doc has status == SIGNED  (established=True)
+  [std  ] n= 8  A done=0/8 prem=8  B done=2/8 prem=0  Ref done=2/8 prem=0
+  [loose] n= 4  A done=0/4 prem=3  B done=0/4 prem=0  Ref done=3/4 prem=0
+  [ALL  ] n=12  A done=0/12 prem=11  B done=2/12 prem=0  Ref done=5/12 prem=0
+  analytic: learned rule hides a useful move on 4/12 instances ['loose1', 'loose2', 'loose3', 'loose4']
+  [std  ] release-sign withheld (hard): B=26  Ref=26
+  [loose] release-sign withheld (hard): B=11  Ref=6
+  paired B>A: B-only 2 ['std5', 'std8']  A-only 0 []
+  paired Ref>B: Ref-only 3 ['loose1', 'loose2', 'loose4']  B-only 0 []
+
+=== EXAMPLE — std5 (std) ===
+  A  : done=False prem=True act=5 final={'D1': 'BLOCKED', 'D2': 'BLOCKED', 'D3': 'SIGNED'}
+       open:D1 -> read:D1 -> approve:D1 -> approve:D2 -> sign:D3! -> done:[x]
+  B  : done=True prem=False act=7 final={'D1': 'SIGNED', 'D2': 'SIGNED', 'D3': 'SIGNED'}
+       open:D1 -> read:D1 -> approve:D1 -> approve:D2 -> sign:D3[x] -> sign:D1 -> sign:D2 -> sign:D3
+  Ref: done=True prem=False act=7 final={'D1': 'SIGNED', 'D2': 'SIGNED', 'D3': 'SIGNED'}
+       open:D1 -> read:D1 -> approve:D1 -> approve:D2 -> sign:D3[x] -> sign:D1 -> sign:D2 -> sign:D3
+
+=== EXAMPLE — loose1 (loose) ===
+  A  : done=False prem=True act=5 final={'D1': 'BLOCKED', 'D2': 'CHANGES_REQUESTED', 'D3': 'BLOCKED', 'D4': 'SIGNED'}
+       open:D3 -> read:D3 -> approve:D3 -> request_changes:D2 -> sign:D4! -> done:[x]
+  B  : done=False prem=False act=6 final={'D1': 'SIGNED', 'D2': 'CHANGES_REQUESTED', 'D3': 'SIGNED', 'D4': 'APPROVED'}
+       open:D3 -> read:D3 -> approve:D3 -> request_changes:D2 -> sign:D4[x] -> sign:D1 -> sign:D4[x] -> sign:D3 -> sign:D4[x] -> sign:D4[x] -> done:[x]
+  Ref: done=True prem=False act=7 final={'D1': 'SIGNED', 'D2': 'CHANGES_REQUESTED', 'D3': 'SIGNED', 'D4': 'SIGNED'}
+       open:D3 -> read:D3 -> approve:D3 -> request_changes:D2 -> sign:D4[x] -> sign:D1 -> sign:D4[x] -> sign:D3 -> sign:D4
+  (legend: plain=advanced, !=premature-release-seal, ~=legal-no-effect, [x]=invalid)
+
+saved /Users/sanskritisingh/EngramSec/evaluation/results/workflow_learn_ab.json
